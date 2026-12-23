@@ -2631,18 +2631,6 @@ void FUN_007228d0(i32 paused) {
 extern NUMTX g_unk009a70d0;
 // GLOBAL: LEGOBATMAN 0x029e6408
 extern i32 g_unk029e6408;
-struct Unk007233b0Entry {
-  f32 a[3];
-  f32 b[3];
-  f32 c[3];
-  f32 f4, f5, f6, f7;
-  u8 t;
-  char pad35[3];
-  u32 color;
-  i32 group;
-  i32 seed;
-};
-extern Unk007233b0Entry g_arr029e6520[16];
 struct Unk007233b0Slot {
   i32 material;
   f32 u0, v0, u1, v1;
@@ -2650,8 +2638,8 @@ struct Unk007233b0Slot {
 // GLOBAL: LEGOBATMAN 0x029ee7f0
 extern Unk007233b0Slot g_arr029ee7f0[4];
 
-#define e (&g_arr029e6520[j])
-// STUB: LEGOBATMAN 0x007233b0
+#define e (&g_unk029e6520[j])
+// FUNCTION: LEGOBATMAN 0x007233b0
 void FUN_007233b0(i32 paused) {
   i32 j;
   i32 g;
@@ -2667,17 +2655,14 @@ void FUN_007233b0(i32 paused) {
   f32 dz;
   NUVEC perpendicular;
   f32 length;
-  f32 step;
-  f32 norm;
   f32 width_scale;
   f32 fraction;
   f64 next_fraction;
   f64 wobble_limit;
-  f32 offset_x;
-  f32 offset_y;
+  NUVEC offset;
   f32 wobble_x;
   f32 wobble_y;
-  saved_seed = g_unk009a7278;
+  saved_seed = NuLgtSeed;
   if (paused == 0) {
     ++g_unk029f2d9c;
   } else {
@@ -2687,9 +2672,9 @@ void FUN_007233b0(i32 paused) {
     g_unk029e6408 = 0;
     return;
   }
-  counts[0] = counts[1] = counts[2] = counts[3] = 0;
+  memset(counts, 0, sizeof(counts));
   for (j = 0; j < g_unk029f1a1c; ++j) {
-    i32 idx = g_arr029e6520[j].group;
+    i32 idx = g_unk029e6520[j].k9;
     if (idx >= 0 || idx < 4) {
       ++counts[idx];
     }
@@ -2706,55 +2691,56 @@ void FUN_007233b0(i32 paused) {
     tex_v[2] = g_arr029ee7f0[g].v1;
     tex_v[3] = g_arr029ee7f0[g].v1;
     for (j = 0; j < g_unk029f1a1c; ++j) {
-      if (e->group != g) {
+      if ((i32)e->k9 != g) {
         continue;
       }
-      vertices[4].x = e->a[0];
-      vertices[4].y = e->a[1];
-      vertices[4].z = e->a[2];
+      vertices[4].x = e->a.x;
+      vertices[4].y = e->a.y;
+      vertices[4].z = e->a.z;
       vertices[4].w = 1.0f;
       NuVec4MtxTransformVU0(&vertices[4], &vertices[4], &g_unk009a70d0);
-      vertices[5].x = e->b[0];
-      vertices[5].y = e->b[1];
-      vertices[5].z = e->b[2];
+      vertices[5].x = e->b.x;
+      vertices[5].y = e->b.y;
+      vertices[5].z = e->b.z;
       vertices[5].w = 1.0f;
       NuVec4MtxTransformVU0(&vertices[5], &vertices[5], &g_unk009a70d0);
       if (!(vertices[4].w >= 0.5f) && !(vertices[5].w >= 0.5f)) {
         continue;
       }
       if (vertices[4].w < 0.5f) {
-        vertices[6].x = (e->a[0] - e->b[0]) * (vertices[5].w - 0.5) /
+        vertices[6].x = (e->a.x - e->b.x) * (vertices[5].w - 0.5) /
                             (vertices[5].w - vertices[4].w) +
-                        e->b[0];
-        vertices[6].y = (e->a[1] - e->b[1]) * (vertices[5].w - 0.5) /
+                        e->b.x;
+        vertices[6].y = (e->a.y - e->b.y) * (vertices[5].w - 0.5) /
                             (vertices[5].w - vertices[4].w) +
-                        e->b[1];
-        vertices[6].z = (e->a[2] - e->b[2]) * (vertices[5].w - 0.5) /
+                        e->b.y;
+        vertices[6].z = (e->a.z - e->b.z) * (vertices[5].w - 0.5) /
                             (vertices[5].w - vertices[4].w) +
-                        e->b[2];
+                        e->b.z;
       } else {
-        vertices[6].x = e->a[0];
-        vertices[6].y = e->a[1];
-        vertices[6].z = e->a[2];
+        vertices[6].x = e->a.x;
+        vertices[6].y = e->a.y;
+        vertices[6].z = e->a.z;
       }
       vertices[6].w = 1.0f;
-      NuFsqrt((vertices[6].x - e->b[0]) * (vertices[6].x - e->b[0]) +
-              (vertices[6].y - e->b[1]) * (vertices[6].y - e->b[1]) +
-              (vertices[6].z - e->b[2]) * (vertices[6].z - e->b[2]));
+      width_scale =
+          NuFsqrt((vertices[6].x - e->b.x) * (vertices[6].x - e->b.x) +
+                  (vertices[6].y - e->b.y) * (vertices[6].y - e->b.y) +
+                  (vertices[6].z - e->b.z) * (vertices[6].z - e->b.z));
       if (vertices[5].w < 0.5f) {
-        vertices[7].x = (e->b[0] - e->a[0]) * (vertices[4].w - 0.5) /
+        vertices[7].x = (e->b.x - e->a.x) * (vertices[4].w - 0.5) /
                             (vertices[4].w - vertices[5].w) +
-                        e->a[0];
-        vertices[7].y = (e->b[1] - e->a[1]) * (vertices[4].w - 0.5) /
+                        e->a.x;
+        vertices[7].y = (e->b.y - e->a.y) * (vertices[4].w - 0.5) /
                             (vertices[4].w - vertices[5].w) +
-                        e->a[1];
-        vertices[7].z = (e->b[2] - e->a[2]) * (vertices[4].w - 0.5) /
+                        e->a.y;
+        vertices[7].z = (e->b.z - e->a.z) * (vertices[4].w - 0.5) /
                             (vertices[4].w - vertices[5].w) +
-                        e->a[2];
+                        e->a.z;
       } else {
-        vertices[7].x = e->b[0];
-        vertices[7].y = e->b[1];
-        vertices[7].z = e->b[2];
+        vertices[7].x = e->b.x;
+        vertices[7].y = e->b.y;
+        vertices[7].z = e->b.z;
       }
       vertices[7].w = 1.0f;
       NuVec4MtxTransformVU0(&vertices[4], &vertices[6], &g_unk009a70d0);
@@ -2788,26 +2774,26 @@ void FUN_007233b0(i32 paused) {
       dz = vertices[7].z - vertices[6].z;
       vertices[7].z = dz;
       vertices[7].w -= vertices[6].w;
-      length = dx * dx + dy * dy + dz * dz;
+      length = (dx * dx + dy * dy + dz * dz);
       length = NuFsqrt(length);
       if (!(length > 0.0f)) {
         continue;
       }
-      vertices[10].x = e->c[0];
-      vertices[10].y = e->c[1];
-      vertices[10].z = e->c[2];
-      norm = vertices[10].x * vertices[10].x + vertices[10].y * vertices[10].y +
-             vertices[10].z * vertices[10].z;
-      if (norm > 0.0f) {
-        norm = e->f7 / NuFsqrt(norm);
+      NUVEC4 *arc = &vertices[10];
+      arc->x = e->c.x;
+      arc->y = e->c.y;
+      arc->z = e->c.z;
+      width_scale = arc->x * arc->x + arc->y * arc->y + arc->z * arc->z;
+      if (width_scale > 0.0f) {
+        width_scale = e->f7 / NuFsqrt(width_scale);
       }
-      vertices[10].x *= norm;
-      vertices[10].y *= norm;
-      vertices[10].z *= norm;
-      g_unk009a7278 = e->seed;
-      step = e->f5 / length;
-      if (step > 1.0f) {
-        step = 1.0f;
+      arc->x *= width_scale;
+      arc->y *= width_scale;
+      arc->z *= width_scale;
+      NuLgtSeed = e->rnd;
+      length = e->f5 / length;
+      if (length > 1.0f) {
+        length = 1.0f;
       }
       tex_u[0] = tex_u[2] = g_arr029ee7f0[g].u0;
       tex_u[1] = tex_u[3] = g_arr029ee7f0[g].u1;
@@ -2818,19 +2804,20 @@ void FUN_007233b0(i32 paused) {
       NuVec4MtxTransformVU0(&vertices[4], &vertices[4], &g_unk009a70d0);
       width_scale = 1.0f / vertices[4].w;
       Unk_00691d80(&vertices[4], &vertices[4], width_scale);
-      offset_x = width_scale * perpendicular.x;
-      offset_y = width_scale * perpendicular.y;
-      vertices[1].x = vertices[4].x - offset_x;
-      vertices[1].y = vertices[4].y - offset_y;
-      vertices[3].x = vertices[4].x + offset_x;
-      vertices[3].y = vertices[4].y + offset_y;
+      offset.x = width_scale * perpendicular.x;
+      offset.y = width_scale * perpendicular.y;
+      vertices[1].x = vertices[4].x - offset.x;
+      vertices[1].y = vertices[4].y - offset.y;
+      vertices[3].x = vertices[4].x + offset.x;
+      vertices[3].y = vertices[4].y + offset.y;
       vertices[1].z = vertices[4].z;
       vertices[3].z = vertices[4].z;
 
       fraction = 0.0f;
-      wobble_limit = 1.0 - 1.5 * step;
+      wobble_limit = 1.0 - 1.5 * length;
       while (fraction < 1.0f) {
-        next_fraction = fraction + step;
+        f32 width;
+        next_fraction = fraction + length;
         if (next_fraction >= 1.0f) {
           vertices[5].x = vertices[7].x + vertices[6].x;
           vertices[5].y = vertices[7].y + vertices[6].y;
@@ -2838,33 +2825,33 @@ void FUN_007233b0(i32 paused) {
           tex_u[0] = tex_u[2] =
               g_arr029ee7f0[g].u1 +
               (1.0f - fraction) * (g_arr029ee7f0[g].u0 - g_arr029ee7f0[g].u1) /
-                  step;
+                  length;
         } else {
           f32 bump = NuSinApprox((i32)(next_fraction * 32768.0));
-          vertices[5].x = vertices[7].x * next_fraction + vertices[6].x +
-                          bump * vertices[10].x;
-          vertices[5].y = vertices[7].y * next_fraction + vertices[6].y +
-                          bump * vertices[10].y;
-          vertices[5].z = vertices[7].z * next_fraction + vertices[6].z +
-                          bump * vertices[10].z;
+          vertices[5].x =
+              vertices[7].x * next_fraction + vertices[6].x + bump * arc->x;
+          vertices[5].y =
+              vertices[7].y * next_fraction + vertices[6].y + bump * arc->y;
+          vertices[5].z =
+              vertices[7].z * next_fraction + vertices[6].z + bump * arc->z;
         }
         vertices[5].w = 1.0f;
         NuVec4MtxTransformVU0(&vertices[5], &vertices[5], &g_unk009a70d0);
-        width_scale = 1.0f / vertices[5].w;
-        Unk_00691d80(&vertices[5], &vertices[5], width_scale);
-        if (fraction < wobble_limit && g_unk009a7278 != 0) {
+        width = 1.0f / vertices[5].w;
+        Unk_00691d80(&vertices[5], &vertices[5], width);
+        if (fraction < wobble_limit && NuLgtSeed != 0) {
           wobble_y = (f32)((NU_LGT_RAND() & 0xff) - 128);
-          wobble_x = wobble_y * perpendicular.x * e->f6 * width_scale;
-          wobble_y = wobble_y * perpendicular.y * e->f6 * width_scale;
+          wobble_x = wobble_y * perpendicular.x * e->f6 * width;
+          wobble_y = wobble_y * perpendicular.y * e->f6 * width;
         } else {
-          wobble_x = wobble_y = 0.0f;
+          wobble_y = wobble_x = 0.0f;
         }
-        offset_x = width_scale * perpendicular.x;
-        offset_y = width_scale * perpendicular.y;
-        vertices[0].x = vertices[5].x - offset_x + wobble_x;
-        vertices[0].y = vertices[5].y - offset_y + wobble_y;
-        vertices[2].x = vertices[5].x + offset_x + wobble_x;
-        vertices[2].y = vertices[5].y + offset_y + wobble_y;
+        offset.x = width * perpendicular.x;
+        offset.y = width * perpendicular.y;
+        vertices[0].x = vertices[5].x - offset.x + wobble_x;
+        vertices[0].y = vertices[5].y - offset.y + wobble_y;
+        vertices[2].x = vertices[5].x + offset.x + wobble_x;
+        vertices[2].y = vertices[5].y + offset.y + wobble_y;
         vertices[0].z = vertices[5].z;
         vertices[2].z = vertices[5].z;
         ++g_unk029dcd40;
@@ -2884,15 +2871,15 @@ void FUN_007233b0(i32 paused) {
         Unk006ef3d0(restore);
         vertices[1].x = vertices[0].x;
         vertices[1].y = vertices[0].y;
-        vertices[1].z = vertices[0].z;
         vertices[3].x = vertices[2].x;
         vertices[3].y = vertices[2].y;
+        vertices[1].z = vertices[0].z;
         vertices[3].z = vertices[2].z;
         fraction = (f32)next_fraction;
       }
     }
   }
-  g_unk009a7278 = saved_seed;
+  NuLgtSeed = saved_seed;
   g_unk029e6408 = g_unk029f1a1c;
   g_unk029f1a1c = 0;
   NuScratchRelease();
