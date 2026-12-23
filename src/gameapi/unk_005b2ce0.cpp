@@ -592,81 +592,100 @@ static void SpinnerSeekOutput(SPINNER *spinner, i32 output) {
   }
 }
 
-// STUB: LEGOBATMAN 0x005b46a0
+// FUNCTION: LEGOBATMAN 0x005b46a0
 i32 FUN_005b46a0(SPINNER *spinner, i32 context) {
-  i32 rotation_step = (i32)(FRAMETIME * 5461.0);
+  f32 frame_time = FRAMETIME;
+  i32 rotation_step = (i32)((f64)frame_time * 5461.0);
   i32 result = 0;
-  if (!(spinner->flags84 & 8))
+  if ((spinner->flags84 & 8) == 0)
     return 0;
-  spinner->flags84 &= ~0x300;
-  if (spinner->flags84 & 0x20) {
+  spinner->flags84 &= ~(0x100 | 0x200);
+
+  if ((spinner->flags84 & 0x20) != 0) {
     spinner->flags84 &= ~0x20;
   } else {
     i32 at_start =
         GameAnimSet_IsAnimationReset((struct GAMEANIMSET_s *)spinner->parts);
-    GAMEANIMSET_s *set = (GAMEANIMSET_s *)spinner->parts;
-    i32 at_end = set->state == 2;
+    i32 at_end = ((GAMEANIMSET_s *)spinner->parts)->state == 2;
+    u32 flags = spinner->flags84;
     i32 clear_context = 0;
     i32 stop = 0;
-    u32 flags = spinner->flags84;
+    i32 at_limit = 0;
     u32 end_flag = flags & 0x400;
+
     if (context == 0x1e) {
-      if (flags & 4) {
-        if (at_start) {
-          if (set->object_count != 0)
-            stop = 1;
-        } else if (at_end && end_flag) {
+      if ((flags & 4) != 0) {
+        if (at_start != 0) {
+          at_limit = 1;
+        } else if (at_end && end_flag != 0) {
           clear_context = 1;
           stop = 1;
         }
-      } else if (at_end && set->object_count != 0) {
+      } else if (at_end) {
+        at_limit = 1;
+      }
+      if (at_limit && ((GAMEANIMSET_s *)spinner->parts)->object_count != 0) {
         stop = 1;
       }
-      if (stop) {
+      if (!stop) {
+        if ((flags & 2) != 0) {
+          spinner->s7c += rotation_step;
+        } else {
+          spinner->s7c -= rotation_step;
+        }
+        spinner->flags84 = flags | 0x40;
+        result = 1;
+      } else {
         flags &= ~0x40;
         spinner->flags84 = flags;
-        if (flags & 2)
+        if ((flags & 2) != 0) {
           flags |= 0x100;
-        else
+        } else {
           flags |= 0x200;
-      } else if (flags & 2) {
-        spinner->s7c += rotation_step;
-      } else {
-        spinner->s7c -= rotation_step;
+        }
+        spinner->flags84 = flags;
+        if (clear_context != 0) {
+          context = -1;
+        }
       }
     } else {
-      if (flags & 4) {
-        if (at_end && set->object_count != 0)
-          stop = 1;
-      } else if (at_start) {
-        if (set->object_count != 0)
-          stop = 1;
-      } else if (at_end && end_flag) {
+      if ((flags & 4) != 0) {
+        if (at_end) {
+          at_limit = 1;
+        }
+      } else if (at_start != 0) {
+        at_limit = 1;
+      } else if (at_end && end_flag != 0) {
         clear_context = 1;
         stop = 1;
       }
-      if (stop) {
+      if (at_limit && ((GAMEANIMSET_s *)spinner->parts)->object_count != 0) {
+        stop = 1;
+      }
+      if (!stop) {
+        if ((flags & 2) != 0) {
+          spinner->s7c -= rotation_step;
+        } else {
+          spinner->s7c += rotation_step;
+        }
+        spinner->flags84 = flags | 0x40;
+        result = 1;
+      } else {
         flags &= ~0x40;
         spinner->flags84 = flags;
-        if (flags & 2)
+        if ((flags & 2) != 0) {
           flags |= 0x200;
-        else
+        } else {
           flags |= 0x100;
-      } else if (flags & 2) {
-        spinner->s7c -= rotation_step;
-      } else {
-        spinner->s7c += rotation_step;
+        }
+        spinner->flags84 = flags;
+        if (clear_context != 0) {
+          context = -1;
+        }
       }
     }
-    if (stop) {
-      spinner->flags84 = flags;
-      if (clear_context)
-        context = -1;
-    } else {
-      spinner->flags84 = flags | 0x40;
-      result = 1;
-    }
   }
+
   if (RotDiff(spinner->s7c, spinner->s80) >= 0)
     spinner->flags84 &= ~1;
   else

@@ -778,7 +778,8 @@ Part8380 *FUN_005f7d90(void *owner, nuvec_s *position, f32 radius, u32 flags,
 }
 
 extern nuvec_s g_unk0095fd20;
-extern i32 g_unk009623a0;
+// GLOBAL: LEGOBATMAN 0x009623a0
+static i32 g_unk009623a0 = 30;
 extern u16 temp_zrot;
 extern u16 temp_xrot;
 extern f32 AreaPickupScale;
@@ -789,25 +790,32 @@ void NuVecRotateZ(nuvec_s *out, nuvec_s *v, i32 angle);
 void NuVecRotateX(nuvec_s *out, nuvec_s *v, i32 angle);
 void NuVecScale(nuvec_s *out, nuvec_s *v, f32 s);
 
-// STUB: LEGOBATMAN 0x005f7f40
+// FUNCTION: LEGOBATMAN 0x005f7f40
 void FUN_005f7f40(nuvec_s *out, nuvec_s *normal, f32 scale) {
   if (normal != 0) {
+    i32 spread;
+    u16 z_random;
+    u16 x_random;
     FindAnglesZX(normal, 0, 0);
     *out = g_unk0095fd20;
-    i32 t = g_unk009623a0 * 2 + 1;
-    i32 range = 0xffff / ((t << 16) / 360) + 1;
-    u16 a = (u16)(qrand() / range - ((g_unk009623a0 << 16) / 360));
-    u16 b = (u16)(qrand() / range - ((g_unk009623a0 << 16) / 360));
-    NuVecRotateZ(out, out, (u16)(temp_zrot + a));
-    NuVecRotateX(out, out, (u16)(temp_xrot + b));
+    spread = g_unk009623a0 * 2 + 1;
+    z_random = (u16)(qrand() / (65535 / ((spread << 16) / 360) + 1) -
+                     ((g_unk009623a0 << 16) / 360));
+    x_random = (u16)(qrand() / (65535 / ((spread << 16) / 360) + 1) -
+                     ((g_unk009623a0 << 16) / 360));
+    NuVecRotateZ(out, out, (u16)(z_random + temp_zrot));
+    NuVecRotateX(out, out, (u16)(x_random + temp_xrot));
     NuVecScale(out, out, scale);
   } else {
-    out->x = qrand() * (1.0f / 65535.0f) * 2.0f - 1.0f;
-    if (AreaPickupGravity != 0.0f)
-      out->y = qrand() * (1.0f / 65535.0f) + 1.0f;
-    else
+    f64 random = (f64)qrand() * (f64)(1.0f / 65535.0f);
+    out->x = (f32)(random + random - 1.0);
+    if (AreaPickupGravity == 0.0f) {
       out->y = 0.0f;
-    out->z = qrand() * (1.0f / 65535.0f) * 2.0f - 1.0f;
+    } else {
+      out->y = (f64)qrand() * (1.0f / 65535.0f) + 1.0;
+    }
+    random = (f64)qrand() * (f64)(1.0f / 65535.0f);
+    out->z = (f32)(random + random - 1.0);
     NuVecScale(out, out, AreaPickupScale);
   }
 }
