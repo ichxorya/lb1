@@ -85,6 +85,13 @@ play:
 play-setup: verify
 	tools/play.sh setup
 
+# the game running on our code: src/ linked into a copy of the exe, the original
+# bytes of matched functions erased (CRASH=1 stops at the first undecompiled
+# function the last run didn't need; STUBS=0; SKIP=0x...,0x...)
+hybrid: verify
+	tools/hybrid.py $(if $(CRASH),--crash) $(if $(filter 0,$(STUBS)),--no-stubs) $(if $(SKIP),--skip $(SKIP))
+	GAME_EXE=LB1.exe tools/play.sh run
+
 # fetch + verify the VC8 SP1 compiler into $(TOOLCHAIN)/ (override: LB1_TOOLCHAIN)
 vc8:
 	LB1_TOOLCHAIN=$(abspath $(TOOLCHAIN)) tools/vc8.sh
@@ -189,4 +196,4 @@ fid-apply: ghidra-check
 		-preScript ApplyFid.java $(FIDB) \
 		-postScript DumpStats.java $(STATS)
 
-.PHONY: all verify check progress refresh hooks new next brief play play-setup dxsdk match match-v fmt fmt-check vc8 ghidra-import ghidra-sync ghidra ghidra-check fid fid-import fid-build fid-apply
+.PHONY: all verify check progress refresh hooks new next brief play play-setup hybrid dxsdk match match-v fmt fmt-check vc8 ghidra-import ghidra-sync ghidra ghidra-check fid fid-import fid-build fid-apply

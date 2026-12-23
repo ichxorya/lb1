@@ -85,9 +85,10 @@ Proton, with the prefix at `steamapps/compatdata/21000`:
 - `WINEDLLOVERRIDES="dinput8=n,b" %command%` makes Proton load a
   `dinput8.dll` next to the exe before the builtin.
 
-An idea for sanity-checking a stub, never built: the exe imports
-`DINPUT8.dll` (one function), so a proxy `dinput8.dll` that forwards
-`DirectInput8Create` and detours one original function to the
-reimplementation is the whole test rig. A game that still plays is only a
-hint; only matching bytes count. Use a copy of the game, never the Steam
-install.
+`make hybrid` runs the game on our code: `tools/hybrid.py` links `src/` into
+`play/game/LB1.exe`, a copy of your exe with the bodies of matched functions
+erased, stubs jumped to and everything else left as the original.
+`play/game/lb1.log` gets the first call of every stub and original function
+(`CRASH=1`, `STUBS=0`, `SKIP=0x...`; see the top of the script). A stub that
+plays fine there is a hint that it behaves, not a state a function can be in:
+only matching bytes count.

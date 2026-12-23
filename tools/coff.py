@@ -12,7 +12,7 @@ NRELOC_OVFL = 0x01000000
 
 Symbol = namedtuple("Symbol", "name value section_idx type storage_class")
 Reloc = namedtuple("Reloc", "address symbol type")
-Section = namedtuple("Section", "content relocations")
+Section = namedtuple("Section", "content relocations name flags")
 Object = namedtuple("Object", "sections symbols")
 
 
@@ -40,5 +40,6 @@ def parse(path):
             rptr += 10
         relocs = [Reloc(at, by_index.get(s), t)
                   for at, s, t in struct.iter_unpack("<IIH", data[rptr:rptr + 10 * nrel])]
-        sections.append(Section(data[ptr:ptr + size] if ptr else bytes(size), relocs))
+        name = data[20 + optsize + 40 * k:][:8].rstrip(b"\0").decode("utf-8", "replace")
+        sections.append(Section(data[ptr:ptr + size] if ptr else bytes(size), relocs, name, flags))
     return Object(sections, symbols)

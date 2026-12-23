@@ -1,0 +1,5 @@
+# STUBs `make hybrid` leaves to the original: each crashes or hangs the game
+# before the main menu. One per line: address, reason.
+00522fe0 InputEnumDevices: calls GetCapabilities with 4 arguments, stack off by 8
+006deec0 NuDatOpenEx: no file opens, ConfigureCharacterList gets a NULL parser
+0073a000 NuDisplayListRndrSpecial: crash in FUN_006f18c0, from DisplayListProcessSkinPC

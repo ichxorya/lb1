@@ -21,6 +21,8 @@
 #                      from the game's DirectX redist cab
 #   PLAY_PREFIX=...    wine prefix to use (default play/prefix)
 #   GAME_DIR=...       installed game directory (default ./game)
+#   GAME_EXE=LEGOBatman.exe
+#                      the exe in play/game to start (make hybrid: LB1.exe)
 #
 # The exe and anything you drop next to it (e.g. a test dinput8.dll) live
 # only in play/game; the Steam install is never written.
@@ -32,6 +34,7 @@ export WINEPREFIX=${PLAY_PREFIX:-$PLAY/prefix}
 export WINEDEBUG=${WINEDEBUG:--all}
 WINE=${WINE:-wine}
 WINETRICKS=${WINETRICKS:-winetricks}
+GAME_EXE=${GAME_EXE:-LEGOBatman.exe}
 
 if ! command -v "$WINE" >/dev/null; then
   command -v nix >/dev/null || { echo "play: no wine; install it or set WINE=/path/to/wine" >&2; exit 1; }
@@ -105,15 +108,15 @@ run() {
   if [ "${FULLSCREEN:-0}" = 1 ]; then
     res=${RES:-1920x1080}
     config ScreenWidth "${res%x*}"; config ScreenHeight "${res#*x}"
-    exec "$WINE" explorer "/desktop=lb1,$res" LEGOBatman.exe -Fullscreen "$@"
+    exec "$WINE" explorer "/desktop=lb1,$res" "$GAME_EXE" -Fullscreen "$@"
   fi
   size=${WINDOW:-1280x720}   # not SIZE: stdenv exports SIZE=size
   config WindowWidth "${size%x*}"; config WindowHeight "${size#*x}"
-  exec "$WINE" LEGOBatman.exe -Windowed "$@"
+  exec "$WINE" "$GAME_EXE" -Windowed "$@"
 }
 
 case "${1:-run}" in
   setup) setup ;;
   run) shift || true; run "$@" ;;
-  *) sed -n '2,28p' "$0"; exit 1 ;;
+  *) sed -n '2,30p' "$0"; exit 1 ;;
 esac
