@@ -5518,9 +5518,6 @@ static u32 CharacterTestPathCnx(AIPACKET *packet, AISYS *system,
   return 0;
 }
 
-#define PSYS(s) ((AIPATHSYS *)(s)->path_sys)
-#define PATHFLAGS(p) (*(u16 *)((u8 *)(p) + 0x166))
-
 void FUN_006a9670(AIPACKET_s *packet, AIPATH *path);
 i32 AIPathCheckExtents(AIPATH *, nuvec_s *);
 
@@ -5546,7 +5543,7 @@ static void AISysResetPathSearchConnectionChecks(AIPATH *path) {
   }
 }
 
-// STUB: LEGOBATMAN 0x006b6c40
+// FUNCTION: LEGOBATMAN 0x006b6c40
 void FUN_006b6c40(AISYS *system, APIOBJECT *object, AIPACKET *packet,
                   i32 checks, i32 ground) {
   f32 nearest_distance_squared;
@@ -5554,6 +5551,7 @@ void FUN_006b6c40(AISYS *system, APIOBJECT *object, AIPACKET *packet,
   AIPATH *path;
   AIPATHCNX *current_connection;
   i32 current_direction;
+  i32 check_adjacent_connections;
   AIPATHNODE *first_node;
   AIPATHCNX *candidate;
   i32 candidate_direction;
@@ -5568,12 +5566,13 @@ void FUN_006b6c40(AISYS *system, APIOBJECT *object, AIPACKET *packet,
 
   nearest_distance_squared = 3.402823466e+38f;
 
-  previous_flags = PATHFLAGS(packet);
-  PATHFLAGS(packet) =
+  previous_flags = packet->path_info.flags_word;
+  packet->path_info.flags_word =
       (previous_flags & ~(1 | 2 | 8)) | ((previous_flags & 1) << 1);
 
-  if (system == 0 || system->path_sys == 0 || PSYS(system)->path_count == 0) {
-    PATHFLAGS(packet) &= ~1;
+  if (system == 0 || system->path_sys == 0 ||
+      system->path_sys->path_count == 0) {
+    packet->path_info.on_path = 0;
     FUN_006a9670((AIPACKET_s *)packet, 0);
     packet->path_info.connection = 0;
     packet->next_route = 0;
@@ -5584,9 +5583,9 @@ void FUN_006b6c40(AISYS *system, APIOBJECT *object, AIPACKET *packet,
   path = packet->path_info.path;
   if (path == 0) {
     if ((packet->navigation_flags & 2) != 0) {
-      FUN_006a9670((AIPACKET_s *)packet, PSYS(system)->paths[0]);
+      FUN_006a9670((AIPACKET_s *)packet, system->path_sys->paths[0]);
     } else {
-      FUN_006a9670((AIPACKET_s *)packet, PSYS(system)->active_path);
+      FUN_006a9670((AIPACKET_s *)packet, system->path_sys->active_path);
     }
     packet->path_info.connection = 0;
     packet->current_route = 0xff;
@@ -5606,9 +5605,10 @@ void FUN_006b6c40(AISYS *system, APIOBJECT *object, AIPACKET *packet,
       return;
     }
 
-    if (!((object->flags_low & 0x80) != 0 ||
-          (packet->path_target == 0 && packet->path_update_flag == 0 &&
-           ground != 0))) {
+    check_adjacent_connections = (object->flags_low & 0x80) != 0 ||
+                                 (packet->path_target == 0 &&
+                                  packet->path_update_flag == 0 && ground != 0);
+    if (!check_adjacent_connections) {
       return;
     }
 
@@ -5650,31 +5650,29 @@ void FUN_006b6c40(AISYS *system, APIOBJECT *object, AIPACKET *packet,
   }
 
   if ((packet->navigation_flags & 2) == 0) {
-    path = packet->path_info.path;
     remaining_checks = checks;
-    if (remaining_checks > path->node_count) {
-      remaining_checks = path->node_count;
+    if (remaining_checks > packet->path_info.path->node_count) {
+      remaining_checks = packet->path_info.path->node_count;
     }
     for (; remaining_checks > 0; --remaining_checks) {
       node = &packet->path_info.path->nodes[packet->path_info.next_check];
       for (connection_index = 0; connection_index < node->connection_count;
            ++connection_index) {
-        if (CharacterTestPathCnx(packet, system, object,
-                                 node->connections[connection_index], -1,
+        candidate = node->connections[connection_index];
+        if (CharacterTestPathCnx(packet, system, object, candidate, -1,
                                  &nearest_distance_squared) != 0) {
           return;
         }
       }
-      path = packet->path_info.path;
-      packet->path_info.next_check =
-          (packet->path_info.next_check + 1) % path->node_count;
+      packet->path_info.next_check = (packet->path_info.next_check + 1) %
+                                     packet->path_info.path->node_count;
     }
     return;
   }
 
-  original_direction = packet->path_info.direction;
-  original_connection = packet->path_info.connection;
   original_path = packet->path_info.path;
+  original_connection = packet->path_info.connection;
+  original_direction = packet->path_info.direction;
 
   // MATCH-EXCEPTION: the original tests the u8 index against -1 (never true
   // after promotion) and then 0xff.
@@ -5682,31 +5680,30 @@ void FUN_006b6c40(AISYS *system, APIOBJECT *object, AIPACKET *packet,
       packet->path_info.path_index == 0xff) {
     packet->path_info.path_index = original_path->index;
   }
-  if (packet->path_info.path_index >= PSYS(system)->path_count) {
+  if (packet->path_info.path_index >= system->path_sys->path_count) {
     packet->path_info.path_index = 0;
   }
 
-  path = PSYS(system)->paths[packet->path_info.path_index];
-  packet->path_info.path = path;
-  if (packet->path_info.next_check >= path->node_count) {
+  packet->path_info.path =
+      system->path_sys->paths[packet->path_info.path_index];
+  if (packet->path_info.next_check >= packet->path_info.path->node_count) {
     packet->path_info.next_check = 0;
   }
-  AISysResetPathSearchConnectionChecks(path);
+  AISysResetPathSearchConnectionChecks(packet->path_info.path);
 
   position_inside_path_bounds = 0;
   for (remaining_checks = checks; remaining_checks > 0; --remaining_checks) {
     if (!position_inside_path_bounds) {
       position_inside_path_bounds =
-          AIPathCheckExtents(packet->path_info.path, &object->position);
+          AIPathCheckExtents(packet->path_info.path, &packet->owner->position);
     }
 
     if (position_inside_path_bounds) {
-      path = packet->path_info.path;
-      node = &path->nodes[packet->path_info.next_check];
+      node = &packet->path_info.path->nodes[packet->path_info.next_check];
       for (connection_index = 0; connection_index < node->connection_count;
            ++connection_index) {
-        if (CharacterTestPathCnx(packet, system, object,
-                                 node->connections[connection_index], -1,
+        candidate = node->connections[connection_index];
+        if (CharacterTestPathCnx(packet, system, object, candidate, -1,
                                  &nearest_distance_squared) != 0) {
           return;
         }
@@ -5721,12 +5718,12 @@ void FUN_006b6c40(AISYS *system, APIOBJECT *object, AIPACKET *packet,
 
     ++packet->path_info.path_index;
     packet->path_info.next_check = 0;
-    if (packet->path_info.path_index >= PSYS(system)->path_count) {
+    if (packet->path_info.path_index >= system->path_sys->path_count) {
       packet->path_info.path_index = 0;
     }
 
-    path = PSYS(system)->paths[packet->path_info.path_index];
-    packet->path_info.path = path;
+    packet->path_info.path =
+        system->path_sys->paths[packet->path_info.path_index];
     packet->path_info.connection = 0;
     packet->current_route = 0xff;
     packet->next_route = 0;

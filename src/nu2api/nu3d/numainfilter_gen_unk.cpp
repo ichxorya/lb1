@@ -1578,7 +1578,7 @@ extern f32 g_unk009a7650; // saga: PostBlurHighOutputBias
 // GLOBAL: LEGOBATMAN 0x029f3e4c
 extern Unk006fe540Shaders *g_unk029f3e4c; // saga: PostBlur7x7Program
 
-// STUB: LEGOBATMAN 0x007002c0
+// FUNCTION: LEGOBATMAN 0x007002c0
 // from saga-pc nu2api/nu3d_includes.cpp (PostBlur7x7High)
 void Unk007002c0(nueffecttex_s *source, i32 source_lod, nueffecttex_s *textures,
                  i32 first_lod, i32 iterations, i32 levels, bool mip_chain,
@@ -1595,27 +1595,15 @@ void Unk007002c0(nueffecttex_s *source, i32 source_lod, nueffecttex_s *textures,
   }
   Nu3dSetShaders((Unk006fe540Shaders *)program);
   for (i32 lod = 0; lod < levels; ++lod) {
-    UnkPostBlurTex *input;
-    i32 input_lod;
-    if (lod == 0) {
-      input = (UnkPostBlurTex *)source;
-      input_lod = source_lod;
-    } else if (mip_chain) {
-      input = (UnkPostBlurTex *)textures;
-      input_lod = first_lod + lod - 1;
-    } else {
-      input = (UnkPostBlurTex *)textures + first_lod + lod - 1;
-      input_lod = 0;
-    }
-    UnkPostBlurTex *output;
-    i32 output_lod;
-    if (mip_chain) {
-      output = (UnkPostBlurTex *)textures;
-      output_lod = first_lod + lod;
-    } else {
-      output = (UnkPostBlurTex *)textures + first_lod + lod;
-      output_lod = 0;
-    }
+    UnkPostBlurTex *input =
+        lod == 0    ? (UnkPostBlurTex *)source
+        : mip_chain ? (UnkPostBlurTex *)textures
+                    : (UnkPostBlurTex *)textures + first_lod + lod - 1;
+    i32 input_lod = lod == 0 ? source_lod : mip_chain ? first_lod + lod - 1 : 0;
+    UnkPostBlurTex *output = mip_chain
+                                 ? (UnkPostBlurTex *)textures
+                                 : (UnkPostBlurTex *)textures + first_lod + lod;
+    i32 output_lod = mip_chain ? first_lod + lod : 0;
     for (i32 pass = 0; pass < iterations; ++pass) {
       i32 width;
       i32 height;
