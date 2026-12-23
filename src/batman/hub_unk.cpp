@@ -1198,151 +1198,149 @@ void Unk_00494f30(void) {
     i32 active = 0;
     for (player = 0; player < 2; ++player) {
       const i32 other = (player - 1) & 1;
-      const i32 previous = g_unk009c9174[player];
-      i32 index = previous;
       i32 select = 0;
       i32 cancel = 0;
-      if (g_unk00aca818[player] == 0) {
-        continue;
-      }
-      const u32 digital = *(u32 *)(g_unk00a96388[player].pad + 0x78);
-      if (g_unk0095f778 & digital) {
-        select = 1;
-      } else if (g_unk0095f77c & digital) {
-        cancel = 1;
-      } else if (g_unk009c911c[player] == 0) {
-        const u32 held =
-            g_unk00a96388[player].held | g_unk00a96388[player].left_held;
-        const u32 pressed =
-            g_unk00a96388[player].pressed | g_unk00a96388[player].left_pressed;
-        i32 up_held = g_unk0095f740 & held;
-        i32 down_held = g_unk0095f744 & held;
-        i32 left_held = g_unk0095f748 & held;
-        i32 right_held = g_unk0095f74c & held;
-        i32 up = g_unk0095f740 & pressed;
-        i32 down = g_unk0095f744 & pressed;
-        i32 left = g_unk0095f748 & pressed;
-        i32 right = g_unk0095f74c & pressed;
-        if (up && down) {
-          up = down = 0;
-        }
-        if (left && right) {
-          left = right = 0;
-        }
-        if (up_held && down_held) {
-          up_held = down_held = 0;
-        }
-        if (left_held && right_held) {
-          left_held = right_held = 0;
-        }
-        MenuRepeat(&up_held, &up, &g_unk009cacb0[player],
-                   &g_unk009cacd8[player], 0.1f, FRAMETIME);
-        MenuRepeat(&down_held, &down, &g_unk009caca8[player],
-                   &g_unk009cade8[player], 0.1f, FRAMETIME);
-        MenuRepeat(&left_held, &left, &g_unk009cacdc[player],
-                   &g_unk009cacc8[player], 0.1f, FRAMETIME);
-        MenuRepeat(&right_held, &right, &g_unk009cac94[player],
-                   &g_unk009cac8c[player], 0.1f, FRAMETIME);
-        if (up) {
-          do {
-            index -= columns;
-            if (index < 0) {
-              index += rows * columns;
+      const i32 previous = g_unk009c9174[player];
+      i32 index = previous;
+      if (g_unk00aca818[player] != 0) {
+        if (*(u32 *)(g_unk00a96388[player].pad + 0x78) & g_unk0095f778) {
+          select = 1;
+        } else if (*(u32 *)(g_unk00a96388[player].pad + 0x78) & g_unk0095f77c) {
+          cancel = 1;
+        } else if (g_unk009c911c[player] == 0) {
+          const u32 held =
+              g_unk00a96388[player].left_held | g_unk00a96388[player].held;
+          const u32 pressed = g_unk00a96388[player].left_pressed |
+                              g_unk00a96388[player].pressed;
+          i32 up = g_unk0095f740 & pressed;
+          i32 up_held = g_unk0095f740 & held;
+          i32 down = g_unk0095f744 & pressed;
+          i32 down_held = g_unk0095f744 & held;
+          i32 left = g_unk0095f748 & pressed;
+          i32 left_held = g_unk0095f748 & held;
+          i32 right = g_unk0095f74c & pressed;
+          i32 right_held = g_unk0095f74c & held;
+          if (up && down) {
+            up = down = 0;
+          }
+          if (left && right) {
+            left = right = 0;
+          }
+          if (up_held && down_held) {
+            up_held = down_held = 0;
+          }
+          if (left_held && right_held) {
+            left_held = right_held = 0;
+          }
+          MenuRepeat(&up_held, &up, &g_unk009cacb0[player],
+                     &g_unk009cacd8[player], 0.1f, FRAMETIME);
+          MenuRepeat(&down_held, &down, &g_unk009caca8[player],
+                     &g_unk009cade8[player], 0.1f, FRAMETIME);
+          MenuRepeat(&left_held, &left, &g_unk009cacdc[player],
+                     &g_unk009cacc8[player], 0.1f, FRAMETIME);
+          MenuRepeat(&right_held, &right, &g_unk009cac94[player],
+                     &g_unk009cac8c[player], 0.1f, FRAMETIME);
+          if (up) {
+            do {
+              index -= columns;
+              if (index < 0) {
+                index += rows * columns;
+                if (index >= count) {
+                  index -= columns;
+                }
+              }
+            } while (collection->list[index].id == HubFreePlayModel[other]);
+          } else if (down) {
+            do {
+              index += columns;
               if (index >= count) {
-                index -= columns;
+                if (index < rows * columns) {
+                  index += columns;
+                }
+                index -= rows * columns;
               }
-            }
-          } while (collection->list[index].id == HubFreePlayModel[other]);
-        } else if (down) {
-          do {
-            index += columns;
-            if (index >= count) {
-              if (index < rows * columns) {
-                index += columns;
+            } while (collection->list[index].id == HubFreePlayModel[other]);
+          } else if (left) {
+            do {
+              i32 column = index % columns - 1;
+              if (column < 0) {
+                column += columns;
               }
-              index -= rows * columns;
-            }
-          } while (collection->list[index].id == HubFreePlayModel[other]);
-        } else if (left) {
-          do {
-            i32 column = index % columns - 1;
-            if (column < 0) {
-              column += columns;
-            }
-            index = index / columns * columns + column;
-            if (index >= count) {
-              index = count - 1;
-            }
-          } while (collection->list[index].id == HubFreePlayModel[other]);
-        } else if (right) {
-          do {
-            i32 column = index % columns + 1;
-            if (column >= columns) {
-              column -= columns;
-            }
-            const i32 start = index / columns * columns;
-            index = start + column;
-            if (index >= count) {
-              index = start;
-            }
-          } while (collection->list[index].id == HubFreePlayModel[other]);
-        }
-      }
-      ++active;
-      i32 &selected = g_unk009c911c[player];
-      if (selected >= 2) {
-        ++confirmed;
-      }
-      if (select) {
-        switch (selected) {
-        case 1:
-          if (g_unk009c96b8[player] <= 0.0f) {
-            selected = 2;
-            GameAudio_PlaySfx(0x43, NULL, 0, 0);
+              index = index / columns * columns + column;
+              if (index >= count) {
+                index = count - 1;
+              }
+            } while (collection->list[index].id == HubFreePlayModel[other]);
+          } else if (right) {
+            do {
+              i32 column = index % columns + 1;
+              if (column >= columns) {
+                column -= columns;
+              }
+              const i32 start = index / columns * columns;
+              index = start + column;
+              if (index >= count) {
+                index = start;
+              }
+            } while (collection->list[index].id == HubFreePlayModel[other]);
           }
-          break;
-        case 0:
-          if (g_unk009c96b8[player] <= 0.0f && selected == 0) {
-            if (Collection_Got(collection->list[g_unk009c9174[player]].id) !=
-                0) {
-              selected = 1;
-              g_unk009c96b8[player] = g_unk0093f584;
+        }
+        ++active;
+        if (g_unk009c911c[player] >= 2) {
+          ++confirmed;
+        }
+        if (select) {
+          switch (g_unk009c911c[player]) {
+          case 1:
+            if (g_unk009c96b8[player] <= 0.0f) {
+              g_unk009c911c[player] = 2;
               GameAudio_PlaySfx(0x43, NULL, 0, 0);
-            } else {
-              GameAudio_PlaySfx(0x45, NULL, 0, 0);
             }
+            break;
+          case 0:
+            if (g_unk009c96b8[player] <= 0.0f && g_unk009c911c[player] == 0) {
+              const i32 model = collection->list[g_unk009c9174[player]].id;
+              if (Collection_Got(model) != 0) {
+                g_unk009c911c[player] = 1;
+                g_unk009c96b8[player] = g_unk0093f584;
+                GameAudio_PlaySfx(0x43, NULL, 0, 0);
+              } else {
+                GameAudio_PlaySfx(0x45, NULL, 0, 0);
+              }
+            }
+            break;
           }
-          break;
         }
-      }
-      if (cancel) {
-        switch (selected) {
-        case 2:
-          if (g_unk00aca818[other] != 0 && g_unk009c911c[other] < selected) {
-            selected = 1;
-            GameAudio_PlaySfx(0x44, NULL, 0, 0);
+        if (cancel) {
+          switch (g_unk009c911c[player]) {
+          case 2:
+            if (g_unk00aca818[other] != 0 &&
+                g_unk009c911c[other] < g_unk009c911c[player]) {
+              g_unk009c911c[player] = 1;
+              GameAudio_PlaySfx(0x44, NULL, 0, 0);
+            }
+            break;
+          case 1:
+            if (g_unk009c96b8[player] <= 0.0f) {
+              g_unk009c9104[player] = 0.0f;
+              g_unk009c911c[player] = 0;
+              g_unk009c96b8[player] = g_unk0093f584;
+              GameAudio_PlaySfx(0x44, NULL, 0, 0);
+            }
+            break;
+          case 0:
+            if (g_unk009c96b8[player] <= 0.0f) {
+              exit = 1;
+            }
+            break;
           }
-          break;
-        case 1:
-          if (g_unk009c96b8[player] <= 0.0f) {
-            g_unk009c9104[player] = 0.0f;
-            selected = 0;
-            g_unk009c96b8[player] = g_unk0093f584;
-            GameAudio_PlaySfx(0x44, NULL, 0, 0);
-          }
-          break;
-        case 0:
-          if (g_unk009c96b8[player] <= 0.0f) {
-            exit = 1;
-          }
-          break;
         }
-      }
-      if (index != previous) {
-        g_unk009c9174[player] = index;
-        HubFreePlayModel[player] = collection->list[index].id;
-        GameAudio_PlaySfx(0x42, NULL, 0, 0);
-        g_unk009c9104[player] = 0.0f;
+        if (index != previous) {
+          g_unk009c9174[player] = index;
+          HubFreePlayModel[player] = collection->list[index].id;
+          GameAudio_PlaySfx(0x42, NULL, 0, 0);
+          g_unk009c9104[player] = 0.0f;
+        }
       }
     }
     if (confirmed == active) {
