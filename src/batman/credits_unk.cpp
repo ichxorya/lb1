@@ -154,11 +154,22 @@ static i32 Unk_AddCreditEntry(i32 id, u8 flag) {
 
 struct Unk4a6580Area {
   char dir[0x40];
-  char file[0x7c - 0x40];
-  u32 flags;
+  char file[0x78 - 0x40];
+  i16 s78; // text id
+  i16 s7a;
+  union {
+    u32 flags; // 0x7c
+    struct {
+      u32 : 2;
+      u32 bonus_area : 1;
+    };
+  };
   u8 pad80[0x8e - 0x80];
   i8 b8e;
-  u8 pad8f[0xac - 0x8f];
+  u8 pad8f[0xa0 - 0x8f];
+  i16 first_line; // 0xa0
+  u8 line_count;  // 0xa2
+  u8 pada3[0xac - 0xa3];
   Unk4a64e0Entry *hub_ids;
   void *player_item_types; // 0xb0
   u8 padb4[0xbc - 0xb4];
@@ -1052,8 +1063,12 @@ struct Obj4a9b20 {
 extern Obj4a9b20 *g_unk00ab364c_arr;
 
 struct Unk4a8340Level {
-  char pad0[0x64];
+  char pad0[0x62];
+  i16 index; // 0x62
   u32 f64;
+  char pad68[0xab - 0x68];
+  i8 area; // 0xab
+  char padac[0x150 - 0xac];
 };
 struct Unk4a8340Entry {
   char pad0[0x7c];
@@ -1186,7 +1201,7 @@ void DrawObjectOnCharacter(WORLDINFO_s *, GameObject_s *, i32, nuhspecial_s *,
 // GLOBAL: LEGOBATMAN 0x0093fa64
 extern i32 g_unk0093fa64;
 // GLOBAL: LEGOBATMAN 0x009ca224
-extern i32 g_unk009ca224;
+extern volatile i32 g_unk009ca224;
 // GLOBAL: LEGOBATMAN 0x009ca970
 extern Unk4a84c0Gc *g_unk009ca970;
 // GLOBAL: LEGOBATMAN 0x009ca97c
@@ -1262,8 +1277,7 @@ extern const f64 g_unk00851438;
 
 // STUB: LEGOBATMAN 0x004a84c0
 void LoadAreaData_DrawAreaVillain(Unk4a8340Entry *area, i32 fading,
-                                  f32 fade_pos, f32 fade_len, f32 a_time,
-                                  f32 d) {
+                                  f32 fade_pos, f32 fade_len, f32 a_time) {
   nuvec_s lightdir = {0.0f, 0.0f, -1.0f};
   nuvec_s lightcol0 = {0.707f, 0.707f, 0.707f};
   nuvec_s lightcol1 = {0.707f, 0.707f, 0.707f};
@@ -1595,7 +1609,7 @@ extern i32 g_unk00ab39d0;
 // GLOBAL: LEGOBATMAN 0x00ab39d8
 extern i32 g_unk00ab39d8;
 // GLOBAL: LEGOBATMAN 0x0093fa20
-extern i32 g_unk0093fa20;
+extern volatile i32 g_unk0093fa20;
 
 i32 FUN_005fa160(i32 area);
 void FUN_006115a0();
@@ -3377,6 +3391,7 @@ class InteractiveDisplayManager {
 public:
   static void InitializeLevel(WORLDINFO_s *world);
   void UpdateInternal(f32 dt);
+  static void Render(i32 scene);
   static InteractiveDisplayManager m_oSingleton;
 };
 
@@ -3565,6 +3580,791 @@ void FUN_004abda0(void) {
   g_unk009c6238 = 0;
   g_unk00aca8c8 = 1;
 }
+
+struct FadeSystem {
+  i32 mask; // 0x00
+  f32 fade; // 0x04
+  f32 rate; // 0x08
+  u8 pad0c[0x30 - 0x0c];
+  i32 current; // 0x30
+  i32 i34;     // 0x34
+
+  void Update();
+  void Draw();
+  void SetStage(char stage);
+  i32 SetFade(FADETYPE const &type, u32 frames);
+};
+struct PC_DEVICE_BACKEND {
+  f32 GetActiveAspect();
+};
+class InteractiveDisplay {
+public:
+  // GLOBAL: LEGOBATMAN 0x009cf56c
+  static i32 m_bForceAllVisible;
+};
+struct Unk00ad2a50 {
+  virtual void v00();
+  virtual void v04();
+  virtual void v08();
+  virtual void v0c();
+  virtual void v10();
+  virtual void v14();
+  virtual void v18();
+  virtual void v1c();
+  virtual void v20();
+  virtual void v24();
+  virtual void v28(i32 a);
+};
+struct Unk5a08a0Obj;
+struct Unk5a0960Flag;
+struct OPTIONSSAVE_s;
+struct AreaExtraModel;
+struct IconDrawName;
+struct NUHSPECIAL;
+struct BGPROCREQ;
+
+// GLOBAL: LEGOBATMAN 0x009ca98c
+extern f32 g_unk009ca98c;
+// GLOBAL: LEGOBATMAN 0x00aca580
+extern i32 g_unk00aca580;
+// GLOBAL: LEGOBATMAN 0x00aca584
+extern i32 g_unk00aca584;
+// GLOBAL: LEGOBATMAN 0x00aca588
+extern i32 g_unk00aca588;
+// GLOBAL: LEGOBATMAN 0x00aca58c
+extern i32 g_unk00aca58c;
+// GLOBAL: LEGOBATMAN 0x00aca590
+extern i32 g_unk00aca590;
+// GLOBAL: LEGOBATMAN 0x00aca574
+extern i32 VehicleArea;
+// GLOBAL: LEGOBATMAN 0x00aca57c
+extern i32 g_unk00aca57c;
+// GLOBAL: LEGOBATMAN 0x00aca41c
+extern i32 g_unk00aca41c;
+// GLOBAL: LEGOBATMAN 0x009ca994
+extern i32 g_unk009ca994;
+// GLOBAL: LEGOBATMAN 0x009cae34
+extern i32 g_unk009cae34;
+// GLOBAL: LEGOBATMAN 0x009cb34c
+extern i32 g_unk009cb34c;
+// GLOBAL: LEGOBATMAN 0x00ab0950
+extern i32 g_unk00ab0950;
+// GLOBAL: LEGOBATMAN 0x00aca8bc
+extern Unk4a8340Level *g_unk00aca8bc;
+// GLOBAL: LEGOBATMAN 0x00ab0898
+extern i32 SuperStory;
+// GLOBAL: LEGOBATMAN 0x009608a8
+extern volatile i32 g_unk009608a8;
+// GLOBAL: LEGOBATMAN 0x009cac38
+extern i32 g_unk009cac38;
+// GLOBAL: LEGOBATMAN 0x00940f40
+extern i32 g_unk00940f40;
+// GLOBAL: LEGOBATMAN 0x00a97d6c
+extern FadeSystem g_unk00a97d6c;
+// GLOBAL: LEGOBATMAN 0x00940ee0
+extern f32 g_unk00940ee0;
+// GLOBAL: LEGOBATMAN 0x00a95fe4
+extern f32 g_unk00a95fe4;
+// GLOBAL: LEGOBATMAN 0x00ab39dc
+extern volatile i32 g_unk00ab39dc;
+// GLOBAL: LEGOBATMAN 0x00a28b4c
+extern i32 g_unk00a28b4c;
+// GLOBAL: LEGOBATMAN 0x00a28b50
+extern i32 g_unk00a28b50;
+// GLOBAL: LEGOBATMAN 0x00a95dc0
+extern NuMusic music_man;
+// GLOBAL: LEGOBATMAN 0x00aca564
+extern Unk4a6580Area *g_unk00aca564;
+// GLOBAL: LEGOBATMAN 0x009ca7b8
+extern Unk4a8340Level *g_unk009ca7b8;
+// GLOBAL: LEGOBATMAN 0x009ca7b0
+extern Unk4a8340Level *g_unk009ca7b0;
+// GLOBAL: LEGOBATMAN 0x009ca7ac
+extern Unk4a8340Level *g_unk009ca7ac;
+// GLOBAL: LEGOBATMAN 0x009ca7a4
+extern Unk4a8340Level *g_unk009ca7a4;
+// GLOBAL: LEGOBATMAN 0x00963454
+extern f32 g_unk00963454;
+// GLOBAL: LEGOBATMAN 0x00963458
+extern f32 g_unk00963458;
+// GLOBAL: LEGOBATMAN 0x00a97c54
+extern f32 MainRenderTime;
+// GLOBAL: LEGOBATMAN 0x009ca99c
+extern i32 g_unk009ca99c;
+// GLOBAL: LEGOBATMAN 0x009ca1b8
+extern f32 g_unk009ca1b8; // seconds this loading screen has run
+// GLOBAL: LEGOBATMAN 0x009ca150
+extern f32 g_unk009ca150; // length of the fade out
+// GLOBAL: LEGOBATMAN 0x009ca298
+extern f32 g_unk009ca298; // what is left of it
+// GLOBAL: LEGOBATMAN 0x00a97d4c
+extern f32 g_unk00a97d4c;
+// GLOBAL: LEGOBATMAN 0x009ca990
+extern i32 g_unk009ca990;
+// GLOBAL: LEGOBATMAN 0x009cd0d8
+extern f32 g_unk009cd0d8;
+// GLOBAL: LEGOBATMAN 0x0093faa0
+extern f32 g_unk0093faa0;
+// GLOBAL: LEGOBATMAN 0x0093fa54
+extern f32 g_unk0093fa54;
+// GLOBAL: LEGOBATMAN 0x0093fa9c
+extern f32 g_unk0093fa9c;
+// GLOBAL: LEGOBATMAN 0x00a95d8c
+extern char *(*g_unk00a95d8c)(void);
+// GLOBAL: LEGOBATMAN 0x00aca694
+extern i32 g_unk00aca694;
+// GLOBAL: LEGOBATMAN 0x029f3d20
+extern NUCAMERA g_unk029f3d20;
+// GLOBAL: LEGOBATMAN 0x00a97ba8
+extern i32 g_unk00a97ba8;
+// GLOBAL: LEGOBATMAN 0x00944140
+extern f32 g_unk00944140;
+// GLOBAL: LEGOBATMAN 0x0094413c
+extern f32 g_unk0094413c;
+// GLOBAL: LEGOBATMAN 0x00a95ff8
+extern f32 g_unk00a95ff8;
+// GLOBAL: LEGOBATMAN 0x00acb6c0
+extern i32 g_unk00acb6c0;
+// GLOBAL: LEGOBATMAN 0x00ab0578
+extern char *g_unk00ab0578;
+// GLOBAL: LEGOBATMAN 0x009d08d0
+extern PC_DEVICE_BACKEND g_unk009d08d0;
+// GLOBAL: LEGOBATMAN 0x00acb844
+extern i32 g_unk00acb844;
+// GLOBAL: LEGOBATMAN 0x0096067c
+extern i32 PlayerID[2];
+// GLOBAL: LEGOBATMAN 0x0099e49c
+extern char *g_unk0099e49c;
+// GLOBAL: LEGOBATMAN 0x00a97d10
+extern f32 g_unk00a97d10;
+// GLOBAL: LEGOBATMAN 0x00a97d14
+extern f32 g_unk00a97d14;
+// GLOBAL: LEGOBATMAN 0x00a97d18
+extern f32 g_unk00a97d18;
+// GLOBAL: LEGOBATMAN 0x00a97d1c
+extern f32 g_unk00a97d1c;
+// GLOBAL: LEGOBATMAN 0x00a97d20
+extern f32 g_unk00a97d20;
+// GLOBAL: LEGOBATMAN 0x0095f83c
+extern f32 g_unk0095f83c;
+// GLOBAL: LEGOBATMAN 0x00ad2a50
+extern Unk00ad2a50 *g_unk00ad2a50;
+// GLOBAL: LEGOBATMAN 0x009441a0
+extern i32 (*g_unk009441a0)(void);
+
+void Area_Configure(i32 area, i32 param, AreaExtraModel *models, i16 *s);
+i32 WorldInfo_OtherLevel(WORLDINFO_s *world);
+BGPROCREQ *bgPostRequest(void *fn, void *param, void *data, int size);
+struct nulstnode_s *bgGetProcActive(void);
+void NuFrameBegin(void);
+f32 NuFrameEnd(void);
+void FUN_005360e0();
+void __fastcall NuMusic_Process_005380f0(NuMusic *music, f32 delta);
+i32 NuRndrBeginScene(i32 flags);
+void NuRndrEndScene(void);
+void SetQFont2D();
+void LevelStreaming_DrawDebugText(int idx, float time);
+f32 SetMusicVolumeFromOptions0059f3c0(OPTIONSSAVE_s *options);
+void ClearSpecialSlots(void);
+i32 FUN_004f4680(u32 *p, i32 a);
+void FindSpecialSlots(void);
+void FUN_004f4720(f32 t, f32 p);
+void FUN_004f4e40(void);
+void Unk_005a0e30(void);
+void FUN_005a0960(Unk5a08a0Obj *o, i32 same, Unk5a0960Flag *f, i32 flag);
+i32 _NuProcessSystemEvents(void);
+extern "C" void NuIsRenderingPossible();
+void ReadPads(void);
+i32 FUN_00535bf0(void);
+i32 Unk_00522300(u32 excluded, u8 kinds, i32 *kind, i32 *value,
+                 i32 skip_active);
+void GameAudio_PlaySfx(i32 sfx, nuvec_s *position, i32 flags, i32 volume);
+void UpdateTimer(TIMER *timer);
+void legoSetMusicVolume(float v);
+void BackDrop_Update(f32 dt);
+void BackDrop_UpdateColours(i32 instant);
+void loadsaveCallEachFrame(void);
+void NuRndrGradClear(i32 clear_flags, i32 top_colour, i32 bottom_colour,
+                     f32 alpha);
+void ScreenSpecialsDrawJitter(f32 alpha, i32 flag);
+void FUN_0061f8f0(i32 id, IconDrawName *name, f32 x, f32 y, f32 z, f32 scale,
+                  i32 special_index, f32 alpha_a, f32 alpha_b, i32 draw_icon,
+                  NUHSPECIAL *special);
+void TextCrawl_Draw(f32 dt, i32 paragraphs, f32 alpha, char *text);
+void NeedScreenGrab(i32 needed);
+void FUN_005a57d0(void);
+void MusicClearAll(void);
+void FUN_0055acd0(void);
+
+#define LEV(p) ((Unk4a8340Level *)(p))
+#define AREA_HAS(bits)                                                         \
+  (g_unk009629c4 != -1 && (g_unk00aca554_ad[g_unk009629c4].flags & (bits)) != 0)
+
+// The loading screen: posts LoadAreaData to the background thread and draws
+// until it is done. saga-pc: LoadAreaCharacters (legogame/levels.cpp).
+// FUNCTION: LEGOBATMAN 0x004ac000
+void FUN_004ac000(void) {
+  i32 load_type = 2;
+  i32 can_skip = 1;
+  i32 reload_same_area = 0;
+  i32 has_dialog = 0;
+  i32 stream;
+  i32 skip;
+  i32 icon_stage;
+  i32 draw_prompt;
+  i32 draw_fade;
+  i32 faded_in;
+  i32 faded_out;
+  f32 icon_time;
+  f32 prompt_time;
+  f32 music_volume;
+  f32 dialog_time;
+  f32 alpha;
+
+  if (g_unk009629c4 == -1 || g_unk009629c4 != g_unk00aca34c) {
+    Area_Configure(g_unk009629c4, g_unk00aca8c4,
+                   (AreaExtraModel *)g_unk009363ac, &g_9363b0);
+  }
+  if (AREA_HAS(0xc000)) {
+    has_dialog = 1;
+  }
+  g_unk00aca580 = 0;
+  g_unk00aca584 = 0;
+  g_unk00aca588 = 0;
+  g_unk00aca58c = 0;
+  g_unk00aca590 = 0;
+  g_unk009ca98c = 5.0f;
+  VehicleArea = 0;
+  if (g_unk009629c4 != -1) {
+    if ((g_unk00aca554_ad[g_unk009629c4].flags & 1) != 0) {
+      VehicleArea = 1;
+      if ((g_unk00aca554_ad[g_unk009629c4].flags & 0x80000) != 0) {
+        g_unk00aca584 = 1;
+      } else if ((g_unk00aca554_ad[g_unk009629c4].flags & 0x100000) != 0) {
+        g_unk00aca588 = 1;
+      } else {
+        g_unk00aca580 = 1;
+      }
+      g_unk009ca98c = 50.0f;
+    }
+    if ((g_unk00aca554_ad[g_unk009629c4].flags & 0x4000) != 0) {
+      g_unk00aca58c = 1;
+    } else if ((g_unk00aca554_ad[g_unk009629c4].flags & 0x8000) != 0) {
+      g_unk00aca590 = 1;
+    }
+  }
+  VehicleArea = AREA_HAS(1);
+  g_unk009ca98c = VehicleArea != 0 ? 50.0f : 5.0f;
+  BonusArea =
+      g_unk009629c4 != -1 && g_unk00aca554_ad[g_unk009629c4].bonus_area != 0;
+  g_unk00aca57c = AREA_HAS(0x100);
+  g_unk00aca41c = VehicleArea != 0 && BonusArea == 0;
+  g_unk0093fa20 = 0;
+  g_unk009ca998 = 0;
+  g_unk009ca994 = 0;
+  g_unk009ca224 = 0;
+  ResetTimer((TIMER *)&g_unk00a96020, 0.0f);
+  if (!(g_unk009629c4 != -1 && g_unk009629c4 != g_unk00aca34c &&
+        (g_unk00aca554_ad[g_unk009629c4].flags & 2) == 0 &&
+        g_unk009cae34 == 0 &&
+        ((g_unk00aca34c != -1 &&
+          (g_unk00aca554_ad[g_unk00aca34c].flags & 0x40) != 0) ||
+         g_unk009cb34c != 0 ||
+         (g_unk00ab0950 != 0 &&
+          (LastLData == g_unk00aca8a8 || LastLData == g_unk00aca8bc))))) {
+    if (SuperStory != 0 && (g_unk00aca554_ad[g_unk009629c4].flags & 2) != 0) {
+      load_type = 1;
+    } else if (g_unk00aca34c != -1 && LastLData != 0 &&
+               (LastLData->f64 & 0x400) != 0 &&
+               (g_unk009629c4 == -1 ||
+                (g_unk00aca554_ad[g_unk009629c4].flags & 0x42) == 0)) {
+      load_type = 2;
+    } else {
+      load_type = 0;
+    }
+    if (g_unk009629c4 != -1 && g_unk009629c4 == g_unk00aca34c) {
+      reload_same_area = 1;
+    }
+  }
+  g_unk009cb34c = 0;
+  stream = 0;
+  if (FUN_005fa160(g_unk009629c4) == 0) {
+    stream = 1;
+  } else if (!((g_unk009608a8 != -1 && g_unk009608a8 == g_unk00aca8c4) ||
+               (g_unk009629c4 != -1 && g_unk009629c4 == g_unk00aca34c &&
+                g_unk00960894 != 0 && g_unk00960894->i114 != 0 &&
+                WorldInfo_OtherLevel(g_unk00960894) == g_unk00aca8c4))) {
+    stream = 2;
+  }
+  if (g_unk009629c4 != -1 && g_unk009629c4 == g_unk00aca34c && stream != 0) {
+    if (g_unk009cac38 == 0 && g_unk00940f40 != 0 &&
+        CutScenePlayer_Active() == 0) {
+      f32 time;
+      Unk4a6580Area *area;
+
+      bgPostRequest((void *)LoadAreaData, 0, 0, 0);
+      g_unk00ab39d8 = g_unk00aca8c4;
+      g_unk00ab39d0 = 0;
+      bgPostRequest((void *)FUN_005c9860, 0, 0, 0);
+      {
+        FADETYPE type = {6};
+        g_unk00a97d6c.SetFade(type, 2);
+      }
+      g_unk00a97d6c.SetStage(2);
+      g_unk00a97d6c.rate = g_unk00940ee0;
+      g_unk00a96128->mtx = numtx_identity;
+      FUN_006f1e80(g_unk00a96128);
+      time = 0.0f;
+      icon_time = 0.0f;
+      g_unk00a95fe0 = g_unk00a95fe4;
+      area = &g_unk00aca554_ad[g_unk009629c4];
+      while (bgGetProcActive() != 0 || g_unk0093fa20 == 0 ||
+             g_unk00a97d6c.fade < 1.0f || g_unk00ab39dc != -1 ||
+             icon_time < 2.1f) {
+        NuFrameBegin();
+        time += g_unk00a95fe0;
+        if (g_unk00a28b4c == 0) {
+          FUN_005360e0();
+          NuMusic_Process_005380f0(&music_man, g_unk00a95fe0);
+        }
+        g_unk00a97d6c.Update();
+        g_unk00a97d6c.Draw();
+        NuRndrBeginScene(1);
+        SetQFont2D();
+        if (time < 1.0f) {
+          icon_time = 0.0f;
+        } else if (icon_time < 2.1f) {
+          icon_time += g_unk00a95fe0;
+          if (icon_time >= 1.5f &&
+              (bgGetProcActive() != 0 || g_unk0093fa20 == 0 ||
+               g_unk00a97d6c.fade < 1.0f || g_unk00ab39dc != -1)) {
+            icon_time = 1.5f;
+          }
+        } else {
+          icon_time += g_unk00a95fe0;
+        }
+        if ((LDataList[g_unk00aca8c4].flags & 0x400) == 0) {
+          if (icon_time < 0.5f) {
+            alpha = icon_time * 2.0f;
+          } else if (icon_time < 1.5f) {
+            alpha = 1.0f;
+          } else if (icon_time < 2.0f) {
+            alpha = 1.0f - (icon_time - 1.5f) * 2.0f;
+          } else {
+            alpha = 0.0f;
+          }
+          alpha = (NuSinApprox((i32)(NuFmod(time, 0.5f) * 2.0f * 65536.0f)) *
+                       (alpha * 0.1f) +
+                   0.9f) *
+                  alpha;
+          if (alpha > 0.0f) {
+            i32 text = area->s78;
+            if (area == g_unk00aca564 &&
+                ((g_unk009ca7b8 != 0 &&
+                  g_unk00aca8c4 == g_unk009ca7b8->index) ||
+                 (g_unk009ca7b0 != 0 &&
+                  g_unk00aca8c4 == g_unk009ca7b0->index) ||
+                 (g_unk009ca7ac != 0 &&
+                  g_unk00aca8c4 == g_unk009ca7ac->index) ||
+                 (g_unk009ca7a4 != 0 && g_unk00aca8c4 == g_unk009ca7a4->index &&
+                  LastLData != 0 && LastLData->area == g_unk009629c4 &&
+                  (LastLData == g_unk009ca7b8 || LastLData == g_unk009ca7b0 ||
+                   LastLData == g_unk009ca7ac)))) {
+              text = 0x232;
+            }
+            if (stream != 2 && CutScenePlayer_Active() == 0) {
+              SmartTextEx(TTab[text], 0.0f, g_unk00963450, 1.0f,
+                          g_unk00963454 * g_unk00963458, g_unk00963454,
+                          g_unk00963454, 0, 0xff, 0xff, 0xff, g_unk0096345c, 1,
+                          0, 0, (u8)(alpha * 64.0f));
+            } else {
+              FUN_004a9c60(alpha);
+            }
+          }
+        }
+        LevelStreaming_DrawDebugText(g_unk00aca8c4, time);
+        NuRndrEndScene();
+        g_unk00a95fe0 = NuFrameEnd();
+      }
+      g_unk00a97d6c.SetStage(1);
+      MainRenderTime = 1.0f;
+      return;
+    }
+    LoadAreaData(0);
+    g_unk00ab39d8 = g_unk00aca8c4;
+    g_unk00ab39d0 = 0;
+    FUN_005c9860(0);
+    return;
+  }
+  if (reload_same_area != 0 || g_unk009cac38 != 0 || g_unk00940f40 == 0) {
+    LoadAreaData(0);
+    MainRenderTime = 1.0f;
+    return;
+  }
+  FUN_004a8340();
+  g_unk009ca99c = 1;
+  g_unk00a96128->mtx = numtx_identity;
+  g_unk00a96128->fov = 0.75f;
+  FUN_006f1e80(g_unk00a96128);
+  g_unk009ca1b8 = 0.0f;
+  g_unk009ca150 = load_type != 2 ? 1.1f : 1.0f;
+  g_unk009ca298 = g_unk009ca150;
+  g_unk00a95fe0 = g_unk00a95fe4;
+  skip = 0;
+  g_unk00a97d4c = 1.0f;
+  prompt_time = 0.0f;
+  music_volume =
+      SetMusicVolumeFromOptions0059f3c0((OPTIONSSAVE_s *)(g_unk009c59cc + 4));
+  if (g_unk009ca990 == 0) {
+    BackDrop_ResetColours();
+  }
+  ClearSpecialSlots();
+  if (g_unk009c5a00 != 0) {
+    icon_stage = 2;
+  } else {
+    icon_stage = AREA_HAS(0x40) ? 0 : 2;
+  }
+  icon_time = 0.0f;
+  g_unk009ca15c = 0;
+  g_unk009cd0d8 = 999.999f;
+  if (CutScenePlayer_Active() != 0 && g_unk00aca34c != -1 &&
+      g_unk009629c4 != g_unk00aca34c &&
+      FUN_004f4680((u32 *)&g_unk00a958bc, *(i32 *)&g_unk00a958c0) != 0) {
+    FindSpecialSlots();
+    g_unk009cd0d8 = 0.0f;
+  }
+  g_unk009ca998 = 1;
+  if (CutScenePlayer_Active() == 0 && g_unk009629c4 != -1 &&
+      (g_unk00aca554_ad[g_unk009629c4].flags & 0xc000) != 0 &&
+      (g_unk00aca554_ad[g_unk009629c4].flags & 2) == 0) {
+    can_skip = 0;
+  }
+  ((void (*)(i32))Unk_005a0e30)(1);
+  dialog_time = g_unk0093faa0;
+  if (AREA_HAS(0xc000) && g_unk00aca554_ad[g_unk009629c4].first_line != -1 &&
+      TTab[g_unk00aca554_ad[g_unk009629c4].first_line] != 0) {
+    i32 chars = 0;
+    for (i32 i = 0; i < g_unk00aca554_ad[g_unk009629c4].line_count; i++) {
+      chars += TextTrueCharLength(
+          TTab[g_unk00aca554_ad[g_unk009629c4].first_line + i]);
+    }
+    dialog_time = chars * g_unk0093fa54 + 3.0f;
+    if (dialog_time < g_unk0093fa9c) {
+      dialog_time = g_unk0093fa9c;
+    } else if (dialog_time > 45.0f) {
+      dialog_time = 45.0f;
+    }
+  }
+  if (g_unk009c59cc[0xb] != 0 && g_unk00a28b4c == 0 && g_unk00a28b50 == 0) {
+    char *name;
+    if (g_unk00a95d8c != 0 && (name = g_unk00a95d8c()) != 0) {
+      music_man.SelectTrackByHandle(1, music_man.GetTrackHandle(1, name));
+      if (music_man.GetTrackHandle(1, 0) != -1) {
+        music_man.PlayTrack(1);
+      }
+    } else if (!((g_unk00aca8a8 != 0 &&
+                  (g_unk00aca8c4 == LEV(g_unk00aca8a8)->index ||
+                   (void *)g_unk00aca89c == g_unk00aca8a8)) ||
+                 (g_unk00aca8c0 != 0 &&
+                  g_unk00aca8c4 == LEV(g_unk00aca8c0)->index))) {
+      FUN_005a0960((Unk5a08a0Obj *)g_unk00aca8a8, 0,
+                   (Unk5a0960Flag *)(g_unk009c59cc + 4), 1);
+    }
+    music_man.SetFader(1.0f, 0.25f);
+    FUN_005360e0();
+  }
+  bgPostRequest((void *)LoadAreaData, 0, 0, 0);
+  faded_in = 0;
+  faded_out = 0;
+  if (g_unk00aca694 == 0) {
+    g_unk00a97d6c.SetStage(1);
+  }
+  while (g_unk0093fa20 == 0 || g_unk009ca298 > 0.0f) {
+    _NuProcessSystemEvents();
+    NuIsRenderingPossible();
+    NuFrameBegin();
+    FUN_006f1e80(&g_unk029f3d20);
+    g_unk00a97ba8 = 1;
+    ReadPads();
+    draw_prompt = 0;
+    if (can_skip != 0) {
+      if (g_unk0093fa20 != 0) {
+        skip = 1;
+      }
+    } else if (g_unk0093fa20 != 0 && g_unk009ca298 == g_unk009ca150 &&
+               skip == 0 &&
+               (FUN_00535bf0() == 0 || !(g_unk009ca1b8 < g_unk0093fa9c))) {
+      i32 value;
+      i32 kind;
+      if (Unk_00522300(0, 0x1a, &kind, &value, 1) >= 0) {
+        skip = 1;
+      } else {
+        draw_prompt = 1;
+      }
+      prompt_time += g_unk00a95fe0;
+      if (skip != 0) {
+        GameAudio_PlaySfx(0x43, 0, 0, 0);
+      }
+    }
+    if (g_unk009cd0d8 < g_unk0094413c + g_unk00944140 + 0.1f) {
+      if (g_unk009cd0d8 < g_unk0094413c) {
+        g_unk009cd0d8 += g_unk00a95fe0;
+        if (g_unk009cd0d8 > g_unk0094413c) {
+          g_unk009cd0d8 = g_unk0094413c;
+        }
+      } else if (g_unk0093fa20 != 0) {
+        g_unk009cd0d8 += g_unk00a95fe0;
+      }
+    }
+    UpdateTimer((TIMER *)&g_unk00a95ff0);
+    *(f32 *)(g_unk009c59cc + 0x7be4) =
+        *(f32 *)(g_unk009c59cc + 0x7be4) + g_unk00a95fe0;
+    g_unk009ca1b8 += g_unk00a95fe0;
+    if (icon_stage == 0) {
+      if (g_unk009ca224 >= 1) {
+        icon_stage = 1;
+      }
+    } else if (icon_stage == 1) {
+      icon_time += g_unk00a95fe0;
+      if (icon_time > 0.6f && (g_unk009ca224 != 3 || g_unk0093fa20 == 0)) {
+        icon_time = 0.6f;
+      } else if (icon_time >= 3.9499998f) {
+        icon_stage = 2;
+        icon_time = 3.9499998f;
+      }
+    }
+    if (can_skip != 0) {
+      if (g_unk0093fa20 != 0 && icon_stage == 2 &&
+          g_unk009cd0d8 >= g_unk00944140 + g_unk0094413c &&
+          g_unk009ca298 > 0.0f) {
+        if (g_unk009ca298 == g_unk009ca150) {
+          music_man.SetFader(0.0f, 1.0f);
+        }
+        g_unk009ca298 -= g_unk00a95fe0;
+        if (g_unk009ca298 < 0.0f) {
+          g_unk009ca298 = 0.0f;
+        }
+      }
+    } else {
+      if (g_unk0093fa20 != 0 && icon_stage == 2 &&
+          g_unk009cd0d8 >= g_unk00944140 + g_unk0094413c &&
+          (has_dialog != 0 ? (g_unk009ca298 > 0.0f ? skip : 0)
+                           : (g_unk009ca298 > 0.0f ? 1 : skip))) {
+        if (g_unk009ca298 == g_unk009ca150) {
+          music_man.SetFader(0.0f, 1.0f);
+        }
+        g_unk009ca298 -= g_unk00a95fe0;
+        if (g_unk009ca298 < 0.0f) {
+          g_unk009ca298 = 0.0f;
+        }
+      }
+      legoSetMusicVolume(music_volume * (g_unk009ca298 / g_unk009ca150));
+      BackDrop_Update(
+          (g_unk0093fa20 != 0 ? g_unk009ca298 / g_unk009ca150 : 1.0f) *
+          g_unk00a95fe0);
+      BackDrop_UpdateColours(1);
+    }
+    if (g_unk00a28b4c == 0) {
+      FUN_005360e0();
+      NuMusic_Process_005380f0(&music_man, g_unk00a95fe0);
+    }
+    NuMusic_Process_005380f0(&music_man, g_unk00a95fe0);
+    loadsaveCallEachFrame();
+    NuRndrBeginScene(1);
+    draw_fade = 1;
+    if (g_unk00aca694 != 0 && g_unk00acb6c0 == 0) {
+      if (faded_in == 0) {
+        FADETYPE type = {6};
+        g_unk00a97d6c.SetFade(type, 2);
+        g_unk00a97d6c.SetStage(1);
+        faded_in = 1;
+      }
+      if (faded_out == 0 && g_unk0093fa20 != 0 &&
+          g_unk009ca298 < g_unk009ca150) {
+        FADETYPE type = {6};
+        g_unk00a97d6c.SetFade(type, 2);
+        g_unk00a97d6c.SetStage(2);
+        faded_out = 1;
+      }
+      if (g_unk0093fa20 == 0 && !(g_unk009ca298 > 1.0f)) {
+        g_unk009ca298 = 1.0f;
+      }
+      NuRndrGradClear(0xf00, 0x80000000, 0x80000000, 1.0f);
+      InteractiveDisplay::m_bForceAllVisible = 1;
+      InteractiveDisplayManager::m_oSingleton.UpdateInternal(g_unk00a95fe0);
+      InteractiveDisplayManager::Render(0);
+      draw_fade = 0;
+    } else if (load_type != 2 && g_unk00aca694 == 0) {
+      if (AREA_HAS(0x40)) {
+        draw_fade = 0;
+      }
+      NuRndrGradClear(0xf00, 0x80000000, 0x80000000, 1.0f);
+      if (load_type == 1) {
+        ScreenSpecialsDrawJitter(1.0f, 1);
+      }
+      if (g_unk009ca298 == g_unk009ca150) {
+        f32 bob =
+            NuSinApprox((i32)(NuFmod(g_unk009ca1b8, 1.0f) * 65536.0f)) * 0.15f;
+        if (AREA_HAS(0x40)) {
+          if (g_unk009ca224 >= 1 && icon_time > 0.0f &&
+              icon_time < 3.9499998f) {
+            f32 base_x = 0.1425f;
+            f32 icon_scale = 0.4f;
+            if (g_unk00ab0578 != 0 && g_unk00ab0578[0xc] != 0) {
+              base_x = 1.3333334f / g_unk009d08d0.GetActiveAspect() * 0.1425f;
+              icon_scale = 0.35f;
+            }
+            for (i32 i = 0; i < 2; i++) {
+              f32 x;
+              if (!(icon_time >= 3.6999998f)) {
+                if (icon_time < 0.6f) {
+                  alpha = icon_time / 0.6f;
+                  f32 start_x = base_x + 0.3f;
+                  x = start_x +
+                      (base_x - start_x) * NuSinApprox((i32)(alpha * 16384.0f));
+                } else {
+                  x = base_x;
+                  if (icon_time < 3.1f) {
+                    alpha = 1.0f;
+                  } else {
+                    alpha = 1.0f - (icon_time - 3.1f) / 0.5999999f;
+                  }
+                }
+                g_unk00acb844 = 1;
+                if (i == 0) {
+                  FUN_0061f8f0(PlayerID[0], 0, -x, 0.16624999f, 0.0f,
+                               icon_scale, 0x85, alpha, (bob + 0.85f) * alpha,
+                               1, 0);
+                } else {
+                  FUN_0061f8f0(PlayerID[1], 0, x, -0.16624999f, 0.0f,
+                               icon_scale, 0x84, alpha, (0.85f - bob) * alpha,
+                               1, 0);
+                }
+              }
+            }
+          }
+          draw_fade = 0;
+        }
+      }
+    } else {
+      i32 red[2];
+      i32 green[2];
+      i32 blue[2];
+      f32 fade_in;
+      red[0] = (i32)g_unk00a97d10;
+      green[0] = (i32)g_unk00a97d14;
+      blue[0] = (i32)g_unk00a97d18;
+      red[1] = (i32)g_unk00a97d1c;
+      green[1] = (i32)g_unk00a97d20;
+      blue[1] = (i32)g_unk0095f83c;
+      NuRndrGradClear(
+          0xf00,
+          (((0xffff8000 | (u8)blue[0]) << 8 | (u8)green[0]) << 8) | (u8)red[0],
+          (((0xffff8000 | (u8)blue[1]) << 8 | (u8)green[1]) << 8) | (u8)red[1],
+          1.0f);
+      if (g_unk009ca990 == 0 && !(g_unk009ca1b8 >= 0.5f)) {
+        fade_in = g_unk009ca1b8 * 2.0f;
+      } else {
+        fade_in = 1.0f;
+      }
+      ScreenSpecialsDrawJitter(fade_in, 1);
+      if (g_unk0093fa20 != 0) {
+        if (!(g_unk009ca298 < 0.1f)) {
+          alpha = (g_unk009ca298 - 0.1f) / (g_unk009ca150 - 0.1f);
+        } else {
+          alpha = 0.0f;
+        }
+      } else {
+        alpha = 1.0f;
+      }
+      if (alpha > 0.0f) {
+        TextCrawl_Draw(g_unk00a95fe0, 0, alpha, 0);
+        SetQFont2D();
+      }
+      if (g_unk009cd0d8 > 0.0f &&
+          g_unk009cd0d8 < g_unk00944140 + g_unk0094413c) {
+        FUN_004f4720(g_unk009ca1b8, g_unk009cd0d8);
+      }
+      draw_fade = 0;
+    }
+    g_unk009ca988 = 0;
+    if (can_skip == 0 && draw_prompt != 0) {
+      f32 wave;
+      g_unk009ca988 = 1;
+      wave = NuSinApprox((u16)(NuFmod(prompt_time, 1.0f) * 65536.0f) + 0x4000);
+      Text3DEx(g_unk0099e49c, g_unk0093fa14, g_unk0093fa18, 1.0f, g_unk0093fa58,
+               g_unk0093fa58, g_unk0093fa58, g_unk0093fa1c, 0xff, 0xff, 0xff,
+               (u8)(32.0f - wave * 32.0f));
+    }
+    if (CutScenePlayer_Active() == 0 && AREA_HAS(0xc000)) {
+      FUN_004a7e70((Unk4a7e70Dialog *)&g_unk00aca554_ad[g_unk009629c4],
+                   g_unk0093fa20, g_unk009ca298, g_unk009ca150, g_unk009ca1b8,
+                   dialog_time);
+      if (g_unk0093fa60 != -1) {
+        LoadAreaData_DrawAreaVillain(
+            (Unk4a8340Entry *)&g_unk00aca554_ad[g_unk009629c4], g_unk0093fa20,
+            g_unk009ca298, g_unk009ca150, g_unk009ca1b8);
+      }
+      if ((g_unk00aca554_ad[g_unk009629c4].first_line != -1 &&
+           TTab[g_unk00aca554_ad[g_unk009629c4].first_line] != 0) ||
+          g_unk0093fa60 != -1) {
+        draw_fade = 0;
+      }
+    }
+    if (!(g_unk00aca8c0 != 0 && g_unk00aca8c4 == LEV(g_unk00aca8c0)->index) &&
+        draw_fade != 0) {
+      if (g_unk009ca298 < g_unk009ca150) {
+        if (!(g_unk009ca298 < 0.1f)) {
+          alpha = (g_unk009ca298 - 0.1f) / (g_unk009ca150 - 0.1f);
+        } else {
+          alpha = 0.0f;
+        }
+      } else if (g_unk009ca1b8 < 0.2f) {
+        alpha = g_unk009ca1b8 / 0.2f;
+      } else {
+        alpha = 1.0f;
+      }
+      if (alpha > 0.0f) {
+        alpha =
+            (NuSinApprox((i32)(NuFmod(g_unk00a95ff8, 0.5f) * 2.0f * 65536.0f)) *
+                 (alpha * 0.1f) +
+             0.9f) *
+            alpha;
+        FUN_004a9c60(alpha);
+      }
+    }
+    NuRndrEndScene();
+    g_unk00a97d6c.Update();
+    g_unk00a97d6c.Draw();
+    NuRndrBeginScene(1);
+    g_unk00ad2a50->v28(0);
+    NuRndrEndScene();
+    if (g_unk0093fa20 != 0 && g_unk009ca298 < 0.1f &&
+        (g_unk00a97d6c.current == -1 || g_unk00a97d6c.current == 3)) {
+      FADETYPE type;
+      type.type = g_unk009441a0();
+      g_unk00a97d6c.SetFade(type, 0);
+      NeedScreenGrab(1);
+      FUN_005a57d0();
+    }
+    g_unk00a95fe0 = NuFrameEnd();
+  }
+  MainRenderTime = 1.0f;
+  g_unk00a97d4c = 0.0f;
+  music_man.StopAll(0);
+  MusicClearAll();
+  FUN_0055acd0();
+  legoSetMusicVolume(music_volume);
+  g_unk009ca99c = 0;
+  if (g_unk009ca998 != 0) {
+    g_unk009ca998 = 0;
+    g_unk009ca994 = 1;
+  }
+  FUN_004f4e40();
+}
+
+#undef AREA_HAS
+#undef LEV
 
 struct AntVari_s;
 struct BDWORLD_s;
@@ -4027,13 +4827,6 @@ void WorldInfo_Load(WORLDINFO_s *world) {
 #undef WF
 #undef LEVF
 #undef AREAF
-
-// Keeps FUN_004a7e70 alive and static until its caller (0x004ac000) is in this
-// file.
-void Unk_InlineUser_004a7e70(Unk4a7e70Dialog *d, i32 typing, f32 t, f32 t_end,
-                             f32 clock, f32 duration) {
-  FUN_004a7e70(d, typing, t, t_end, clock, duration);
-}
 
 // FUNCTION: LEGOBATMAN 0x004aed70
 void Unk_004aed70(void) {}
