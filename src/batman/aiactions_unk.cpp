@@ -7333,7 +7333,7 @@ void FUN_006171a0(nuvec_s *camera, nuvec_s *target, i32 zero, f32 start,
                   f32 end, f32 blend_in, f32 blend_out, i32 follow, i32 zero2,
                   i32 borders);
 
-// STUB: LEGOBATMAN 0x00465d60
+// FUNCTION: LEGOBATMAN 0x00465d60
 i32 Action_CameraCut(AISYS_s *sys, AISCRIPTPROCESS_s *process,
                      AIPACKET_s *packet, char **params, i32 param_count,
                      i32 first_time, f32 elapsed) {
@@ -7393,81 +7393,75 @@ i32 Action_CameraCut(AISYS_s *sys, AISCRIPTPROCESS_s *process,
   relative_rotation = 0;
   relative_yrot = 0;
   if (first_time != 0) {
-    if (0 < param_count)
-      for (index = 0; index < param_count; ++index) {
-        if (NuStrICmp("Reset", params[index]) == 0) {
-          FUN_006171a0(NULL, NULL, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0, 0, 0);
-          return 1;
-        } else if (NuStrICmp("use_current_campos", params[index]) == 0) {
-          use_current_camera = 1;
-        } else if ((value = NuStrIStr(params[index], "start_time=")) != NULL) {
-          start = AIParamToFloat(process, value + 11);
-        } else if (NuStrICmp("end_time=infinite", params[index]) == 0) {
-          end = 1000000000.0f;
-        } else if ((value = NuStrIStr(params[index], "end_time=")) != NULL) {
-          end = AIParamToFloat(process, value + 9);
-        } else if ((value = NuStrIStr(params[index], "blend_in_time=")) !=
-                   NULL) {
-          blend_in = AIParamToFloat(process, value + 14);
-        } else if ((value = NuStrIStr(params[index], "blend_out_time=")) !=
-                   NULL) {
-          blend_out = AIParamToFloat(process, value + 15);
-        } else if ((value = NuStrIStr(params[index], "tgt_locator=")) != NULL) {
-          target_locator = value + 12;
-        } else if ((value = NuStrIStr(params[index], "tgt_character=")) !=
-                   NULL) {
-          target_character = value + 14;
-        } else if ((value = NuStrIStr(params[index], "tgt_obj=")) != NULL) {
-          target_object = value + 8;
-        } else if ((value = NuStrIStr(params[index], "tgt_blowup=")) != NULL) {
-          target_blowup = value + 11;
-        } else if ((value = NuStrIStr(params[index], "tgt_pickup=")) != NULL) {
-          CameraCutPickup_s *pickup =
-              (CameraCutPickup_s *)GizmoPickup_FindByName(
-                  (WORLDINFO_s *)g_unk00960894, value + 11);
-          if (pickup != NULL) {
-            target_position = pickup->position;
-          }
-        } else if ((value = NuStrIStr(params[index], "cam_locator=")) != NULL) {
-          camera_locator = value + 12;
-        } else if ((value = NuStrIStr(params[index], "range=")) != NULL) {
-          range = AIParamToFloat(process, value + 6);
-        } else if ((value = NuStrIStr(params[index], "roty=")) != NULL) {
-          rotation_y =
-              (i32)AIParamToFloat(process, value + 5) * (65536 / 360.0f);
-        } else if ((value = NuStrIStr(params[index], "rotx=")) != NULL) {
-          rotation_x =
-              -(i32)AIParamToFloat(process, value + 5) * (65536 / 360.0f);
-        } else if ((value = NuStrIStr(params[index], "relative_yrot=")) !=
-                   NULL) {
-          relative_rotation = 1;
-          relative_yrot =
-              (u16)(i64)((i16)(-(i32)AIParamToFloat(process, value + 14)) *
-                         (65536 / 360.0f));
-        } else if (NuStrICmp(params[index], "FollowTgt") == 0) {
-          follow_target = 1;
-        } else if ((value = NuStrIStr(params[index], "dcampos_x=")) != NULL) {
-          camera_delta.x = AIParamToFloat(process, value + 10);
-        } else if ((value = NuStrIStr(params[index], "dcampos_y=")) != NULL) {
-          camera_delta.y = AIParamToFloat(process, value + 10);
-        } else if ((value = NuStrIStr(params[index], "dcampos_z=")) != NULL) {
-          camera_delta.z = AIParamToFloat(process, value + 10);
-        } else if ((value = NuStrIStr(params[index], "campos_x=")) != NULL) {
-          camera_position.x = AIParamToFloat(process, value + 9);
-        } else if ((value = NuStrIStr(params[index], "campos_y=")) != NULL) {
-          camera_position.y = AIParamToFloat(process, value + 9);
-        } else if ((value = NuStrIStr(params[index], "campos_z=")) != NULL) {
-          camera_position.z = AIParamToFloat(process, value + 9);
-        } else if ((value = NuStrIStr(params[index], "tgtpos_x=")) != NULL) {
-          target_position.x = AIParamToFloat(process, value + 9);
-        } else if ((value = NuStrIStr(params[index], "tgtpos_y=")) != NULL) {
-          target_position.y = AIParamToFloat(process, value + 9);
-        } else if ((value = NuStrIStr(params[index], "tgtpos_z=")) != NULL) {
-          target_position.z = AIParamToFloat(process, value + 9);
-        } else if (NuStrICmp("no_borders", params[index]) == 0) {
-          borders = 0;
+    for (index = 0; index < param_count; ++index) {
+      if (NuStrICmp("Reset", params[index]) == 0) {
+        FUN_006171a0(NULL, NULL, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0, 0, 0);
+        return 1;
+      } else if (NuStrICmp("use_current_campos", params[index]) == 0) {
+        use_current_camera = 1;
+      } else if ((value = NuStrIStr(params[index], "start_time=")) != NULL) {
+        start = AIParamToFloat(process, value + 11);
+      } else if (NuStrICmp("end_time=infinite", params[index]) == 0) {
+        end = 1000000000.0f;
+      } else if ((value = NuStrIStr(params[index], "end_time=")) != NULL) {
+        end = AIParamToFloat(process, value + 9);
+      } else if ((value = NuStrIStr(params[index], "blend_in_time=")) != NULL) {
+        blend_in = AIParamToFloat(process, value + 14);
+      } else if ((value = NuStrIStr(params[index], "blend_out_time=")) !=
+                 NULL) {
+        blend_out = AIParamToFloat(process, value + 15);
+      } else if ((value = NuStrIStr(params[index], "tgt_locator=")) != NULL) {
+        target_locator = value + 12;
+      } else if ((value = NuStrIStr(params[index], "tgt_character=")) != NULL) {
+        target_character = value + 14;
+      } else if ((value = NuStrIStr(params[index], "tgt_obj=")) != NULL) {
+        target_object = value + 8;
+      } else if ((value = NuStrIStr(params[index], "tgt_blowup=")) != NULL) {
+        target_blowup = value + 11;
+      } else if ((value = NuStrIStr(params[index], "tgt_pickup=")) != NULL) {
+        CameraCutPickup_s *pickup = (CameraCutPickup_s *)GizmoPickup_FindByName(
+            (WORLDINFO_s *)g_unk00960894, value + 11);
+        if (pickup != NULL) {
+          target_position = pickup->position;
         }
+      } else if ((value = NuStrIStr(params[index], "cam_locator=")) != NULL) {
+        camera_locator = value + 12;
+      } else if ((value = NuStrIStr(params[index], "range=")) != NULL) {
+        range = AIParamToFloat(process, value + 6);
+      } else if ((value = NuStrIStr(params[index], "roty=")) != NULL) {
+        rotation_y = (i32)AIParamToFloat(process, value + 5) * (65536 / 360.0f);
+      } else if ((value = NuStrIStr(params[index], "rotx=")) != NULL) {
+        rotation_x =
+            -(i32)AIParamToFloat(process, value + 5) * (65536 / 360.0f);
+      } else if ((value = NuStrIStr(params[index], "relative_yrot=")) != NULL) {
+        relative_rotation = 1;
+        relative_yrot =
+            (u16)(i64)((i16)(-(i32)AIParamToFloat(process, value + 14)) *
+                       (65536 / 360.0f));
+      } else if (NuStrICmp(params[index], "FollowTgt") == 0) {
+        follow_target = 1;
+      } else if ((value = NuStrIStr(params[index], "dcampos_x=")) != NULL) {
+        camera_delta.x = AIParamToFloat(process, value + 10);
+      } else if ((value = NuStrIStr(params[index], "dcampos_y=")) != NULL) {
+        camera_delta.y = AIParamToFloat(process, value + 10);
+      } else if ((value = NuStrIStr(params[index], "dcampos_z=")) != NULL) {
+        camera_delta.z = AIParamToFloat(process, value + 10);
+      } else if ((value = NuStrIStr(params[index], "campos_x=")) != NULL) {
+        camera_position.x = AIParamToFloat(process, value + 9);
+      } else if ((value = NuStrIStr(params[index], "campos_y=")) != NULL) {
+        camera_position.y = AIParamToFloat(process, value + 9);
+      } else if ((value = NuStrIStr(params[index], "campos_z=")) != NULL) {
+        camera_position.z = AIParamToFloat(process, value + 9);
+      } else if ((value = NuStrIStr(params[index], "tgtpos_x=")) != NULL) {
+        target_position.x = AIParamToFloat(process, value + 9);
+      } else if ((value = NuStrIStr(params[index], "tgtpos_y=")) != NULL) {
+        target_position.y = AIParamToFloat(process, value + 9);
+      } else if ((value = NuStrIStr(params[index], "tgtpos_z=")) != NULL) {
+        target_position.z = AIParamToFloat(process, value + 9);
+      } else if (NuStrICmp("no_borders", params[index]) == 0) {
+        borders = 0;
       }
+    }
 
     target = NULL;
     if (target_locator != NULL) {
@@ -7512,43 +7506,42 @@ i32 Action_CameraCut(AISYS_s *sys, AISCRIPTPROCESS_s *process,
       }
       target = &target_position;
     }
-    if (target == NULL) {
-      return 1;
-    }
+    if (target != NULL) {
 
-    if (use_current_camera != 0) {
-      matrix = (CameraCutMtx_s *)NuCameraGetAxes2();
-      if (matrix != NULL) {
-        camera_position = matrix->translation;
-        NuVecAdd(&camera_position, &camera_position, &camera_delta);
-        goto camera_ready;
-      }
-    } else {
-      if (camera_position.x != 1000000000.0f &&
-          camera_position.y != 1000000000.0f &&
-          camera_position.z != 1000000000.0f) {
-        goto camera_ready;
-      }
-      if (camera_locator != NULL) {
-        locator = AIPathFindLocator(sys, camera_locator);
-        if (locator != NULL) {
-          camera_position = *(nuvec_s *)((u8 *)locator + 0x10);
+      if (use_current_camera != 0) {
+        matrix = (CameraCutMtx_s *)NuCameraGetAxes2();
+        if (matrix != NULL) {
+          camera_position = matrix->translation;
+          NuVecAdd(&camera_position, &camera_position, &camera_delta);
           goto camera_ready;
         }
+      } else {
+        if (camera_position.x != 1000000000.0f &&
+            camera_position.y != 1000000000.0f &&
+            camera_position.z != 1000000000.0f) {
+          goto camera_ready;
+        }
+        if (camera_locator != NULL) {
+          locator = AIPathFindLocator(sys, camera_locator);
+          if (locator != NULL) {
+            camera_position = *(nuvec_s *)((u8 *)locator + 0x10);
+            goto camera_ready;
+          }
+        }
       }
+      if (object != NULL && relative_rotation != 0) {
+        rotation_y = (u16)object->facing_angle + (i16)relative_yrot;
+      }
+      camera_position.x = 0.0f;
+      camera_position.y = 0.0f;
+      camera_position.z = range;
+      NuVecRotateX(&camera_position, &camera_position, rotation_x);
+      NuVecRotateY(&camera_position, &camera_position, rotation_y);
+      NuVecAdd(&camera_position, &camera_position, target);
+    camera_ready:
+      FUN_006171a0(&camera_position, target, 0, start, end, blend_in, blend_out,
+                   follow_target, 0, borders);
     }
-    if (object != NULL && relative_rotation != 0) {
-      rotation_y = (u16)object->facing_angle + (i16)relative_yrot;
-    }
-    camera_position.x = 0.0f;
-    camera_position.y = 0.0f;
-    camera_position.z = range;
-    NuVecRotateX(&camera_position, &camera_position, rotation_x);
-    NuVecRotateY(&camera_position, &camera_position, rotation_y);
-    NuVecAdd(&camera_position, &camera_position, target);
-  camera_ready:
-    FUN_006171a0(&camera_position, target, 0, start, end, blend_in, blend_out,
-                 follow_target, 0, borders);
   }
   return 1;
 }
@@ -10379,7 +10372,7 @@ void PointAlongSpline(struct nugspline_s *spline, f32 along, nuvec_s *position,
                       u16 *angle, u16 *pitch, i32 looping);
 void GameObjectOrigin(GameObject_s *object);
 
-// STUB: LEGOBATMAN 0x0045c810
+// FUNCTION: LEGOBATMAN 0x0045c810
 i32 Action_CreateSplineCreatures(AISYS_s *sys, AISCRIPTPROCESS_s *process,
                                  AIPACKET_s *packet, char **args, int argc,
                                  int flags, f32 time) {
@@ -10409,136 +10402,134 @@ i32 Action_CreateSplineCreatures(AISYS_s *sys, AISCRIPTPROCESS_s *process,
   SPLINEPOS_s spline_position;
   nuvec_s position;
   nuvec_s offset;
-  if (!flags)
-    return 1;
-  for (i = 0; i < argc; i++) {
-    char *value = NuStrIStr(args[i], "mingroupsize");
-    if (value != NULL) {
-      min_group_size = (i32)AIParamToFloat(process, value + 13);
-    } else if ((value = NuStrIStr(args[i], "maxgroupsize")) != NULL) {
-      max_group_size = (i32)AIParamToFloat(process, value + 13);
-    } else if ((value = NuStrIStr(args[i], "groupsize")) != NULL) {
-      group_size = (i32)AIParamToFloat(process, value + 10);
-    } else if ((value = NuStrIStr(args[i], "type")) != NULL) {
-      if (g_unk00ad68ec != NULL && g_unk00ad68fc != NULL) {
-        u16 type = g_unk00ad68ec(value + 5);
-        if (type != 0xff) {
-          i16 id = ((i32 (*)(u8))g_unk00ad68fc)(type);
-          if (id != -1 && model_count < 10)
-            models[model_count++] = id;
+  i16 start;
+  i16 end;
+  if (flags) {
+    for (i = 0; i < argc; i++) {
+      char *value = NuStrIStr(args[i], "mingroupsize");
+      if (value != NULL) {
+        min_group_size = (i32)AIParamToFloat(process, value + 13);
+      } else if ((value = NuStrIStr(args[i], "maxgroupsize")) != NULL) {
+        max_group_size = (i32)AIParamToFloat(process, value + 13);
+      } else if ((value = NuStrIStr(args[i], "groupsize")) != NULL) {
+        group_size = (i32)AIParamToFloat(process, value + 10);
+      } else if ((value = NuStrIStr(args[i], "type")) != NULL) {
+        if (g_unk00ad68ec != NULL && g_unk00ad68fc != NULL) {
+          u16 type = g_unk00ad68ec(value + 5);
+          if (type != 0xff) {
+            i16 id = ((i32 (*)(u8))g_unk00ad68fc)(type);
+            if (id != -1 && model_count < 10)
+              models[model_count++] = id;
+          }
         }
-      }
-    } else if ((value = NuStrIStr(args[i], "script")) != NULL) {
-      NuStrCpy(script_name, value + 7);
-    } else if ((value = NuStrIStr(args[i], "mindistance")) != NULL) {
-      min_distance = AIParamToFloat(process, value + 12);
-    } else if ((value = NuStrIStr(args[i], "maxdistance")) != NULL) {
-      max_distance = AIParamToFloat(process, value + 12);
-    } else if ((value = NuStrIStr(args[i], "distance")) != NULL) {
-      distance = AIParamToFloat(process, value + 9);
-    } else if (script_spline_selected != NULL &&
-               NuStrICmp("use_selected_spline", args[i]) == 0) {
-      use_selected = 1;
-    } else if ((value = NuStrIStr(args[i], "splines=")) != NULL) {
-      spline_count +=
-          NuSplineFindAllBeg(g_unk00960894->scn140, value + 8,
-                             &splines[spline_count], 32 - spline_count);
-    } else if (NuStrIStr(args[i], "spline=myspline") != NULL) {
-      if (process->unknown_ac != NULL)
-        splines[spline_count++] = (struct nugspline_s *)process->unknown_ac;
-    } else if ((value = NuStrIStr(args[i], "spline=")) != NULL) {
-      struct nugspline_s *found =
-          NuSplineFind(g_unk00960894->scn140, value + 7);
-      if (found != NULL && spline_count < 32)
-        splines[spline_count++] = found;
-    } else if ((value = NuStrIStr(args[i], "x_offset=")) != NULL) {
-      spline_offset.x = AIParamToFloat(process, value + 9);
-    } else if ((value = NuStrIStr(args[i], "y_offset=")) != NULL) {
-      spline_offset.y = AIParamToFloat(process, value + 9);
-    } else if ((value = NuStrIStr(args[i], "z_offset=")) != NULL) {
-      spline_offset.z = AIParamToFloat(process, value + 9);
-    } else if (NuStrICmp(args[i], "looping") == 0) {
-      looping = 1;
-    } else if (NuStrIStr(args[i], "addtoset=myset") != NULL) {
-      creature_set = process->creature_set;
-    } else if ((value = NuStrIStr(args[i], "addtoset=")) != NULL) {
-      creature_set = (i32)AIParamToFloat(process, value + 9);
-    } else if (NuStrICmp(args[i], "relative_to_player") == 0) {
-      relative_to_player = 1;
-    } else if ((value = NuStrIStr(args[i], "relative_to_locator=")) != NULL) {
-      relative_locator = AIPathFindLocator(sys, value + 20);
-    } else if (NuStrIStr(args[i], "ridden_by=myself") != NULL) {
-      if (packet != NULL && packet->pd0 != NULL)
-        rider = packet->pd0->obj;
-    } else if ((value = NuStrIStr(args[i], "ridden_by=")) != NULL) {
-      rider = GetNamedGameObject(sys, value + 10);
-    }
-  }
-  if (min_group_size >= 0 && max_group_size > min_group_size)
-    group_size =
-        NuRand(NULL) % (max_group_size + 1 - min_group_size) + min_group_size;
-  if (min_distance != 1000000000.0 && max_distance != 1000000000.0) {
-    f32 fraction = NuRandFloat();
-    distance = (1.0f - fraction) * min_distance + fraction * max_distance;
-    if ((use_selected == 0 && spline_count == 0) || model_count == 0 ||
-        group_size <= 0)
-      return 1;
-  } else {
-    if ((use_selected == 0 && spline_count == 0) || model_count == 0 ||
-        group_size <= 0)
-      return 1;
-  }
-  spline = use_selected ? script_spline_selected
-                        : splines[qrand() / (0xffff / spline_count + 1)];
-  model = models[NuRand(NULL) % model_count];
-  for (i = 0; i < group_size; i++) {
-    SplineCreature_s *object = (SplineCreature_s *)AddDynamicCreature(
-        model, NULL, 0, script_name, NULL, NULL, 0, spline, &spline_offset,
-        looping, creature_set, NULL);
-    if (object == NULL)
-      continue;
-    if (relative_to_player || relative_locator != NULL) {
-      i16 start = -1;
-      i16 end = -1;
-      if (relative_to_player) {
-        Unk005b0510(&player->v80, &spline_position, spline, looping, start,
-                    end);
-        object->movement_spline_position = spline_position;
-      } else if (relative_locator != NULL) {
-        Unk005b0510((nuvec_s *)((u8 *)relative_locator + 0x10),
-                    &spline_position, spline, looping, start, end);
-        object->movement_spline_position = spline_position;
+      } else if ((value = NuStrIStr(args[i], "script")) != NULL) {
+        NuStrCpy(script_name, value + 7);
+      } else if ((value = NuStrIStr(args[i], "mindistance")) != NULL) {
+        min_distance = AIParamToFloat(process, value + 12);
+      } else if ((value = NuStrIStr(args[i], "maxdistance")) != NULL) {
+        max_distance = AIParamToFloat(process, value + 12);
+      } else if ((value = NuStrIStr(args[i], "distance")) != NULL) {
+        distance = AIParamToFloat(process, value + 9);
+      } else if (script_spline_selected != NULL &&
+                 NuStrICmp("use_selected_spline", args[i]) == 0) {
+        use_selected = 1;
+      } else if ((value = NuStrIStr(args[i], "splines=")) != NULL) {
+        spline_count +=
+            NuSplineFindAllBeg(g_unk00960894->scn140, value + 8,
+                               &splines[spline_count], 32 - spline_count);
+      } else if (NuStrIStr(args[i], "spline=myspline") != NULL) {
+        if (process->unknown_ac != NULL)
+          splines[spline_count++] = (struct nugspline_s *)process->unknown_ac;
+      } else if ((value = NuStrIStr(args[i], "spline=")) != NULL) {
+        struct nugspline_s *found =
+            NuSplineFind(g_unk00960894->scn140, value + 7);
+        if (found != NULL && spline_count < 32)
+          splines[spline_count++] = found;
+      } else if ((value = NuStrIStr(args[i], "x_offset=")) != NULL) {
+        spline_offset.x = AIParamToFloat(process, value + 9);
+      } else if ((value = NuStrIStr(args[i], "y_offset=")) != NULL) {
+        spline_offset.y = AIParamToFloat(process, value + 9);
+      } else if ((value = NuStrIStr(args[i], "z_offset=")) != NULL) {
+        spline_offset.z = AIParamToFloat(process, value + 9);
+      } else if (NuStrICmp(args[i], "looping") == 0) {
+        looping = 1;
+      } else if (NuStrIStr(args[i], "addtoset=myset") != NULL) {
+        creature_set = process->creature_set;
+      } else if ((value = NuStrIStr(args[i], "addtoset=")) != NULL) {
+        creature_set = (i32)AIParamToFloat(process, value + 9);
+      } else if (NuStrICmp(args[i], "relative_to_player") == 0) {
+        relative_to_player = 1;
+      } else if ((value = NuStrIStr(args[i], "relative_to_locator=")) != NULL) {
+        relative_locator = AIPathFindLocator(sys, value + 20);
+      } else if (NuStrIStr(args[i], "ridden_by=myself") != NULL) {
+        if (packet != NULL && packet->pd0 != NULL)
+          rider = packet->pd0->obj;
+      } else if ((value = NuStrIStr(args[i], "ridden_by=")) != NULL) {
+        rider = GetNamedGameObject(sys, value + 10);
       }
     }
-    if (distance != 0.0f) {
-      MoveSplinePosition(&object->movement_spline_position, distance);
-      PointAlongSpline(object->movement_spline_position.spline,
-                       object->movement_spline_position.along, &position,
-                       &angle, &pitch,
-                       object->movement_spline_position.looping);
-      object->facing_angle = angle;
-      object->movement_facing_angle = angle;
-      object->movement_angle = angle;
-      object->pitch_angle = -pitch;
-      if (object->movement_spline_offset.x != 0.0f ||
-          object->movement_spline_offset.y != 0.0f ||
-          object->movement_spline_offset.z != 0.0f) {
-        NuVecRotateX(&offset, &object->movement_spline_offset,
-                     object->pitch_angle);
-        NuVecRotateY(&offset, &offset, object->movement_angle);
-        NuVecAdd(&position, &position, &offset);
-      }
-      object->position = position;
-      object->initial_position = position;
-      object->collision_position = position;
-      plr_lastpos = position;
-      object->start_position = plr_lastpos;
-      GameObjectOrigin((GameObject_s *)object);
-      object->last_safe_position = object->position;
-      object->ai_update_position = object->position;
+    if (min_group_size >= 0 && max_group_size > min_group_size)
+      group_size =
+          NuRand(NULL) % (max_group_size + 1 - min_group_size) + min_group_size;
+    if (min_distance != 1000000000.0 && max_distance != 1000000000.0) {
+      f32 fraction = NuRandFloat();
+      distance = (1.0f - fraction) * min_distance + fraction * max_distance;
     }
-    if (rider != NULL)
-      TakeOverGameObject(rider, (GameObject_s *)object, 0, 1);
+    if ((use_selected != 0 || spline_count != 0) && model_count != 0 &&
+        group_size > 0) {
+      spline = use_selected ? script_spline_selected
+                            : splines[qrand() / (0xffff / spline_count + 1)];
+      model = models[NuRand(NULL) % model_count];
+      for (i = 0; i < group_size; i++) {
+        SplineCreature_s *object = (SplineCreature_s *)AddDynamicCreature(
+            model, NULL, 0, script_name, NULL, NULL, 0, spline, &spline_offset,
+            looping, creature_set, NULL);
+        if (object == NULL)
+          continue;
+        if (relative_to_player || relative_locator != NULL) {
+          start = -1;
+          end = -1;
+          if (relative_to_player) {
+            Unk005b0510(&player->v80, &spline_position, spline, looping, start,
+                        end);
+            object->movement_spline_position = spline_position;
+          } else if (relative_locator != NULL) {
+            Unk005b0510((nuvec_s *)((u8 *)relative_locator + 0x10),
+                        &spline_position, spline, looping, start, end);
+            object->movement_spline_position = spline_position;
+          }
+        }
+        if (distance != 0.0f) {
+          MoveSplinePosition(&object->movement_spline_position, distance);
+          PointAlongSpline(object->movement_spline_position.spline,
+                           object->movement_spline_position.along, &position,
+                           &angle, &pitch,
+                           object->movement_spline_position.looping);
+          object->facing_angle = angle;
+          object->movement_facing_angle = angle;
+          object->movement_angle = angle;
+          object->pitch_angle = -pitch;
+          if (object->movement_spline_offset.x != 0.0f ||
+              object->movement_spline_offset.y != 0.0f ||
+              object->movement_spline_offset.z != 0.0f) {
+            NuVecRotateX(&offset, &object->movement_spline_offset,
+                         object->pitch_angle);
+            NuVecRotateY(&offset, &offset, object->movement_angle);
+            NuVecAdd(&position, &position, &offset);
+          }
+          object->position = position;
+          object->initial_position = position;
+          object->collision_position = position;
+          plr_lastpos = position;
+          object->start_position = plr_lastpos;
+          GameObjectOrigin((GameObject_s *)object);
+          object->last_safe_position = object->position;
+          object->ai_update_position = object->position;
+        }
+        if (rider != NULL)
+          TakeOverGameObject(rider, (GameObject_s *)object, 0, 1);
+      }
+    }
   }
   return 1;
 }

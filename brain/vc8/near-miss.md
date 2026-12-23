@@ -405,3 +405,11 @@ the diff shows. Right: what the source was. All seen on the address given.
   - a global used only in its file: `static` lets its load move across stores (0x005aa170).
   - load order around a call: the callee's body has to be visible in the same file
     (`CutSceneRemapFocus` for 0x006cf430).
+- [confirmed] **A register swap that is really control flow** (2026-12-23). Check the shape before the
+  locals:
+  - early `return 1`s against one shared return behind nested conditions (0x00465d60, 0x0045c810,
+    0x006bb680).
+  - an `a || b` guard as two `if`s, or its arms as separate `else if`s (0x006b5e00, 0x006aa110).
+  - a wrong callee prototype: `AISysBufferAlloc` takes `i32 size`, not `u32` (0x006a6620, exact).
+- [confirmed] **`this` saved around a tail-like call**: a constructor that keeps `this` over its only
+  call did not see the callee's body, so the two belong in different files (0x00692960).

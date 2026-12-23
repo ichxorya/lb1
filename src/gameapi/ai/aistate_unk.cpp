@@ -800,11 +800,11 @@ void AIScriptClearInterrupt(AISCRIPTPROCESS *processor, char *state_name) {
 }
 
 // FUNCTION: LEGOBATMAN 0x006a6350
-void *AISysBufferAlloc(VARIPTR *cursor, VARIPTR *end, u32 size) {
+void *AISysBufferAlloc(VARIPTR *cursor, VARIPTR *end, i32 size) {
   void *result = NULL;
 
   if (cursor != NULL && end != NULL) {
-    if (cursor->addr + size < end->addr) {
+    if (cursor->char_ptr + size < end->char_ptr) {
       result = (void *)((cursor->addr + 15) & ~15u);
       cursor->addr = ((cursor->addr + 15) & ~15u) + size;
       memset(result, 0, size);
@@ -928,7 +928,7 @@ i32 NuSpecialFind(nugscn_s *scene, nuhspecial_s *dest, char *name, i32 flags);
 // GLOBAL: LEGOBATMAN 0x00ad68f0
 extern u8 (*Unk_ad68f0)(char *name);
 
-// STUB: LEGOBATMAN 0x006a6620
+// FUNCTION: LEGOBATMAN 0x006a6620
 static AIPATHSYSW *AISysLoadPaths(VARIPTR *cursor, i32 version, nugscn_s *scene,
                                   VARIPTR *end) {
   AIPATHSYSW *system = NULL;
@@ -984,8 +984,9 @@ static AIPATHSYSW *AISysLoadPaths(VARIPTR *cursor, i32 version, nugscn_s *scene,
             connection->rotation = EdFileReadShort();
             connection->route_mask = (u16)EdFileReadShort();
             connection->distance = EdFileReadFloat();
-            connection->horizontal_distance = EdFileReadFloat();
-            if (connection->horizontal_distance == 0.0f) {
+            f32 distance = EdFileReadFloat();
+            connection->horizontal_distance = distance;
+            if (distance == 0.0f) {
               connection->horizontal_distance = 0.00001f;
             }
           }
@@ -2841,7 +2842,7 @@ void FUN_006a9f40(void *context, AIPATH *path, AIPATHNODE *node) {
 }
 f32 NuVecXZDistSqr(NUVEC *a, NUVEC *b, NUVEC *delta);
 
-// STUB: LEGOBATMAN 0x006aa110
+// FUNCTION: LEGOBATMAN 0x006aa110
 __declspec(noinline) i32 WithinConnection(
     void *context, NUVEC *position, AIPATH *path, AIPATHCNX *connection,
     i32 reserved_check, AIPATHCNX *previous_connection, i32 route_index,
@@ -2866,16 +2867,18 @@ __declspec(noinline) i32 WithinConnection(
       (((i64)1 << route_index) & connection->route_mask) == 0) {
     AIPATHNODE *shared;
 
-    if (previous_connection->node_indices[0] == connection->node_indices[0] ||
-        previous_connection->node_indices[0] == connection->node_indices[1]) {
+    shared = NULL;
+    if (previous_connection->node_indices[0] == connection->node_indices[0]) {
+      shared = &path->nodes[previous_connection->node_indices[0]];
+    } else if (previous_connection->node_indices[0] ==
+               connection->node_indices[1]) {
       shared = &path->nodes[previous_connection->node_indices[0]];
     } else if (previous_connection->node_indices[1] ==
-                   connection->node_indices[0] ||
-               previous_connection->node_indices[1] ==
-                   connection->node_indices[1]) {
+               connection->node_indices[0]) {
       shared = &path->nodes[previous_connection->node_indices[1]];
-    } else {
-      return 0;
+    } else if (previous_connection->node_indices[1] ==
+               connection->node_indices[1]) {
+      shared = &path->nodes[previous_connection->node_indices[1]];
     }
     if (shared == NULL ||
         (((i64)1 << route_index) & shared->route_boundary_mask) == 0) {
@@ -2904,12 +2907,10 @@ __declspec(noinline) i32 WithinConnection(
        (1 << (connection->node_indices[0] % 8))) == 0) {
     FUN_006a9f40(context, path, first);
   }
-  {
-    i32 index1 = connection->node_indices[1];
-    if (second->has_special != 0 &&
-        (path->updated_node_bits[(u32)index1 / 8] & (1 << (index1 % 8))) == 0) {
-      FUN_006a9f40(context, path, second);
-    }
+  if (second->has_special != 0 &&
+      (path->updated_node_bits[connection->node_indices[1] / 8] &
+       (1 << (connection->node_indices[1] % 8))) == 0) {
+    FUN_006a9f40(context, path, second);
   }
 
   delta.x = position->x - first->position.x;

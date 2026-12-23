@@ -419,15 +419,16 @@ NUMTX *NuMtxMulH(NUMTX *dst, const NUMTX *a, const NUMTX *b) {
   return Unk_0076a176(dst, a, b);
 }
 
-struct Unk693340Filter {
-  void Init(nushadermtldesc_s const *desc_, numtl_s const *mtl_, i32 a, i32 b);
+// Nothing in the exe calls this one; its callers build the filter in place.
+struct Unk692960Filter : ShaderMtlDescFilter {
+  Unk692960Filter(nushadermtldesc_s const *desc, numtl_s const *mtl, i32 a,
+                  i32 b);
 };
 
 // FUNCTION: LEGOBATMAN 0x00692960
-ShaderMtlDescFilter::ShaderMtlDescFilter(nushadermtldesc_s const *desc_,
-                                         numtl_s const *mtl_, i32 a, i32 b) {
-  ((Unk693340Filter *)this)->Init(desc_, mtl_, a, b);
-}
+Unk692960Filter::Unk692960Filter(nushadermtldesc_s const *desc,
+                                 numtl_s const *mtl, i32 a, i32 b)
+    : ShaderMtlDescFilter(desc, mtl, a, b) {}
 
 // FUNCTION: LEGOBATMAN 0x00692990
 static __declspec(noinline) void Unk_00692990(i32 *p) { *p = 0; }

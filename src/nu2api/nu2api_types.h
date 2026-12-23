@@ -57,7 +57,10 @@ public:
   i32 p6;
   i32 p7;
   ShaderMtlDescFilter(nushadermtldesc_s const *desc, numtl_s const *mtl, i32 a,
-                      i32 b);
+                      i32 b) {
+    Init(desc, mtl, a, b);
+  }
+  void Init(nushadermtldesc_s const *desc, numtl_s const *mtl, i32 a, i32 b);
 };
 
 typedef struct nuvpcurrent_s { // size 0x40

@@ -243,7 +243,13 @@ struct APIOBJECT {
   f32 collision_radius; // 0xac
   char padb0[0x1f8 - 0xb0];
   u32 motion_flags; // 0x1f8
-  u32 flags_low;    // 0x1fc
+  union {
+    u32 flags_low; // 0x1fc
+    struct {
+      u32 : 7;
+      u32 player_controlled : 1; // 0x80
+    };
+  };
   char pad200[0x20c - 0x200];
   nuhspecial_s collision_special; // 0x20c
   char pad218[0x24a - 0x218];
@@ -5309,11 +5315,11 @@ extern i32 (*g_unk00ad694c)(i32 type, char *name);
 
 // Stand-in for 0x006a6350 (lives in aistate_unk.cpp): inlined at some sites of
 // AISysLoadPrivate and called at others.
-void *AISysBufferAlloc(VARIPTR *cursor, VARIPTR *end, u32 size) {
+void *AISysBufferAlloc(VARIPTR *cursor, VARIPTR *end, i32 size) {
   void *result = NULL;
 
   if (cursor != NULL && end != NULL) {
-    if (cursor->addr + size < end->addr) {
+    if (cursor->char_ptr + size < end->char_ptr) {
       result = (void *)((cursor->addr + 15) & ~15u);
       cursor->addr = ((cursor->addr + 15) & ~15u) + size;
       memset(result, 0, size);
@@ -5992,7 +5998,7 @@ void Unk_006b5de0(void) {}
 // FUNCTION: LEGOBATMAN 0x006b5df0
 void Unk_006b5df0(void) {}
 
-// STUB: LEGOBATMAN 0x006b5e00
+// FUNCTION: LEGOBATMAN 0x006b5e00
 static u32 CharacterTestPathCnx(AIPACKET *packet, AISYS *system,
                                 APIOBJECT *object, AIPATHCNX *connection,
                                 i32 direction, f32 *nearest_distance) {
@@ -6023,16 +6029,24 @@ static u32 CharacterTestPathCnx(AIPACKET *packet, AISYS *system,
   f32 maximum;
 
   path = packet->path_info.path;
-  if (connection->last_search_checksum != path->search_checksum &&
-      path->nodes != NULL) {
-    connection->last_search_checksum = path->search_checksum;
-    if (*(void **)((u8 *)object + 0x54) != NULL) {
+  if (connection->last_search_checksum == path->search_checksum) {
+    return 0;
+  }
+  if (path->nodes == NULL) {
+    return 0;
+  }
+  connection->last_search_checksum = path->search_checksum;
+  if (*(void **)((u8 *)object + 0x54) != NULL) {
+    if ((connection->traversal_flags[0] | connection->traversal_flags[1]) !=
+        0) {
       flags = connection->traversal_flags[0] | connection->traversal_flags[1];
-      if ((connection->traversal_flags[0] | connection->traversal_flags[1]) !=
-          0) {
-        if (direction != -1) {
-          flags = connection->traversal_flags[direction];
+      if (direction == -1) {
+        if ((*(u32 *)((u8 *)packet + 0x1fc) & flags) == 0 ||
+            (flags & (0x08000000 | 0x10000000 | 0x80000000)) != 0) {
+          return 0;
         }
+      } else {
+        flags = connection->traversal_flags[direction];
         if (flags != 0 &&
             ((*(u32 *)((u8 *)packet + 0x1fc) & flags) == 0 ||
              (flags & (0x08000000 | 0x10000000 | 0x80000000)) != 0)) {
@@ -6040,293 +6054,290 @@ static u32 CharacterTestPathCnx(AIPACKET *packet, AISYS *system,
         }
       }
     }
-    if ((object->flags_low & 0x80) == 0 && packet->current_route != 0xff &&
-        ((u64)connection->route_mask & ((u64)1 << packet->current_route)) ==
-            0) {
-      current = packet->path_info.connection;
-      if (current == NULL || current == connection) {
-        return 0;
-      }
-      shared = NULL;
-      if (current->node_indices[0] == connection->node_indices[0]) {
-        shared = &path->nodes[current->node_indices[0]];
-      } else if (current->node_indices[0] == connection->node_indices[1]) {
-        shared = &path->nodes[current->node_indices[0]];
-      } else if (current->node_indices[1] == connection->node_indices[0]) {
-        shared = &path->nodes[current->node_indices[1]];
-      } else if (current->node_indices[1] == connection->node_indices[1]) {
-        shared = &path->nodes[current->node_indices[1]];
-      }
-      if (shared == NULL || ((u64)shared->route_boundary_mask &
-                             ((u64)1 << packet->current_route)) == 0) {
-        return 0;
-      }
-    }
-    if (direction == -1) {
-      direction = 0;
-    }
-    first = &path->nodes[connection->node_indices[0]];
-    second = &path->nodes[connection->node_indices[1]];
-    narrow = 0;
-    if (first->radius > AIPathConnectionMargin + object->collision_radius) {
-      first_radius = first->radius - object->collision_radius;
-    } else {
-      first_radius = first->radius;
-      narrow = 1;
-    }
-    if (second->radius > AIPathConnectionMargin + object->collision_radius) {
-      second_radius = second->radius - object->collision_radius;
-    } else {
-      second_radius = second->radius;
-      narrow = 1;
-    }
-    if (first->has_special != 0 &&
-        (path->updated_node_bits[connection->node_indices[0] / 8] &
-         (1 << (connection->node_indices[0] % 8))) == 0) {
-      AIPathNodeUpdatePos(system, path, first);
-    }
-    if (second->has_special != 0 &&
-        (path->updated_node_bits[connection->node_indices[1] / 8] &
-         (1 << (connection->node_indices[1] % 8))) == 0) {
-      AIPathNodeUpdatePos(system, path, second);
-    }
-
-    delta.x = object->position.x - first->position.x;
-    delta.z = object->position.z - first->position.z;
-
-    NuVecRotateY(&local, &delta, -connection->rotation);
-
-    if (connection->horizontal_distance <
-        AIPathFabs(second_radius - first_radius)) {
-      if (second_radius > first_radius) {
-        first_radius = second_radius;
-        first = second;
-      }
-      height_distance =
-          AIPathFabs(first->position.y - packet->terrain_origin.y);
-      distance = NuVecXZDist(&object->position, &first->position, &radial);
-
-      if (packet->terrain_origin.y < first->min_height ||
-          packet->terrain_origin.y > first->max_height) {
-        clearance = distance - first_radius;
-        clearance = height_distance > clearance ? height_distance : clearance;
-      } else if (distance <= first_radius) {
-        packet->path_info.narrow_path = narrow;
-        packet->path_info.on_path = 1;
-        AISysCharacterSetPathCnx(packet, &object->position, connection,
-                                 direction);
-        packet->path_info.distance = local.z / connection->horizontal_distance;
-        packet->path_info.width = local.x;
-        packet->last_path_position = object->position;
-        node_index = first - path->nodes;
-        path->inside_node_bits[node_index / 8] |= 1 << (node_index % 8);
-        packet->inside_path_node = node_index;
-        if (NuVecXZDistSqr(&object->position, &second->position, &radial) <=
-            second_radius * second_radius) {
-          node_index = second - path->nodes;
-          path->inside_node_bits[node_index / 8] |= 1 << (node_index % 8);
-          packet->inside_path_node = node_index;
-        }
-        return 1;
-      } else {
-        clearance = distance - first_radius;
-      }
-      if (clearance < *nearest_distance) {
-        *nearest_distance = clearance;
-        AISysCharacterSetPathCnx(packet, &object->position, connection,
-                                 direction);
-        packet->path_info.distance = local.z / connection->horizontal_distance;
-        packet->path_info.width = local.x;
-        if (distance <= first_radius) {
-          packet->last_path_position.x = object->position.x;
-          packet->last_path_position.z = object->position.z;
-        } else {
-          packet->last_path_position.x = radial.x * first_radius / distance;
-          packet->last_path_position.x += first->position.x;
-          packet->last_path_position.z = radial.z * first_radius / distance;
-          packet->last_path_position.z += first->position.z;
-        }
-        packet->last_path_position.y = first->position.y;
-        packet->inside_path_node = -1;
-      }
+  }
+  if (!object->player_controlled && packet->current_route != 0xff &&
+      ((u64)connection->route_mask & ((u64)1 << packet->current_route)) == 0) {
+    current = packet->path_info.connection;
+    if (current == NULL || current == connection) {
       return 0;
     }
-
-    angle = NuASin(
-        NuFdiv(second_radius - first_radius, connection->horizontal_distance));
-    wall = local;
-    if (wall.x < 0.0f) {
-      wall.x = -wall.x;
+    shared = NULL;
+    if (current->node_indices[0] == connection->node_indices[0]) {
+      shared = &path->nodes[current->node_indices[0]];
+    } else if (current->node_indices[0] == connection->node_indices[1]) {
+      shared = &path->nodes[current->node_indices[0]];
+    } else if (current->node_indices[1] == connection->node_indices[0]) {
+      shared = &path->nodes[current->node_indices[1]];
+    } else if (current->node_indices[1] == connection->node_indices[1]) {
+      shared = &path->nodes[current->node_indices[1]];
     }
-    NuVecRotateY(&wall, &wall, -angle);
-    length = NuSinApprox(angle + 0x4000) * connection->horizontal_distance;
-    if (wall.z < 0.0f) {
-      height_distance =
-          AIPathFabs(first->position.y - packet->terrain_origin.y);
-      distance = NuVecXZDist(&object->position, &first->position, &radial);
+    if (shared == NULL || ((u64)shared->route_boundary_mask &
+                           ((u64)1 << packet->current_route)) == 0) {
+      return 0;
+    }
+  }
+  if (direction == -1) {
+    direction = 0;
+  }
+  first = &path->nodes[connection->node_indices[0]];
+  second = &path->nodes[connection->node_indices[1]];
+  narrow = 0;
+  if (first->radius > AIPathConnectionMargin + object->collision_radius) {
+    first_radius = first->radius - object->collision_radius;
+  } else {
+    first_radius = first->radius;
+    narrow = 1;
+  }
+  if (second->radius > AIPathConnectionMargin + object->collision_radius) {
+    second_radius = second->radius - object->collision_radius;
+  } else {
+    second_radius = second->radius;
+    narrow = 1;
+  }
+  if (first->has_special != 0 &&
+      (path->updated_node_bits[connection->node_indices[0] / 8] &
+       (1 << (connection->node_indices[0] % 8))) == 0) {
+    AIPathNodeUpdatePos(system, path, first);
+  }
+  if (second->has_special != 0 &&
+      (path->updated_node_bits[connection->node_indices[1] / 8] &
+       (1 << (connection->node_indices[1] % 8))) == 0) {
+    AIPathNodeUpdatePos(system, path, second);
+  }
 
-      if (packet->terrain_origin.y < first->min_height ||
-          packet->terrain_origin.y > first->max_height) {
-        clearance = distance - first_radius;
-        clearance = height_distance > clearance ? height_distance : clearance;
-      } else if (distance <= first_radius) {
-        packet->path_info.narrow_path = narrow;
-        packet->path_info.on_path = 1;
-        AISysCharacterSetPathCnx(packet, &object->position, connection,
-                                 direction);
-        packet->path_info.distance = local.z / connection->horizontal_distance;
-        packet->path_info.width = local.x;
-        packet->last_path_position = object->position;
+  delta.x = object->position.x - first->position.x;
+  delta.z = object->position.z - first->position.z;
+
+  NuVecRotateY(&local, &delta, -connection->rotation);
+
+  if (connection->horizontal_distance <
+      AIPathFabs(second_radius - first_radius)) {
+    if (second_radius > first_radius) {
+      first_radius = second_radius;
+      first = second;
+    }
+    height_distance = AIPathFabs(first->position.y - packet->terrain_origin.y);
+    distance = NuVecXZDist(&object->position, &first->position, &radial);
+
+    if (packet->terrain_origin.y < first->min_height ||
+        packet->terrain_origin.y > first->max_height) {
+      clearance = distance - first_radius;
+      clearance = height_distance > clearance ? height_distance : clearance;
+    } else if (distance <= first_radius) {
+      packet->path_info.narrow_path = narrow;
+      packet->path_info.on_path = 1;
+      AISysCharacterSetPathCnx(packet, &object->position, connection,
+                               direction);
+      packet->path_info.distance = local.z / connection->horizontal_distance;
+      packet->path_info.width = local.x;
+      packet->last_path_position = object->position;
+      node_index = first - path->nodes;
+      path->inside_node_bits[node_index / 8] |= 1 << (node_index % 8);
+      packet->inside_path_node = node_index;
+      if (NuVecXZDistSqr(&object->position, &second->position, &radial) <=
+          second_radius * second_radius) {
+        node_index = second - path->nodes;
+        path->inside_node_bits[node_index / 8] |= 1 << (node_index % 8);
+        packet->inside_path_node = node_index;
+      }
+      return 1;
+    } else {
+      clearance = distance - first_radius;
+    }
+    if (clearance < *nearest_distance) {
+      *nearest_distance = clearance;
+      AISysCharacterSetPathCnx(packet, &object->position, connection,
+                               direction);
+      packet->path_info.distance = local.z / connection->horizontal_distance;
+      packet->path_info.width = local.x;
+      if (distance <= first_radius) {
+        packet->last_path_position.x = object->position.x;
+        packet->last_path_position.z = object->position.z;
+      } else {
+        packet->last_path_position.x = radial.x * first_radius / distance;
+        packet->last_path_position.x += first->position.x;
+        packet->last_path_position.z = radial.z * first_radius / distance;
+        packet->last_path_position.z += first->position.z;
+      }
+      packet->last_path_position.y = first->position.y;
+      packet->inside_path_node = -1;
+    }
+    return 0;
+  }
+
+  angle =
+      NuASin((second_radius - first_radius) / connection->horizontal_distance);
+  wall = local;
+  if (wall.x < 0.0f) {
+    wall.x = -wall.x;
+  }
+  NuVecRotateY(&wall, &wall, -angle);
+  length = NuSinApprox(angle + 0x4000) * connection->horizontal_distance;
+  if (wall.z < 0.0f) {
+    height_distance = AIPathFabs(first->position.y - packet->terrain_origin.y);
+    distance = NuVecXZDist(&object->position, &first->position, &radial);
+
+    if (packet->terrain_origin.y < first->min_height ||
+        packet->terrain_origin.y > first->max_height) {
+      clearance = distance - first_radius;
+      clearance = height_distance > clearance ? height_distance : clearance;
+    } else if (distance <= first_radius) {
+      packet->path_info.narrow_path = narrow;
+      packet->path_info.on_path = 1;
+      AISysCharacterSetPathCnx(packet, &object->position, connection,
+                               direction);
+      packet->path_info.distance = local.z / connection->horizontal_distance;
+      packet->path_info.width = local.x;
+      packet->last_path_position = object->position;
+      path->inside_node_bits[connection->node_indices[0] / 8] |=
+          1 << (connection->node_indices[0] % 8);
+      packet->inside_path_node = connection->node_indices[0];
+      return 1;
+    } else {
+      clearance = distance - first_radius;
+    }
+    if (clearance < *nearest_distance) {
+      *nearest_distance = clearance;
+      AISysCharacterSetPathCnx(packet, &object->position, connection,
+                               direction);
+      packet->path_info.distance = local.z / connection->horizontal_distance;
+      packet->path_info.width = local.x;
+      if (distance <= first_radius) {
+        packet->last_path_position.x = object->position.x;
+        packet->last_path_position.z = object->position.z;
+      } else {
+        packet->last_path_position.x = radial.x * first_radius / distance;
+        packet->last_path_position.x += first->position.x;
+        packet->last_path_position.z = radial.z * first_radius / distance;
+        packet->last_path_position.z += first->position.z;
+      }
+      packet->last_path_position.y = first->position.y;
+      packet->inside_path_node = -1;
+    }
+    if (!(wall.z > length)) {
+      return 0;
+    }
+  }
+  if (wall.z > length) {
+    height_distance = AIPathFabs(second->position.y - packet->terrain_origin.y);
+    distance = NuVecXZDist(&object->position, &second->position, &radial);
+
+    if (packet->terrain_origin.y < second->min_height ||
+        packet->terrain_origin.y > second->max_height) {
+      clearance = distance - second_radius;
+      clearance = height_distance > clearance ? height_distance : clearance;
+    } else if (distance <= second_radius) {
+      packet->path_info.narrow_path = narrow;
+      packet->path_info.on_path = 1;
+      AISysCharacterSetPathCnx(packet, &object->position, connection,
+                               direction);
+      packet->path_info.distance = local.z / connection->horizontal_distance;
+      packet->path_info.width = local.x;
+      packet->last_path_position = object->position;
+      path->inside_node_bits[connection->node_indices[1] / 8] |=
+          1 << (connection->node_indices[1] % 8);
+      packet->inside_path_node = connection->node_indices[1];
+      return 1;
+    } else {
+      clearance = distance - second_radius;
+    }
+    if (clearance < *nearest_distance) {
+      *nearest_distance = clearance;
+      AISysCharacterSetPathCnx(packet, &object->position, connection,
+                               direction);
+      packet->path_info.distance = local.z / connection->horizontal_distance;
+      packet->path_info.width = local.x;
+      if (distance <= second_radius) {
+        packet->last_path_position.x = object->position.x;
+        packet->last_path_position.z = object->position.z;
+      } else {
+        packet->last_path_position.x = radial.x * second_radius / distance;
+        packet->last_path_position.x += second->position.x;
+        packet->last_path_position.z = radial.z * second_radius / distance;
+        packet->last_path_position.z += second->position.z;
+      }
+      packet->last_path_position.y = second->position.y;
+      packet->inside_path_node = -1;
+    }
+    return 0;
+  }
+  if (first_radius > local.z) {
+    height = first->position.y;
+    minimum = first->min_height;
+    maximum = first->max_height;
+    if (local.z > connection->horizontal_distance - second_radius) {
+      minimum = second->min_height < minimum ? second->min_height : minimum;
+      maximum = second->max_height > maximum ? second->max_height : maximum;
+    }
+  } else if (local.z > connection->horizontal_distance - second_radius) {
+    height = second->position.y;
+    minimum = second->min_height;
+    maximum = second->max_height;
+  } else {
+    denominator =
+        connection->horizontal_distance - (first_radius + second_radius);
+    numerator = local.z - first_radius;
+    fraction = AIPathSafeDivide(numerator, denominator);
+    height =
+        second->position.y * fraction + first->position.y * (1.0f - fraction);
+    minimum =
+        second->min_height * fraction + first->min_height * (1.0f - fraction);
+    maximum =
+        second->max_height * fraction + first->max_height * (1.0f - fraction);
+  }
+  height_distance = AIPathFabs(height - packet->terrain_origin.y);
+
+  if (height_distance > 0.0f && (packet->terrain_origin.y < minimum ||
+                                 packet->terrain_origin.y > maximum)) {
+    clearance = wall.x - first_radius;
+    clearance = height_distance > clearance ? height_distance : clearance;
+  } else if (first_radius > wall.x) {
+    packet->path_info.narrow_path = narrow;
+    packet->path_info.on_path = 1;
+    AISysCharacterSetPathCnx(packet, &object->position, connection, direction);
+    packet->path_info.distance = local.z / connection->horizontal_distance;
+    packet->path_info.width = local.x;
+    packet->last_path_position = object->position;
+    packet->inside_path_node = -1;
+    if (first_radius > local.z) {
+      if (NuVecXZDistSqr(&object->position, &first->position, &radial) <=
+          first_radius * first_radius) {
         path->inside_node_bits[connection->node_indices[0] / 8] |=
             1 << (connection->node_indices[0] % 8);
         packet->inside_path_node = connection->node_indices[0];
-        return 1;
-      } else {
-        clearance = distance - first_radius;
       }
-      if (clearance < *nearest_distance) {
-        *nearest_distance = clearance;
-        AISysCharacterSetPathCnx(packet, &object->position, connection,
-                                 direction);
-        packet->path_info.distance = local.z / connection->horizontal_distance;
-        packet->path_info.width = local.x;
-        if (distance <= first_radius) {
-          packet->last_path_position.x = object->position.x;
-          packet->last_path_position.z = object->position.z;
-        } else {
-          packet->last_path_position.x = radial.x * first_radius / distance;
-          packet->last_path_position.x += first->position.x;
-          packet->last_path_position.z = radial.z * first_radius / distance;
-          packet->last_path_position.z += first->position.z;
-        }
-        packet->last_path_position.y = first->position.y;
-        packet->inside_path_node = -1;
-      }
-    }
-    if (wall.z > length) {
-      height_distance =
-          AIPathFabs(second->position.y - packet->terrain_origin.y);
-      distance = NuVecXZDist(&object->position, &second->position, &radial);
-
-      if (packet->terrain_origin.y < second->min_height ||
-          packet->terrain_origin.y > second->max_height) {
-        clearance = distance - second_radius;
-        clearance = height_distance > clearance ? height_distance : clearance;
-      } else if (distance <= second_radius) {
-        packet->path_info.narrow_path = narrow;
-        packet->path_info.on_path = 1;
-        AISysCharacterSetPathCnx(packet, &object->position, connection,
-                                 direction);
-        packet->path_info.distance = local.z / connection->horizontal_distance;
-        packet->path_info.width = local.x;
-        packet->last_path_position = object->position;
+    } else if (local.z > length - second_radius) {
+      if (NuVecXZDistSqr(&object->position, &second->position, &radial) <=
+          second_radius * second_radius) {
         path->inside_node_bits[connection->node_indices[1] / 8] |=
             1 << (connection->node_indices[1] % 8);
         packet->inside_path_node = connection->node_indices[1];
-        return 1;
-      } else {
-        clearance = distance - second_radius;
-      }
-      if (clearance < *nearest_distance) {
-        *nearest_distance = clearance;
-        AISysCharacterSetPathCnx(packet, &object->position, connection,
-                                 direction);
-        packet->path_info.distance = local.z / connection->horizontal_distance;
-        packet->path_info.width = local.x;
-        if (second_radius < distance) {
-          packet->last_path_position.x = radial.x * second_radius / distance;
-          packet->last_path_position.x += second->position.x;
-          packet->last_path_position.z = radial.z * second_radius / distance;
-          packet->last_path_position.z += second->position.z;
-        } else {
-          packet->last_path_position.x = object->position.x;
-          packet->last_path_position.z = object->position.z;
-        }
-        packet->last_path_position.y = second->position.y;
-        packet->inside_path_node = -1;
-      }
-    } else if (!(wall.z < 0.0f)) {
-      if (first_radius > local.z) {
-        height = first->position.y;
-        minimum = first->min_height;
-        maximum = first->max_height;
-        if (local.z > connection->horizontal_distance - second_radius) {
-          minimum = second->min_height < minimum ? second->min_height : minimum;
-          maximum = second->max_height > maximum ? second->max_height : maximum;
-        }
-      } else if (local.z > connection->horizontal_distance - second_radius) {
-        height = second->position.y;
-        minimum = second->min_height;
-        maximum = second->max_height;
-      } else {
-        denominator =
-            connection->horizontal_distance - (first_radius + second_radius);
-        numerator = local.z - first_radius;
-        fraction = AIPathSafeDivide(numerator, denominator);
-        height = second->position.y * fraction +
-                 first->position.y * (1.0f - fraction);
-        minimum = second->min_height * fraction +
-                  first->min_height * (1.0f - fraction);
-        maximum = second->max_height * fraction +
-                  first->max_height * (1.0f - fraction);
-      }
-      height_distance = AIPathFabs(height - packet->terrain_origin.y);
-
-      if (height_distance > 0.0f && (packet->terrain_origin.y < minimum ||
-                                     packet->terrain_origin.y > maximum)) {
-        clearance = wall.x - first_radius;
-        clearance = height_distance > clearance ? height_distance : clearance;
-      } else if (first_radius > wall.x) {
-        packet->path_info.narrow_path = narrow;
-        packet->path_info.on_path = 1;
-        AISysCharacterSetPathCnx(packet, &object->position, connection,
-                                 direction);
-        packet->path_info.distance = local.z / connection->horizontal_distance;
-        packet->path_info.width = local.x;
-        packet->last_path_position = object->position;
-        packet->inside_path_node = -1;
-        if (first_radius > local.z) {
-          if (NuVecXZDistSqr(&object->position, &first->position, &radial) <=
-              first_radius * first_radius) {
-            path->inside_node_bits[connection->node_indices[0] / 8] |=
-                1 << (connection->node_indices[0] % 8);
-            packet->inside_path_node = connection->node_indices[0];
-          }
-        } else if (local.z > length - second_radius) {
-          if (NuVecXZDistSqr(&object->position, &second->position, &radial) <=
-              second_radius * second_radius) {
-            path->inside_node_bits[connection->node_indices[1] / 8] |=
-                1 << (connection->node_indices[1] % 8);
-            packet->inside_path_node = connection->node_indices[1];
-          }
-        }
-        return 1;
-      } else {
-        clearance = wall.x - first_radius;
-      }
-      if (clearance < *nearest_distance) {
-        *nearest_distance = clearance;
-        AISysCharacterSetPathCnx(packet, &object->position, connection,
-                                 direction);
-        packet->path_info.distance = local.z / connection->horizontal_distance;
-        packet->path_info.width = local.x;
-        if (wall.x < first_radius) {
-          packet->last_path_position.x = object->position.x;
-          packet->last_path_position.z = object->position.z;
-        } else {
-          wall.x = first_radius;
-          NuVecRotateY(&wall, &wall, angle);
-          if (local.x < 0.0f) {
-            wall.x = -wall.x;
-          }
-          NuVecRotateY(&wall, &wall, connection->rotation);
-          packet->last_path_position.x = wall.x + first->position.x;
-          packet->last_path_position.z = first->position.z + wall.z;
-        }
-        packet->last_path_position.y = first->position.y;
-        packet->inside_path_node = -1;
       }
     }
+    return 1;
+  } else {
+    clearance = wall.x - first_radius;
+  }
+  if (clearance < *nearest_distance) {
+    *nearest_distance = clearance;
+    AISysCharacterSetPathCnx(packet, &object->position, connection, direction);
+    packet->path_info.distance = local.z / connection->horizontal_distance;
+    packet->path_info.width = local.x;
+    if (wall.x < first_radius) {
+      packet->last_path_position.x = object->position.x;
+      packet->last_path_position.z = object->position.z;
+    } else {
+      wall.x = first_radius;
+      NuVecRotateY(&wall, &wall, angle);
+      if (local.x < 0.0f) {
+        wall.x = -wall.x;
+      }
+      NuVecRotateY(&wall, &wall, connection->rotation);
+      packet->last_path_position.x = wall.x + first->position.x;
+      packet->last_path_position.z = first->position.z + wall.z;
+    }
+    packet->last_path_position.y = first->position.y;
+    packet->inside_path_node = -1;
   }
   return 0;
 }
@@ -9027,7 +9038,7 @@ struct GTLOwner_s {
 #define GTL_OWNER(p) ((GTLOwner_s *)(p)->pd0)
 #define GTL_OPPONENT(p) ((GTLOwner_s *)(p)->pe4)
 
-// STUB: LEGOBATMAN 0x006bb680
+// FUNCTION: LEGOBATMAN 0x006bb680
 i32 Action_GoToLocator(AISYS_s *sys, AISCRIPTPROCESS_s *processor,
                        AIPACKET_s *packet, char **params, i32 param_count,
                        i32 is_first_time, f32 elapsed) {
@@ -9182,55 +9193,56 @@ i32 Action_GoToLocator(AISYS_s *sys, AISCRIPTPROCESS_s *processor,
                  locator->rotation);
     NuVecAdd(&processor->action_pos, &processor->action_pos,
              &locator->position);
-    return 0;
-  }
-  locator = (AILOCATOR *)processor->action_data_3;
-  if (locator == NULL) {
-    return 1;
-  }
-
-  if ((processor->action_data_1 & 8) != 0) {
-    AIMoveInstruction(packet, &locator->position, 0.0f,
-                      (AIPATHINFO *)&locator->path_info, 7,
-                      packet->movement_param);
   } else {
-    AIMoveInstruction(packet, &locator->position, 0.0f,
-                      (AIPATHINFO *)&locator->path_info, 1,
-                      packet->movement_param);
-  }
+    locator = (AILOCATOR *)processor->action_data_3;
+    if (locator == NULL) {
+      return 1;
+    }
 
-  if ((processor->action_data_1 & 4) != 0 && packet->pe4 != NULL) {
-    packet->look_target = &GTL_OPPONENT(packet)->position;
-  }
-  if ((processor->action_data_1 & 1) == 0 || GTL_OWNER(packet)->grounded != 0) {
-    distance_squared =
-        (processor->action_data_1 & 2) != 0
-            ? NuVecXZDistSqr((nuvec_s *)((u8 *)packet + 0x14c),
-                             &locator->position, &distance_vector)
-            : NuVecDistSqr((nuvec_s *)((u8 *)packet + 0x14c),
-                           &locator->position, &distance_vector);
-    reach_distance = packet->movement_param + ai_moveradius;
-    reach_distance =
-        elapsed * GTL_OWNER(packet)->horizontal_velocity_magnitude +
-        reach_distance;
-    if (distance_squared < reach_distance * reach_distance) {
-      if ((processor->action_data_1 & 4) == 0 || packet->pe4 == NULL) {
-        packet->look_target = &processor->action_pos;
-      }
-      if (GTO_TIMER(processor) > 0.0f) {
-        GTO_TIMER(processor) -= elapsed;
-        if (GTO_TIMER(processor) < 0.0f) {
-          GTO_TIMER(processor) = 0.0f;
+    if ((processor->action_data_1 & 8) != 0) {
+      AIMoveInstruction(packet, &locator->position, 0.0f,
+                        (AIPATHINFO *)&locator->path_info, 7,
+                        packet->movement_param);
+    } else {
+      AIMoveInstruction(packet, &locator->position, 0.0f,
+                        (AIPATHINFO *)&locator->path_info, 1,
+                        packet->movement_param);
+    }
+
+    if ((processor->action_data_1 & 4) != 0 && packet->pe4 != NULL) {
+      packet->look_target = &GTL_OPPONENT(packet)->position;
+    }
+    if ((processor->action_data_1 & 1) == 0 ||
+        GTL_OWNER(packet)->grounded != 0) {
+      distance_squared =
+          (processor->action_data_1 & 2) != 0
+              ? NuVecXZDistSqr((nuvec_s *)((u8 *)packet + 0x14c),
+                               &locator->position, &distance_vector)
+              : NuVecDistSqr((nuvec_s *)((u8 *)packet + 0x14c),
+                             &locator->position, &distance_vector);
+      reach_distance = packet->movement_param + ai_moveradius;
+      reach_distance =
+          elapsed * GTL_OWNER(packet)->horizontal_velocity_magnitude +
+          reach_distance;
+      if (distance_squared < reach_distance * reach_distance) {
+        if ((processor->action_data_1 & 4) == 0 || packet->pe4 == NULL) {
+          packet->look_target = &processor->action_pos;
         }
-        return 0;
+        if (GTO_TIMER(processor) > 0.0f) {
+          GTO_TIMER(processor) -= elapsed;
+          if (GTO_TIMER(processor) < 0.0f) {
+            GTO_TIMER(processor) = 0.0f;
+          }
+        } else {
+          return 1;
+        }
+      } else if ((*(u32 *)((u8 *)packet + 0x1f0) & 0x400000) != 0 &&
+                 (processor->action_data_1 & 0x10) != 0 &&
+                 AIBigJumpToDestinationFn != NULL &&
+                 AIBigJumpToDestinationFn((APIOBJECT *)GTL_OWNER(packet),
+                                          &locator->position) != 0) {
+        return 1;
       }
-      return 1;
-    } else if ((*(u32 *)((u8 *)packet + 0x1f0) & 0x400000) != 0 &&
-               (processor->action_data_1 & 0x10) != 0 &&
-               AIBigJumpToDestinationFn != NULL &&
-               AIBigJumpToDestinationFn((APIOBJECT *)GTL_OWNER(packet),
-                                        &locator->position) != 0) {
-      return 1;
     }
   }
   return 0;

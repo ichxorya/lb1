@@ -1,6 +1,7 @@
-// nu2api/nu3d/unk_00693240.cpp: shader material filter tests. A file of its
-// own: the ShaderMtlDescFilter constructor (0x00692960, numath/nuvec4_unk.cpp)
-// saves `this` around its call to 0x00693340, so it did not see that body.
+// nu2api/nu3d/unk_00693240.cpp: shader material filter tests and
+// ShaderMtlDescFilter::Init. A file of its own: 0x00692960
+// (numath/nuvec4_unk.cpp) saves `this` around its call to 0x00693340, so it did
+// not see that body.
 
 #include "../nu2api_types.h"
 
@@ -42,7 +43,6 @@ struct Unk693340Filter {
   u8 b10, b11, b12, b13, b14, b15, b16, b17, b18;
   u8 pad19[3];
   i32 b; // 0x1c
-  void Init(nushadermtldesc_s const *desc_, numtl_s const *mtl_, i32 a, i32 b);
 };
 
 // FUNCTION: LEGOBATMAN 0x00693240
@@ -131,10 +131,10 @@ struct Unk693340Mtl {
   u8 f26e;
 };
 
-// The body of both functions below.
-static __forceinline void FilterInit(Unk693340Filter *f,
-                                     nushadermtldesc_s const *desc_,
-                                     numtl_s const *mtl_, i32 a, i32 b) {
+// FUNCTION: LEGOBATMAN 0x00693340
+void ShaderMtlDescFilter::Init(nushadermtldesc_s const *desc_,
+                               numtl_s const *mtl_, i32 a, i32 b) {
+  Unk693340Filter *f = (Unk693340Filter *)this;
   Unk693340Desc *desc = (Unk693340Desc *)desc_;
   Unk693340Mtl *mtl = (Unk693340Mtl *)mtl_;
   f->desc = desc;
@@ -201,13 +201,6 @@ static __forceinline void FilterInit(Unk693340Filter *f,
   if (b10) {
     f->b18 = 1;
   }
-}
-
-// The original at 0x00693340 is a plain `this` method: it returns nothing.
-// FUNCTION: LEGOBATMAN 0x00693340
-void Unk693340Filter::Init(nushadermtldesc_s const *desc_, numtl_s const *mtl_,
-                           i32 a, i32 b) {
-  FilterInit(this, desc_, mtl_, a, b);
 }
 
 // from saga-pc nu2api/nushadermanager_gen.cpp
