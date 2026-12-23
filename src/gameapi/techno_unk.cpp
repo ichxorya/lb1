@@ -373,7 +373,7 @@ struct GIZMOTYPES_s {
 extern GIZMOTYPES_s *gizmotypes;
 extern u32 g_unk0095f730;
 
-// STUB: LEGOBATMAN 0x005a81a0
+// FUNCTION: LEGOBATMAN 0x005a81a0
 i32 Techno_GetOutput(GIZMO_s *gizmo, i32 output, i32 unused) {
   if (gizmo && gizmo->object) {
     TECHNO_s *techno = (TECHNO_s *)gizmo->object;
@@ -382,32 +382,16 @@ i32 Techno_GetOutput(GIZMO_s *gizmo, i32 output, i32 unused) {
       return 0;
     }
     switch (output) {
-    case 2:
-      if (techno->flags8b & 0x10) {
-        return 1;
-      }
-      break;
-    case 1: {
-      GameObject_s *o = (GameObject_s *)Unk_005a7c80((char *)techno);
-      if (o) {
-        if (!(o->b1fc & 0x80)) {
-          if (o->use_action == 2) {
-            return 1;
-          }
-        } else if ((((u32 *)o->p112c)[1] & g_unk0095f730) ||
-                   o->techno->f74 > 0.0f) {
-          return 1;
-        }
-      }
-      break;
-    }
     case 0:
       switch (techno->target_mode) {
       case 0:
+      case 2:
         return 0;
       case 1:
-      case 2:
-        return (techno->flags8b >> 3) & 1;
+        if (techno->flags8b & 8) {
+          return 1;
+        }
+        return 0;
       case 3:
         if (NuStrICmp(
                 gizmotypes->types[((GIZMO *)techno->controlled_object)->type_id]
@@ -420,6 +404,26 @@ i32 Techno_GetOutput(GIZMO_s *gizmo, i32 output, i32 unused) {
                           0x18) == 2;
         }
         break;
+      }
+      break;
+    case 1: {
+      GameObject_s *o = (GameObject_s *)Unk_005a7c80((char *)techno);
+      if (o) {
+        if (!(o->b1fc & 0x80)) {
+          if (o->use_action == 2)
+            return 1;
+        } else {
+          if (((u32 *)o->p112c)[1] & g_unk0095f730)
+            return 1;
+          if (o->techno->f74 > 0.0f)
+            return 1;
+        }
+      }
+      break;
+    }
+    case 2:
+      if (techno->flags8b & 0x10) {
+        return 1;
       }
       break;
     }

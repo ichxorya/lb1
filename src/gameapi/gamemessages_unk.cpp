@@ -616,21 +616,22 @@ void DrawGameMessages(void) {
   }
 }
 
-// STUB: LEGOBATMAN 0x005d3f60
+// FUNCTION: LEGOBATMAN 0x005d3f60
 int FindGameMsgs(int type, int unused, int clear, int player,
                  GAMEMESSAGE_s *exclude, GAMEMESSAGE_s **out) {
-  GAMEMESSAGE_s *message = GameMsgs;
   i32 count = 0;
   i32 index;
-  for (index = 0; index < 128; ++index, ++message) {
-    if (message->active != 0 && message->type == type && message != exclude &&
+  for (index = 0; index < 128; ++index) {
+    GAMEMESSAGE_s *message = &GameMsgs[index];
+    if (message->active != 0 && message->type == type &&
+        &GameMsgs[index] != exclude &&
         (player == -1 || message->player == player)) {
       if (out != 0) {
         out[count] = message;
       }
       ++count;
       if (clear != 0) {
-        message->active = 0;
+        GameMsgs[index].active = 0;
       }
     }
   }
@@ -1580,12 +1581,11 @@ struct Unk005d6c10Data {
 struct Unk005d6c10Obj {
   u8 pad0[0x50];
   Unk005d6c10Data *data;
-  i32 Has();
 };
 
-// STUB: LEGOBATMAN 0x005d6c10
-i32 Unk005d6c10Obj::Has() {
-  if (g_unk00961a90 != 0xffff && data->values[(i16)g_unk00961a90])
+// FUNCTION: LEGOBATMAN 0x005d6c10
+static i32 FUN_005d6c10(Unk005d6c10Obj *obj) {
+  if (g_unk00961a90 != 0xffff && obj->data->values[(i16)g_unk00961a90])
     return 1;
   return 0;
 }
@@ -1844,8 +1844,7 @@ void FUN_005d6d10(DETWORLD_s *world, Unk5d6d10Obj *o) {
             Hint_SetComplete(g_unk00960dbc);
           }
         }
-      } else if (g_unk00961a90 != 0xffff &&
-                 o->model->anims[(i16)g_unk00961a90] != 0 && oldest != 0 &&
+      } else if (FUN_005d6c10((Unk005d6c10Obj *)o) && oldest != 0 &&
                  (o->pad->held & g_unk0095f730) == 0 &&
                  (o->flags130c & 0x20000) != 0 && o->hold > 0.0f &&
                  o->hold < g_unk00960f94 &&
