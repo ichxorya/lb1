@@ -589,7 +589,7 @@ struct Unk40e510 {
 i32 FUN_0040e190(Unk40e510Inner *p);
 
 // FUNCTION: LEGOBATMAN 0x0040e510
-static i32 FUN_0040e510(Unk40e510 *o, Vec3_40e510 *out, i32 idx) {
+static i32 FUN_0040e510(Unk40e510 *o, i32 idx, Vec3_40e510 *out) {
   if (o->f189 != 0 && o->f188 > 0 && idx == o->f188) {
     *out = o->f164->pos80;
     if (*(u8 *)((char *)o->f164 + 0x1310) & 0x20) {
@@ -1401,244 +1401,217 @@ struct Unk40fc20Msg {
   u8 r, g, b, a;
   u32 flags;
   u32 p1c, p20, p24, p28, p2c, p30, p34, p38, p3c, p40, p44, p48;
-  u32 p4c;
+  u8 b4c, b4d, b4e;
   u8 b4f;
 };
 
-// STUB: LEGOBATMAN 0x0040fc20
+// FUNCTION: LEGOBATMAN 0x0040fc20
 void FUN_0040fc20(char *o) {
-  f32 fx, fy;
-  u8 st;
-  char *p;
   i32 i;
   Unk40fc20Msg msg;
   nuvec_s vec;
-  f32 frame;
-  f32 *anim;
-
   WORLDINFO_s *world = WorldInfo_CurrentlyActive();
   f32 amp = 1.0f;
   FUN_0040101e(world, o);
-  st = OB(u8, 0x9db);
+  i8 st = OB(i8, 0x9db);
   if (st == 0x50 || st == 0x6c || st == 0x6f) {
     OB(u32, 0x130c) |= 0x1000000;
-    if (0.25f <= OB(f32, 0x1270)) {
+    if (OB(f32, 0x1270) >= 0.25f) {
       FUN_00401064(o);
-      return;
+    } else if (AnimPlaying((ANIMPACKET_s *)(o + 8), OB(i16, 0x9d0), 0, 0)) {
+      if (*(f32 *)(OB(char *, 0x112c) + 0x28) > 0.0f && OB(u8, 0x9db) == 0x50) {
+        OB(u8, 0x9db) = 0xff;
+      } else {
+        OB(f32, 0x98c) -= FRAMETIME;
+        if (OB(f32, 0x98c) <= 0.0f) {
+          if (*(u32 *)(OB(char *, 0x112c) + 4) & g_unk0095f72c) {
+            if (!FUN_00401064(o)) {
+              OB(f32, 0x1270) = 0.0f;
+              OB(u8, 0x9db) = 0xff;
+            }
+          } else if (OB(u8, 0x9db) == 0x6c) {
+            OB(u32, 0x9e4) &= 0xfffffdff;
+            OB(u8, 0x9d9) = 0;
+            OB(u8, 0x9db) = 0x46;
+          } else if (OB(u8, 0x9db) == 0x6f) {
+            OB(u8, 0x9d9) = 0;
+            OB(u8, 0x9db) = 0x44;
+          } else {
+            OB(u8, 0x9db) = 0xff;
+          }
+        }
+      }
     }
-    if (!AnimPlaying((ANIMPACKET_s *)(o + 8), OB(i16, 0x9d0), 0, 0))
-      return;
-    p = OB(char *, 0x112c);
-    if (0.0f < *(f32 *)(p + 0x28) && OB(u8, 0x9db) == 0x50) {
-      OB(u8, 0x9db) = 0xff;
-      return;
-    }
-    OB(f32, 0x98c) -= FRAMETIME;
-    if (0.0f > OB(f32, 0x98c))
-      return;
-    if (*(u32 *)(p + 4) & g_unk0095f72c) {
-      if (FUN_00401064(o))
-        return;
-      OB(f32, 0x1270) = 0.0f;
-      OB(u8, 0x9db) = 0xff;
-      return;
-    }
-    if (OB(u8, 0x9db) == 0x6c) {
-      OB(u32, 0x9e4) &= 0xfffffdff;
-      OB(u8, 0x9d9) = 0;
-      OB(u8, 0x9db) = 0x46;
-    } else if (OB(u8, 0x9db) == 0x6f) {
-      OB(u8, 0x9d9) = 0;
-      OB(u8, 0x9db) = 0x44;
-    } else {
-      OB(f32, 0x1270) = 0.0f;
-      OB(u8, 0x9db) = 0xff;
-    }
-    return;
-  }
-  if (st != 0x4d && st != 0x6b && st != 0x6e) {
-    if ((OB(u32, 0x1fc) & 0x80) &&
-        (*(u32 *)(*(char **)(*(char **)(o + 0x54) + 0x24) + 0x13c) &
-         0x20000000) &&
-        (p = OB(char *, 0x1148)) != 0 && *(u8 *)(p + 0x189) == 0 &&
-        OB(u8, 0x15c1) > 0 && (OB(u32, 0x1310) & 0x20) && OB(u8, 0x254) != 0 &&
-        OB(f32, 0x10f8) > 0.0f && OB(f32, 0x1270) >= 0.25f &&
-        OB(u8, 0x24d) != 0 && ObjLandReady(o) &&
-        OB(f32, 0x1270) - FRAMETIME < 0.25 && FUN_00401064(o))
-      OB(u32, 0x130c) |= 0x1000000;
-    return;
-  }
-  if (OB(u8, 0x9d9) != 0) {
-    if (OB(u8, 0x9d9) != 1)
-      goto finish;
-    OB(u32, 0x9e4) &= 0xfffdffff;
-    p = OB(char *, 0x112c);
-    if (g_unk0095f728 & *(u32 *)(p + 8))
-      OB(u8, 0x9d7) = 1;
-    if ((OB(u32, 0x9e4) >> 6) & 1) {
-      if (OB(u8, 0x9d7) == 1 && !(OB(f32, 0x98c) < 0.2f)) {
+  } else if (st == 0x4d || st == 0x6b || st == 0x6e) {
+    if (OB(u8, 0x9d9) == 0) {
+      if (OB(f32, 0x98c) <= 0.15f) {
+        amp = NuSinApprox(
+            (i32)(OB(f32, 0x98c) * 6.666666507720947 * 16384.0 + 49152.0) +
+            0x4000);
+      }
+      if (st != 0x6e ||
+          (*(u32 *)(*(char **)(OB(char *, 0x54) + 0x24) + 0x13c) & 0x80000)) {
+        OB(u32, 0x130c) |= 0x1000000;
+        OB(u32, 0x9e4) |= 0x20000;
+        if (*(u32 *)(OB(char *, 0x112c) + 8) & g_unk0095f728) {
+          FUN_0040e630(OB(char *, 0x1148));
+          OB(u32, 0x130c) &= 0xfeffffff;
+          OB(f32, 0x1270) = 0.0f;
+          FUN_005cf760(o, 0, -1);
+          return;
+        }
+      }
+      i32 hold = (*(u32 *)(OB(char *, 0x112c) + 4) & g_unk0095f72c) ||
+                 OB(f32, 0x98c) < 0.3f;
+      if (hold) {
+        if ((*(i32 **)(OB(char *, 0x50) + 0xc))[OB(i16, 0x9d0)] == 0 ||
+            AnimPlaying((ANIMPACKET_s *)(o + 8), OB(i16, 0x9d0), 1, 0)) {
+          OB(f32, 0x98c) = OB(f32, 0x98c) + FRAMETIME;
+          f32 fx = *(f32 *)(OB(char *, 0x112c) + 0x2c) * 1.25;
+          f32 fy = *(f32 *)(OB(char *, 0x112c) + 0x30) * 1.25;
+          if (fx != 0.0f || fy != 0.0f) {
+            OB(u32, 0x9e4) |= 0x200;
+          }
+          if ((OB(u32, 0x9e4) & 0x200) && !(OB(f32, 0x98c) < 0.25f)) {
+            for (i = *(i32 *)(OB(char *, 0x1148) + 0x178) - 1; i >= 0; i--) {
+              if (i < 7) {
+                *(nuvec_s *)(OB(char *, 0x1148) + i * 12 + 0xf8) =
+                    *(nuvec_s *)(OB(char *, 0x1148) + i * 12 + 0xec);
+              }
+            }
+          } else {
+            *(i32 *)(OB(char *, 0x1148) + 0x178) = 0;
+          }
+          if (!(OB(u32, 0x9e4) & 0x200)) {
+            FUN_0040e670(o);
+          } else {
+            if (OB(f32, 0x98c) < 0.25f) {
+              f32 t = OB(f32, 0x98c) * 4.0;
+              fx *= t;
+              fy *= t;
+            }
+            *(f32 *)(OB(char *, 0x1148) + 0x14c) =
+                SeekValF(*(f32 *)(OB(char *, 0x1148) + 0x14c), fx, 10.0f);
+            *(f32 *)(OB(char *, 0x1148) + 0x150) =
+                SeekValF(*(f32 *)(OB(char *, 0x1148) + 0x150), fy, 10.0f);
+            *(f32 *)(OB(char *, 0x1148) + 0xe0) +=
+                *(f32 *)(OB(char *, 0x1148) + 0x14c) * FRAMETIME;
+            *(f32 *)(OB(char *, 0x1148) + 0xe4) +=
+                *(f32 *)(OB(char *, 0x1148) + 0x150) * FRAMETIME;
+          }
+          KeepPointOnScreen((NUVEC *)(OB(char *, 0x1148) + 0xe0),
+                            (NUVEC *)(OB(char *, 0x1148) + 0x14c));
+          if ((OB(u32, 0x9e4) & 0x200) && !(OB(f32, 0x98c) < 0.25f)) {
+            *(nuvec_s *)(OB(char *, 0x1148) + 0xec) =
+                *(nuvec_s *)(OB(char *, 0x1148) + 0xe0);
+            if (*(i32 *)(OB(char *, 0x1148) + 0x178) < 8) {
+              *(i32 *)(OB(char *, 0x1148) + 0x178) += 1;
+            }
+          } else {
+            *(i32 *)(OB(char *, 0x1148) + 0x178) = 0;
+          }
+        }
+        if (*(u8 *)(OB(char *, 0x1148) + 0x188) < 5 ||
+            (Cheat_IsOn(&g_unk00937300) &&
+             *(u8 *)(OB(char *, 0x1148) + 0x188) < 10)) {
+          if (FUN_0040d7a0(WORLD, o, 0) && (OB(u32, 0x1fc) & 0x80)) {
+            NewBuzzFrames(*(void **)OB(char *, 0x112c), 1, 0);
+            GameAudio_PlaySfx(OB(u8, 0x24c) == 1 ? 0x7b : 0x7a, o + 0x80, 0, 0);
+          }
+        }
+        f64 ramp = OB(f32, 0x98c) < 0.25f ? OB(f32, 0x98c) * 4.0 : 1.0f;
+        Unk0040fa30(o, (Unk40fa30Msg *)&msg,
+                    (u8)(ramp * ((g_unk00a96078 * 0.2f + 0.8f) * 128.0)),
+                    amp * 0.5 + 0.5);
+        if (g_unk00935884 != 0) {
+          msg.text = "[  ]";
+          msg.b4f = 0;
+        } else {
+          msg.text = g_unk00936e70;
+          msg.b4f = 4;
+        }
+        msg.scale = g_unk00935888;
+        msg.flags = 0x87;
+        msg.a = (u8)((0.8f - g_unk00a96078 * 0.2f) * 128.0);
+        for (i = 0; i < *(u8 *)(OB(char *, 0x1148) + 0x188); i++) {
+          if (FUN_0040e510((Unk40e510 *)OB(char *, 0x1148), i,
+                           (Vec3_40e510 *)&vec)) {
+            msg.pos = &vec;
+            AddGameMsg((Unk40fa30Msg *)&msg);
+          }
+        }
+      } else {
+        if (*(u8 *)(OB(char *, 0x1148) + 0x188) > 0) {
+          FUN_004019d3(o);
+        } else if (st == g_unk009604e4) {
+          OB(u32, 0x9e4) &= 0xfffffdff;
+          OB(u8, 0x9db) = 0x46;
+        } else if (st == g_unk009604f0) {
+          OB(u8, 0x9db) = 0x44;
+        } else if (st == 0x4d) {
+          OB(u8, 0x9db) = 0xff;
+        }
+      }
+    } else if (OB(u8, 0x9d9) == 1) {
+      f32 *anim = 0;
+      OB(u32, 0x9e4) &= 0xfffdffff;
+      if (*(u32 *)(OB(char *, 0x112c) + 8) & g_unk0095f728) {
+        OB(u8, 0x9d7) = 1;
+      }
+      if (((OB(u32, 0x9e4) >> 6) & 1) && OB(u8, 0x9d7) == 1 &&
+          OB(f32, 0x98c) >= 0.2f) {
         FUN_005cf760(o, 0, -1);
         OB(u32, 0x1310) |= 0x8000;
-        goto finish;
-      }
-      if (0.0f < *(f32 *)(p + 0x28) && 0.3f <= OB(f32, 0x98c) && st == 0x4d) {
+      } else if (((OB(u32, 0x9e4) >> 6) & 1) &&
+                 *(f32 *)(OB(char *, 0x112c) + 0x28) > 0.0f &&
+                 OB(f32, 0x98c) >= 0.3f && st == 0x4d) {
         OB(u8, 0x9db) = 0xff;
-        goto finish;
+      } else if ((*(i32 **)(OB(char *, 0x50) + 0xc))[OB(i16, 0x9d0)] == 0 ||
+                 (anim = AnimPlaying((ANIMPACKET_s *)(o + 8), OB(i16, 0x9d0), 1,
+                                     0)) != 0) {
+        OB(f32, 0x98c) = OB(f32, 0x98c) + FRAMETIME;
+        if (OB(f32, 0x98c) >= OB(f32, 0x998)) {
+          if (OB(u8, 0x9db) == 0x4d) {
+            OB(u8, 0x9db) = 0xff;
+          }
+          if (OB(u8, 0x9db) == 0x6b &&
+              (*(i32 **)(OB(char *, 0x50) + 0xc))[0xbb] != 0) {
+            OB(u32, 0x9e4) &= 0xfffffdff;
+            OB(i16, 0x9d0) = 0xbb;
+            OB(u8, 0x9db) = 0x46;
+            OB(u8, 0x9d9) = 0;
+          } else if (OB(u8, 0x9db) == 0x6e &&
+                     (*(i32 **)(OB(char *, 0x50) + 0xc))[0xbb] != 0) {
+            OB(i16, 0x9d0) = 0x88;
+            OB(u8, 0x9db) = 0x44;
+            OB(u8, 0x9d9) = 0;
+          }
+        } else if (!(OB(u32, 0x9e4) & 0x40)) {
+          f32 frame;
+          if ((*(i32 **)(OB(char *, 0x50) + 0xc))[OB(i16, 0x9d0)] == 0 ||
+              (frame = AnimListFrame(OB(CHARACTERMODEL_s *, 0x50),
+                                     OB(i16, 0x9d0), 2),
+               anim && *anim > 0.0f && *anim >= frame)) {
+            OB(u32, 0x9e4) |= 0x40;
+            OB(u8, 0x1326) = 1;
+          }
+        }
       }
     }
-    anim = 0;
-    if ((*(i32 **)(OB(char *, 0x50) + 0xc))[OB(i16, 0x9d0)] != 0) {
-      anim = AnimPlaying((ANIMPACKET_s *)(o + 8), OB(i16, 0x9d0), 1, 0);
-      if (!anim)
-        goto finish;
+    if (!(OB(u32, 0x9e4) & 0x40) && OB(u8, 0x1326) == 0) {
+      OB(u32, 0x130c) |= 0x1000000;
     }
-    OB(f32, 0x98c) = OB(f32, 0x98c) + FRAMETIME;
-    if (OB(f32, 0x998) <= OB(f32, 0x98c)) {
-      if (OB(u8, 0x9db) == 0x4d)
-        OB(u8, 0x9db) = 0xff;
-      st = OB(u8, 0x9db);
-      if (st == 0x6b) {
-        if ((*(i32 **)(OB(char *, 0x50) + 0xc))[0xbb] != 0) {
-          OB(u32, 0x9e4) &= 0xfffffdff;
-          OB(i16, 0x9d0) = 0xbb;
-          OB(u8, 0x9db) = 0x46;
-          OB(u8, 0x9d9) = 0;
-        }
-      } else if (st == 0x6e) {
-        if ((*(i32 **)(OB(char *, 0x50) + 0xc))[0xbb] != 0) {
-          OB(i16, 0x9d0) = 0x88;
-          OB(u8, 0x9db) = 0x44;
-          OB(u8, 0x9d9) = 0;
-        }
-      }
-      goto finish;
-    }
-    if (OB(u8, 0x9e4) & 0x40)
-      return;
-    if ((*(i32 **)(OB(char *, 0x50) + 0xc))[OB(i16, 0x9d0)] != 0) {
-      frame = AnimListFrame(OB(CHARACTERMODEL_s *, 0x50), OB(i16, 0x9d0), 2);
-      if (!anim || !(0.0f < *anim) || frame > *anim)
-        goto finish;
-    }
-    OB(u32, 0x9e4) |= 0x40;
-    OB(u8, 0x1326) = 1;
-    goto finish;
-  }
-  if (st != 0x6e ||
-      (*(u32 *)(*(char **)(*(char **)(o + 0x54) + 0x24) + 0x13c) & 0x80000)) {
-    if (!(OB(f32, 0x98c) > 0.15f)) {
-      f32 sv = OB(f32, 0x98c) * 6.666666666666667f * 16384.0 + 49152.0;
-      amp = NuSinApprox(FUN_0073c990(sv) + 0x4000);
-    }
+  } else if ((OB(u32, 0x1fc) & 0x80) &&
+             (*(u32 *)(*(char **)(OB(char *, 0x54) + 0x24) + 0x13c) &
+              0x20000000) &&
+             OB(char *, 0x1148) != 0 &&
+             *(u8 *)(OB(char *, 0x1148) + 0x189) == 0 && OB(u8, 0x15c1) > 0 &&
+             (OB(u32, 0x1310) & 0x20) && OB(u8, 0x254) != 0 &&
+             OB(f32, 0x10f8) > 0.0f && OB(f32, 0x1270) >= 0.25f &&
+             OB(u8, 0x24d) != 0 && ObjLandReady(o) &&
+             (OB(f32, 0x1270) - FRAMETIME) < 0.25 && FUN_00401064(o)) {
     OB(u32, 0x130c) |= 0x1000000;
-    OB(u32, 0x9e4) |= 0x20000;
-    if (OB(char *, 0x112c) != 0 &&
-        (*(u32 *)(OB(char *, 0x112c) + 8) & g_unk0095f728)) {
-      FUN_0040e630(OB(char *, 0x1148));
-      OB(u32, 0x130c) &= 0xfeffffff;
-      OB(f32, 0x1270) = 0.0f;
-      FUN_005cf760(o, 0, -1);
-      return;
-    }
-  } else if (!(OB(f32, 0x98c) > 0.15f)) {
-    f32 sv = OB(f32, 0x98c) * 6.666666666666667f * 16384.0 + 49152.0;
-    amp = NuSinApprox(FUN_0073c990(sv) + 0x4000);
   }
-  p = OB(char *, 0x112c);
-  if (!(*(u32 *)(p + 4) & g_unk0095f72c) && 0.3f <= OB(f32, 0x98c)) {
-    if (*(u8 *)(OB(char *, 0x1148) + 0x188) > 0) {
-      FUN_004019d3(o);
-    } else if ((i8)st == g_unk009604e4) {
-      OB(u32, 0x9e4) &= 0xfffffdff;
-      OB(u8, 0x9db) = 0x46;
-    } else if ((i8)st == g_unk009604f0) {
-      OB(u8, 0x9db) = 0x44;
-    } else if (st == 0x4d) {
-      OB(u8, 0x9db) = 0xff;
-    }
-    goto finish;
-  }
-  if ((*(i32 **)(OB(char *, 0x50) + 0xc))[OB(i16, 0x9d0)] != 0 &&
-      !AnimPlaying((ANIMPACKET_s *)(o + 8), OB(i16, 0x9d0), 1, 0))
-    goto tail;
-  OB(f32, 0x98c) = OB(f32, 0x98c) + FRAMETIME;
-  p = OB(char *, 0x112c);
-  fx = *(f32 *)(p + 0x2c) * 1.25;
-  fy = *(f32 *)(p + 0x30) * 1.25;
-  if (fx != 0.0f || fy != 0.0f)
-    OB(u32, 0x9e4) |= 0x200;
-  p = OB(char *, 0x1148);
-  if ((OB(u32, 0x9e4) & 0x200) && !(0.25f > OB(f32, 0x98c))) {
-    for (i = *(i32 *)(p + 0x178) - 1; i >= 0; i--) {
-      if (i < 7)
-        *(nuvec_s *)(OB(char *, 0x1148) + i * 12 + 0xf8) =
-            *(nuvec_s *)(OB(char *, 0x1148) + i * 12 + 0xec);
-    }
-  } else {
-    *(i32 *)(p + 0x178) = 0;
-  }
-  if (!(OB(u32, 0x9e4) & 0x200)) {
-    FUN_0040e670(o);
-  } else {
-    if (0.25f > OB(f32, 0x98c)) {
-      f32 t = OB(f32, 0x98c) * 4.0;
-      fx = fx * t;
-      fy = fy * t;
-    }
-    p = OB(char *, 0x1148);
-    *(f32 *)(p + 0x14c) = SeekValF(*(f32 *)(p + 0x14c), fx, 10.0f);
-    *(f32 *)(p + 0x150) = SeekValF(*(f32 *)(p + 0x150), fy, 10.0f);
-    p = OB(char *, 0x1148);
-    *(f32 *)(p + 0xe0) += *(f32 *)(p + 0x14c) * FRAMETIME;
-    p = OB(char *, 0x1148);
-    *(f32 *)(p + 0xe4) += *(f32 *)(p + 0x150) * FRAMETIME;
-  }
-  p = OB(char *, 0x1148);
-  KeepPointOnScreen((NUVEC *)(p + 0xe0), (NUVEC *)(p + 0x14c));
-  if ((OB(u32, 0x9e4) & 0x200) && !(0.25f > OB(f32, 0x98c))) {
-    p = OB(char *, 0x1148);
-    *(nuvec_s *)(p + 0xec) = *(nuvec_s *)(p + 0xe0);
-    p = OB(char *, 0x1148);
-    if (*(i32 *)(p + 0x178) < 8)
-      *(i32 *)(p + 0x178) += 1;
-  } else {
-    *(i32 *)(OB(char *, 0x1148) + 0x178) = 0;
-  }
-tail:
-  p = OB(char *, 0x1148);
-  if (*(u8 *)(p + 0x188) < 5 ||
-      (Cheat_IsOn(&g_unk00937300) && *(u8 *)(p + 0x188) < 10)) {
-    if (FUN_0040d7a0(WORLD, o, 0) && (OB(u32, 0x1fc) & 0x80)) {
-      NewBuzzFrames(*(void **)OB(char *, 0x112c), 1, 0);
-      GameAudio_PlaySfx(OB(u8, 0x24c) == 1 ? 0x7b : 0x7a, o + 0x80, 0, 0);
-    }
-  }
-  {
-    f32 ramp = 0.25f > OB(f32, 0x98c) ? 1.0f : OB(f32, 0x98c) * 4.0;
-    Unk0040fa30(o, (Unk40fa30Msg *)&msg,
-                (u8)(i32)(ramp * ((g_unk00a96078 * 0.2f + 0.8f) * 128.0)),
-                ramp * 0.5 + amp * 0.5);
-  }
-  if (g_unk00935884 != 0) {
-    msg.text = "[ ]";
-    msg.b4f = 0;
-  } else {
-    msg.text = g_unk00936e70;
-    msg.b4f = 4;
-  }
-  msg.scale = g_unk00935888;
-  msg.flags = 0x87;
-  msg.a = (u8)(i32)((0.8f - g_unk00a96078 * 0.2f) * 128.0);
-  p = OB(char *, 0x1148);
-  for (i = 0; i < *(u8 *)(p + 0x188); i++) {
-    if (FUN_0040e510((Unk40e510 *)OB(char *, 0x1148), (Vec3_40e510 *)&vec, i)) {
-      msg.pos = &vec;
-      AddGameMsg((Unk40fa30Msg *)&msg);
-    }
-  }
-finish:
-  if (!(OB(u32, 0x9e4) & 0x40) && OB(u8, 0x1326) == 0)
-    OB(u32, 0x130c) |= 0x1000000;
 }
 #undef OB
 
@@ -1689,7 +1662,7 @@ i32 FUN_004108c0(char *obj, nuvec_s *out) {
   pos[0] = SB_AT(SB_AT(obj, 0x164, char *), 0x80, i32);
   pos[1] = SB_AT(SB_AT(obj, 0x164, char *), 0x84, i32);
   pos[2] = SB_AT(SB_AT(obj, 0x164, char *), 0x88, i32);
-  FUN_0040e510((Unk40e510 *)obj, (Vec3_40e510 *)pos, SB_AT(obj, 0x18a, u8));
+  FUN_0040e510((Unk40e510 *)obj, SB_AT(obj, 0x18a, u8), (Vec3_40e510 *)pos);
   if (out != 0) {
     ((i32 *)out)[0] = pos[0];
     ((i32 *)out)[1] = pos[1];
