@@ -1412,55 +1412,26 @@ void FUN_0061f8f0(i32 id, IconDrawName *name, f32 x, f32 y, f32 z, f32 scale,
                   i32 special_index, f32 alpha_a, f32 alpha_b, i32 draw_icon,
                   nuhspecial_s *special);
 
-static __forceinline u32 Unk00640b80Neighbours(i32 col, i32 row,
-                                               const i32 *selected_x,
-                                               const i32 *selected_y) {
-  u32 neighbours = 0;
-  i32 i = 0;
-  do {
-    i32 cx = selected_x[i];
-    if (cx != -1) {
-      i32 cy = selected_y[i];
-      if (cy != -1) {
-        if (col == cx && (row == cy - 1 || row == cy + 1)) {
-          neighbours |= 1;
-        } else if (row == cy && (col == cx - 1 || col == cx + 1)) {
-          neighbours |= 1;
-        } else if ((col == cx - 1 && row == cy - 1) ||
-                   (col == cx - 1 && row == cy + 1) ||
-                   (col == cx + 1 && row == cy - 1) ||
-                   (col == cx + 1 && row == cy + 1)) {
-          neighbours |= 2;
-        } else if ((col == cx && (row == cy - 2 || row == cy + 2)) ||
-                   (row == cy && (col == cx - 2 || col == cx + 2))) {
-          neighbours |= 4;
-        }
-      }
-    }
-  } while (++i < 2);
-  return neighbours;
-}
-
 // from saga-pc legoapi/collection.cpp Collection_Draw
-// STUB: LEGOBATMAN 0x00640b80
+// FUNCTION: LEGOBATMAN 0x00640b80
 void Collection_Draw(Unk00640b80Collection *collection, f32 x, f32 y, f32 scale,
                      APICHARACTERMODELLIST_s *models, f32 alpha,
                      i32 hide_selected) {
   f32 dx = g_unk00965954 * scale;
-  f32 dy = g_unk00965958 * scale;
+  const f32 dy = g_unk00965958 * scale;
   f32 size = g_unk00965960 * scale;
   i32 saved = g_unk00ad0bfc;
   g_unk00ad0bfc = 0;
   if (collection->list == 0 || g_unk00a97d70 > 0.0f) {
     return;
   }
-  i32 columns = collection->columns;
-  i32 count = collection->count;
+  const i32 count = collection->count;
+  const i32 columns = collection->columns;
   if (columns <= 0 || count <= 0) {
     return;
   }
-  i32 rows = DivCeil(count, columns);
-  i32 layout_rows = DivCeil(collection->layout_count, columns);
+  const i32 rows = DivCeil(count, columns);
+  const i32 layout_rows = DivCeil(collection->layout_count, columns);
   if (g_unk00ab0578 != 0 && g_unk00ab0578[0xc] != 0) {
     dx = (f32)(1.3333333730697632 / g_unk009d08d0.GetActiveAspect() * dx);
     size = (f32)(size * .875);
@@ -1477,7 +1448,7 @@ void Collection_Draw(Unk00640b80Collection *collection, f32 x, f32 y, f32 scale,
       for (i32 row = 0; row < rows; ++row) {
         for (i32 col = 0; col < columns; ++col) {
           if (found != 2 && row * columns + col < count) {
-            i16 id = collection->list[row * columns + col].id;
+            const i16 id = collection->list[row * columns + col].id;
             if (id == ids[0] || id == ids[1]) {
               selected_x[found] = col;
               selected_y[found] = row;
@@ -1492,36 +1463,38 @@ void Collection_Draw(Unk00640b80Collection *collection, f32 x, f32 y, f32 scale,
     alpha = 1.0f;
   }
   f32 py = (f32)(y - (layout_rows - 1) * dy * .5);
-  f32 first_x = (f32)(x - (columns - 1) * dx * .5);
-  for (i32 row = 0; row < rows; ++row) {
+  const f32 first_x = (f32)(x - (columns - 1) * dx * .5);
+  for (i32 row = 0; row < rows; ++row, py += dy) {
     f32 px = first_x;
     for (i32 col = 0; col < columns; ++col, px += dx) {
-      i32 index = row * columns + col;
+      const i32 index = row * columns + col;
       if (index < count) {
         COLLECTID *item = &collection->list[index];
         i32 id = item->id;
         item->grid_x = px;
         item->grid_y = py;
         if (!(alpha <= 0.0f)) {
-          f32 opacity = 1.0f;
           i32 frame = g_unk009631a8;
+          f32 opacity = 1.0f;
           i32 model_index;
           if (models != 0 && InModelList(models, id, &model_index) != 0) {
             if (hide_selected != 0) {
               continue;
             }
+            i32 other_model = 0;
             if (model_index == 0) {
               frame = g_unk009631b0;
-              opacity =
-                  (f32)(NuSinApprox((i32)(g_unk00a95ff8 * 65536.0)) * .125 +
-                        .375);
             } else if (model_index == 1) {
               frame = g_unk009631ac;
+            } else {
+              other_model = 1;
+            }
+            if (other_model != 0) {
+              opacity = .25f;
+            } else {
               opacity =
                   (f32)(NuSinApprox((i32)(g_unk00a95ff8 * 65536.0)) * .125 +
                         .375);
-            } else {
-              opacity = .25f;
             }
           }
           if (Collection_Got(id) == 0 || saved != 0) {
@@ -1530,13 +1503,38 @@ void Collection_Draw(Unk00640b80Collection *collection, f32 x, f32 y, f32 scale,
           }
           opacity *= alpha;
           if (opacity > 0.0f) {
-            u32 neighbours =
-                Unk00640b80Neighbours(col, row, selected_x, selected_y);
-            if (neighbours & 1) {
+            u32 neighbours = 0;
+            for (i32 i = 0; i < 2; ++i) {
+              if (selected_x[i] != -1 && selected_y[i] != -1) {
+                if (col == selected_x[i] &&
+                    (row == selected_y[i] - 1 || row == selected_y[i] + 1)) {
+                  neighbours |= 1;
+                } else if (row == selected_y[i] && (col == selected_x[i] - 1 ||
+                                                    col == selected_x[i] + 1)) {
+                  neighbours |= 1;
+                } else if ((col == selected_x[i] - 1 &&
+                            row == selected_y[i] - 1) ||
+                           (col == selected_x[i] - 1 &&
+                            row == selected_y[i] + 1) ||
+                           (col == selected_x[i] + 1 &&
+                            row == selected_y[i] - 1) ||
+                           (col == selected_x[i] + 1 &&
+                            row == selected_y[i] + 1)) {
+                  neighbours |= 2;
+                } else if (col == selected_x[i] && (row == selected_y[i] - 2 ||
+                                                    row == selected_y[i] + 2)) {
+                  neighbours |= 4;
+                } else if (row == selected_y[i] && (col == selected_x[i] - 2 ||
+                                                    col == selected_x[i] + 2)) {
+                  neighbours |= 4;
+                }
+              }
+            }
+            if ((neighbours & 1) != 0) {
               opacity = (f32)(opacity * .3330000042915344);
-            } else if (neighbours & 2) {
+            } else if ((neighbours & 2) != 0) {
               opacity = (f32)(opacity * .5);
-            } else if (neighbours & 4) {
+            } else if ((neighbours & 4) != 0) {
               opacity = (f32)(opacity * .6660000085830688);
             }
             if ((item->can_buy & 1) == 0 ||
@@ -1548,7 +1546,6 @@ void Collection_Draw(Unk00640b80Collection *collection, f32 x, f32 y, f32 scale,
         }
       }
     }
-    py += dy;
   }
 }
 
