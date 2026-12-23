@@ -2316,27 +2316,30 @@ extern f32 g_unk0095e154; // PartStopSpeedSquared
 // GLOBAL: LEGOBATMAN 0x0095e160
 extern i32 g_unk0095e160; // PartRaycastsEnabledPrivate
 
-#define UPDATEPARTS_SET_IDENTITY(m)                                            \
-  do {                                                                         \
-    f32 *d_ = (f32 *)(m);                                                      \
-    f32 *s_ = (f32 *)&vumtx_identity;                                          \
-    d_[0] = s_[0];                                                             \
-    d_[1] = s_[1];                                                             \
-    d_[2] = s_[2];                                                             \
-    d_[3] = s_[3];                                                             \
-    d_[4] = s_[4];                                                             \
-    d_[5] = s_[5];                                                             \
-    d_[6] = s_[6];                                                             \
-    d_[7] = s_[7];                                                             \
-    d_[8] = s_[8];                                                             \
-    d_[9] = s_[9];                                                             \
-    d_[10] = s_[10];                                                           \
-    d_[11] = s_[11];                                                           \
-    d_[12] = s_[12];                                                           \
-    d_[13] = s_[13];                                                           \
-    d_[14] = s_[14];                                                           \
-    d_[15] = s_[15];                                                           \
-  } while (0)
+static inline void PartMtxCopyInline(NUMTX *dst, NUMTX *src) {
+  f32 *d = (f32 *)dst;
+  f32 *s = (f32 *)src;
+  d[0] = s[0];
+  d[1] = s[1];
+  d[2] = s[2];
+  d[3] = s[3];
+  d[4] = s[4];
+  d[5] = s[5];
+  d[6] = s[6];
+  d[7] = s[7];
+  d[8] = s[8];
+  d[9] = s[9];
+  d[10] = s[10];
+  d[11] = s[11];
+  d[12] = s[12];
+  d[13] = s[13];
+  d[14] = s[14];
+  d[15] = s[15];
+}
+
+static inline void PartMtxSetIdentityInline(NUMTX *m) {
+  PartMtxCopyInline(m, (NUMTX *)&vumtx_identity);
+}
 
 // from saga gameapi/objectsall.cpp
 // STUB: LEGOBATMAN 0x00587950
@@ -2345,7 +2348,6 @@ void UpdateParts(f32 time) {
   i32 axis;
   i32 angle;
   PartX *part;
-  NUVEC velocity;
   NUVEC direction;
   NUMTX mtx;
   partglobaltime += time;
@@ -2360,7 +2362,7 @@ void UpdateParts(f32 time) {
     if ((part->active & PART_IN_USE) == 0) {
       continue;
     }
-    NuMtxCopyInline((f32 *)&part->previous_transform, (f32 *)&part->transform);
+    PartMtxCopyInline(&part->previous_transform, &part->transform);
     part->scale_time += time;
     if ((part->active & 2) == 0) {
       f32 movement_time = time;
@@ -2387,7 +2389,7 @@ void UpdateParts(f32 time) {
                 KillPart((PART_s *)part, 0);
               }
             } else {
-              movement_time -= part->time_of_impact;
+              movement_time = (movement_time - part->time_of_impact);
               part->position.x = part->impact_position.x;
               part->position.y = part->impact_position.y;
               part->position.z = part->impact_position.z;
@@ -2415,6 +2417,8 @@ void UpdateParts(f32 time) {
                       (part->active & PART_STATE_BELOW_CUTOFF) != 0) {
                     KillPart((PART_s *)part, 0);
                   }
+                } else if ((part->active & PART_STATE_BELOW_CUTOFF) != 0) {
+                  KillPart((PART_s *)part, 0);
                 }
               }
             }
@@ -2564,7 +2568,7 @@ void UpdateParts(f32 time) {
         direction.x = -part->velocity.x;
         direction.y = -part->velocity.y;
         direction.z = -part->velocity.z;
-        UPDATEPARTS_SET_IDENTITY(&mtx);
+        PartMtxSetIdentityInline(&mtx);
         NuMtxLookAtZ(&mtx, &direction);
         NuMemCpy(&part->transform, &mtx, 0x30);
       }
@@ -2586,8 +2590,8 @@ void UpdateParts(f32 time) {
       }
     }
     if ((part->flags & 0x20000) != 0 && part->debris_handle != NULL) {
-      velocity = part->velocity;
-      UPDATEPARTS_SET_IDENTITY(&mtx);
+      NUVEC velocity = part->velocity;
+      PartMtxSetIdentityInline(&mtx);
       velocity.x = -velocity.x;
       velocity.y = -velocity.y;
       velocity.z = -velocity.z;
