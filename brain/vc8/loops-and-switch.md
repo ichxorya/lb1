@@ -56,3 +56,7 @@ Loop guards, rotation, unrolling, search loops, and switch/case lowering.
   0x612c20, 0x637880, 0x65f0d0).
 - [confirmed] **`(n + 1 < K) ? n + 1 : K` gives `jl`; `(n + 1 > K) ? K : n + 1` gives
   `jle`** (0x58c100).
+- [confirmed] **A trip limit belongs in the loop condition**: `while (t <= end && ++i < 100)`
+  gives the same branches as `while (t <= end) { if (++i >= 100) break; ... }` but another
+  register to a pointer used inside the loop (0x57c890: `edi` for the wrong parameter until
+  the limit moved).

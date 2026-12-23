@@ -1461,7 +1461,7 @@ extern DEBRISMOMENTUMADJUSTER g_gencodetab_95df20[];
     return;                                                                    \
   }
 
-// STUB: LEGOBATMAN 0x0057c890
+// FUNCTION: LEGOBATMAN 0x0057c890
 void AddVariableShotDebrisEffectTimed5(i32 effect_index, NUVEC *position,
                                        NUVEC *momentum, NUVEC *position_delta,
                                        i32 count, f32 duration,
@@ -1471,28 +1471,29 @@ void AddVariableShotDebrisEffectTimed5(i32 effect_index, NUVEC *position,
   DEBRIS_INFO *effect;
   f32 distance = 1.0f;
   f32 thinning;
-  f32 fcount;
-  f32 rate;
   f32 emission_interval;
+  f32 rate;
   f32 now;
   f32 end_time;
-  f32 emission_epoch;
   f32 emission_time;
-  f32 next_emission_time;
+  f64 first_emission_time;
+  f32 emission_epoch;
   i32 panel_time;
   i32 emission_count;
-  i32 particle_count;
-  i32 particle_key_slot;
   i32 i;
   i32 j;
+  i32 particle;
+  i32 particle_count;
+  i32 particle_key_slot;
   DEBRISKEY *key;
-  i32 required_particles;
   i32 required_chunks;
   i32 new_chunk_count;
+  i32 new_key_index;
   DEBRISPARTICLE *generated;
   i32 chunk_index;
-  debris_particle_chunk_s *last_chunk;
   DEBRIS_CHUNK_CONTROL *control;
+  DEBRIS_CHUNK_CONTROL **stack;
+  debris_particle_chunk_s *last_chunk;
 
   if (debris_suspended != 0 || update_debris_enabled == 0 ||
       effect_index == -1 || effect_index == 0 ||
@@ -1512,23 +1513,19 @@ void AddVariableShotDebrisEffectTimed5(i32 effect_index, NUVEC *position,
   }
   if (effect->time_group != 4) {
     distance = CameraEmitterDistance(position);
-    if (effect->cut_on > distance ||
-        (effect->clip_extent > 0.0f && !(effect->clip_extent > distance))) {
+    if (distance < effect->cut_on ||
+        (effect->clip_extent > 0.0f && effect->clip_extent <= distance)) {
       DEB5_RETURN();
     }
   }
-  thinning = debris_thinning_level;
-  if (forced_debris_thinning == 0) {
-    thinning = NuFmin(effect->thinning, thinning);
-    fcount = (f32)count;
-  } else {
-    fcount = (f32)count;
-  }
-  rate = NuFdiv(fcount, thinning);
+  thinning = forced_debris_thinning != 0
+                 ? debris_thinning_level
+                 : NuFmin(effect->thinning, debris_thinning_level);
+  rate = NuFdiv((f32)count, thinning);
   if (rate < 4.0f) {
-    thinning = NuFmax(1.0f, NuFdiv(fcount, 4.0f));
+    thinning = NuFmax(1.0f, NuFdiv((f32)count, 4.0f));
   }
-  rate = NuFdiv(fcount, thinning);
+  rate = NuFdiv((f32)count, thinning);
   emission_interval = NuFdiv(1.0f, rate);
   if (emitter_orientation == NULL) {
     emitter_orientation = &g_mtx_identity_9696f0;
@@ -1539,30 +1536,26 @@ void AddVariableShotDebrisEffectTimed5(i32 effect_index, NUVEC *position,
   if (effect->time_group == 4) {
     now = panelglobaltime;
     panel_time = 1;
-    end_time = now + duration;
   } else {
     now = globaltime;
     panel_time = 0;
-    end_time = now + duration;
   }
-  emission_epoch = (f32)(i32)NuFdiv(now, emission_interval) * emission_interval;
-  emission_time = emission_epoch + emission_interval;
+  end_time = now + duration;
+  emission_epoch = (i32)NuFdiv(now, emission_interval) * emission_interval;
+  first_emission_time = emission_epoch + emission_interval;
   emission_count = 0;
-  next_emission_time = emission_time;
+  emission_time = first_emission_time;
   i = 0;
-  while (next_emission_time <= end_time) {
-    if (++i >= 100) {
-      break;
-    }
+  while (emission_time <= end_time && ++i < 100) {
     ++emission_count;
-    next_emission_time += emission_interval;
+    emission_time += emission_interval;
   }
   if (emission_count == 0) {
     DEB5_RETURN();
   }
   particle_count = emission_count * (effect->trail_count + 1);
-  particle_key_slot = -1;
   key = NULL;
+  particle_key_slot = -1;
   for (i = 0; i < 8; ++i) {
     if (effect->particle_keys[i] != -1) {
       key = &debkeydata[effect->particle_keys[i]];
@@ -1576,8 +1569,9 @@ void AddVariableShotDebrisEffectTimed5(i32 effect_index, NUVEC *position,
         break;
       }
     } else if (freedebkeyptr < maxdebkeys) {
-      effect->particle_keys[i] = (i16)DebAlloc();
-      key = &debkeydata[effect->particle_keys[i]];
+      new_key_index = DebAlloc();
+      effect->particle_keys[i] = (i16)new_key_index;
+      key = &debkeydata[(i16)new_key_index];
       key->effect_index = (i16)effect_index;
       key->finite_count = 0;
       key->generator = g_gensorttab_95deec[effect->generator_type];
@@ -1598,29 +1592,30 @@ void AddVariableShotDebrisEffectTimed5(i32 effect_index, NUVEC *position,
     DEB5_RETURN();
   }
   key->cutoff_distance = distance;
-  required_particles = particle_count + key->particle_count;
   if (effect->particle_type == 7) {
-    if ((particle_count + key->particle_count) >
+    if (particle_count + key->particle_count >
         key->allocated_chunk_count * 12) {
       if (key->allocated_chunk_count < 0) {
         key->allocated_chunk_count = 0;
       }
-      required_chunks = (required_particles + 11) / 12;
+      required_chunks = (particle_count + key->particle_count + 11) / 12;
       new_chunk_count = required_chunks - key->allocated_chunk_count;
-      if (freedebchkptrg + (required_chunks - key->allocated_chunk_count) >=
-              debrischunksglass ||
-          required_chunks > 32) {
+      if (freedebchkptrg + new_chunk_count >= debrischunksglass) {
+        DEB5_RETURN();
+      }
+      if (required_chunks > 32) {
         DEB5_RETURN();
       }
       for (i = 0; i < new_chunk_count; ++i) {
         key->particle_chunks[key->allocated_chunk_count] =
-            freedebchunksglass[freedebchkptrg++];
-        for (j = 0; j < 12; ++j) {
+            freedebchunksglass[freedebchkptrg];
+        ++freedebchkptrg;
+        for (particle = 0; particle < 12; ++particle) {
           key->particle_chunks[key->allocated_chunk_count]
-              ->particles[j]
+              ->particles[particle]
               .start_time = 0.0f;
           key->particle_chunks[key->allocated_chunk_count]
-              ->particles[j]
+              ->particles[particle]
               .inverse_lifetime = 32768.0f;
         }
         ++key->allocated_chunk_count;
@@ -1629,7 +1624,7 @@ void AddVariableShotDebrisEffectTimed5(i32 effect_index, NUVEC *position,
       LinkDmaParticalSets(key->particle_chunks, required_chunks);
       if (required_chunks == new_chunk_count) {
         for (j = 0; j < debrischunks + debrischunksglass; ++j) {
-          if (ParticleChunkToRender[j].particle_chunk == NULL) {
+          if (NULL == ParticleChunkToRender[j].particle_chunk) {
             ParticleChunkToRender[j].particle_chunk = key->particle_chunks[0];
             ParticleChunkToRender[j].effect = effect;
             ParticleChunkToRender[j].key = key;
@@ -1642,25 +1637,29 @@ void AddVariableShotDebrisEffectTimed5(i32 effect_index, NUVEC *position,
       }
     }
   } else {
-    if (required_particles > key->allocated_chunk_count * 32) {
+    if (particle_count + key->particle_count >
+        key->allocated_chunk_count * 32) {
       if (key->allocated_chunk_count < 0) {
         key->allocated_chunk_count = 0;
       }
-      required_chunks = (required_particles + 31) / 32;
+      required_chunks = (particle_count + key->particle_count + 31) / 32;
       new_chunk_count = required_chunks - key->allocated_chunk_count;
-      if (freedebchkptr + new_chunk_count >= debrischunks ||
-          required_chunks > 32) {
+      if (freedebchkptr + new_chunk_count >= debrischunks) {
+        DEB5_RETURN();
+      }
+      if (required_chunks > 32) {
         DEB5_RETURN();
       }
       for (i = 0; i < new_chunk_count; ++i) {
         key->particle_chunks[key->allocated_chunk_count] =
-            freedebchunks[freedebchkptr++];
-        for (j = 0; j < 32; ++j) {
+            freedebchunks[freedebchkptr];
+        ++freedebchkptr;
+        for (particle = 0; particle < 32; ++particle) {
           key->particle_chunks[key->allocated_chunk_count]
-              ->particles[j]
+              ->particles[particle]
               .start_time = 0.0f;
           key->particle_chunks[key->allocated_chunk_count]
-              ->particles[j]
+              ->particles[particle]
               .inverse_lifetime = 32768.0f;
         }
         ++key->allocated_chunk_count;
@@ -1668,8 +1667,8 @@ void AddVariableShotDebrisEffectTimed5(i32 effect_index, NUVEC *position,
       key->allocated_chunk_count = (i16)required_chunks;
       LinkDmaParticalSets(key->particle_chunks, required_chunks);
       if (required_chunks == new_chunk_count) {
-        for (j = 0; j < debrischunks + debrischunksglass; ++j) {
-          if (ParticleChunkToRender[j].particle_chunk == NULL) {
+        for (j = 0; j < debrischunksglass + debrischunks; ++j) {
+          if (NULL == ParticleChunkToRender[j].particle_chunk) {
             ParticleChunkToRender[j].particle_chunk = key->particle_chunks[0];
             ParticleChunkToRender[j].effect = effect;
             ParticleChunkToRender[j].key = key;
@@ -1696,10 +1695,8 @@ void AddVariableShotDebrisEffectTimed5(i32 effect_index, NUVEC *position,
                               emitter_orientation);
   key->emission_epoch = emission_epoch;
   i = 0;
-  while (emission_time <= end_time) {
-    if (++i >= 100) {
-      break;
-    }
+  emission_time = first_emission_time;
+  while (emission_time <= end_time && ++i < 100) {
     if (position_delta != NULL) {
       NuVecAddScale(&key->emission_position, position, position_delta,
                     emission_time - end_time);
@@ -1712,10 +1709,8 @@ void AddVariableShotDebrisEffectTimed5(i32 effect_index, NUVEC *position,
     generated = key->generator(key, effect, emission_time);
     if (effect->process_spheres != 0 && i == 1 && generated != NULL) {
       DebrisProcessSpheres(generated, emission_time, effect, key, 1);
-      emission_time = emission_interval + key->emission_epoch;
-    } else {
-      emission_time = emission_interval + key->emission_epoch;
     }
+    emission_time = emission_interval + key->emission_epoch;
   }
   FUN_0055bb40();
   if (key->controlled_chunk_count < key->allocated_chunk_count) {
@@ -1737,25 +1732,25 @@ void AddVariableShotDebrisEffectTimed5(i32 effect_index, NUVEC *position,
     }
   }
   if (key->controlled_chunk_count == key->allocated_chunk_count) {
-    control = debris_chunk_control_stack[panel_time];
+    stack = &debris_chunk_control_stack[panel_time];
+    control = *stack;
     if (control != NULL) {
-      last_chunk = key->particle_chunks[key->controlled_chunk_count - 1];
-      for (; control != NULL; control = control->next) {
+      last_chunk = key->particle_chunks[key->allocated_chunk_count - 1];
+      do {
         if (control->particle_chunk == last_chunk) {
-          RemoveChunkControlFromStack(control,
-                                      &debris_chunk_control_stack[panel_time]);
+          RemoveChunkControlFromStack(control, stack);
           control->expiry_time = now + effect->particle_lifetime +
                                  (f32)effect->trail_count * effect->trail_time;
-          AddChunkControlToStack(control,
-                                 &debris_chunk_control_stack[panel_time]);
+          AddChunkControlToStack(control, stack);
           break;
         }
-      }
+        control = control->next;
+      } while (control != NULL);
     }
   }
+  g_unk00a28c74 = 0;
   key->previous_particle_count = key->particle_count;
   key->previous_allocated_chunk_count = key->allocated_chunk_count;
-  g_unk00a28c74 = 0;
   DEB5_RETURN();
 }
 

@@ -128,3 +128,5 @@ How if/else, ternaries, early returns and boolean expressions decide block layou
 - [confirmed] **`index > -1` is `cmp -1; jle`; `index >= 0` is `test; jl`.**
 - [confirmed] **`cmp count, ebx; jle` in front of a counting loop that already tests it** is
   `if (count > 0)` around the `for` (0x45e190, 0x4641d0, 0x46eee0, 0x473510).
+- [confirmed] **Two bail-out tests that jump to different copies of the epilogue** are two
+  `if`s with a `return` each, not one `a || b` (0x57c890, 89 to 25 instructions off).
