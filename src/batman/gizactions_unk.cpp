@@ -15,7 +15,16 @@
 struct GIZFLOW_s;
 struct FLOWBOX_s;
 
-struct GIZMOSYS_s;
+typedef struct GIZMOSET_s {
+  struct gizmotype_s *type; // 0x00
+  i32 count;                // 0x04
+  i32 max_count;            // 0x08
+  GIZMO *gizmos;            // 0x0c
+  void *data;               // 0x10
+} GIZMOSET;
+struct GIZMOSYS_s {
+  GIZMOSET *sets; // 0x00
+};
 struct GIZFLOW_s {
   GIZMOSYS_s *gizmo_sys; // 0x00
 };
@@ -766,8 +775,9 @@ static f32 NuCosApprox(i32 angle);
 static void NuVec4Set(f32 *v, f32 x, f32 y, f32 z, f32 w);
 
 struct GameAnimObjectData {
-  u8 pad0[2];
+  u16 flags;       // 0x00
   i16 platform_id; // 0x02
+  u32 glow_flags;  // 0x04
 };
 
 struct GAMEANIMOBJ_s {
@@ -780,10 +790,16 @@ struct GAMEANIMOBJ_s {
 };
 
 struct GAMEANIMSET_s {
-  u8 pad0[0xa];
-  u16 playing : 1; // 0x0a
-  u16 stopped : 1;
-  u16 in_active_list : 1;
+  u8 pad0[9];
+  u8 animated_object_count; // 0x09
+  union {
+    u16 flags; // 0x0a
+    struct {
+      u16 playing : 1;
+      u16 stopped : 1;
+      u16 in_active_list : 1;
+    };
+  };
   u8 pad0c[0x18 - 0xc];
   i32 state; // 0x18
   u8 pad1c[0x24 - 0x1c];
@@ -791,27 +807,27 @@ struct GAMEANIMSET_s {
 };
 
 struct GIZFORCE_s {
-  char name[0x10];         // 0x00
-  nuvec_s v10;             // 0x10
-  nuvec_s position;        // 0x1c
-  GAMEANIMSET_s *anim_set; // 0x28
-  u32 special2c[3];        // 0x2c, nuhspecial_s
-  void *using_object;      // 0x38
-  i32 reset_word;          // 0x3c
-  struct GfGroup *group;   // 0x40
-  f32 f44;                 // 0x44
-  f32 f48;                 // 0x48
-  f32 f4c;                 // 0x4c
-  f32 f50;                 // 0x50
-  f32 f54;                 // 0x54
-  f32 animation_speed;     // 0x58
-  f32 start_frame;         // 0x5c
-  f32 end_frame;           // 0x60
-  f32 f64;                 // 0x64
-  f32 f68;                 // 0x68
-  f32 f6c;                 // 0x6c
-  f32 f70;                 // 0x70
-  u32 flags74;             // 0x74
+  char name[0x10];            // 0x00
+  nuvec_s v10;                // 0x10
+  nuvec_s position;           // 0x1c
+  GAMEANIMSET_s *anim_set;    // 0x28
+  u32 special2c[3];           // 0x2c, nuhspecial_s
+  GameObject_s *using_object; // 0x38
+  i32 reset_word;             // 0x3c
+  struct GfGroup *group;      // 0x40
+  f32 f44;                    // 0x44
+  f32 f48;                    // 0x48
+  f32 f4c;                    // 0x4c
+  f32 f50;                    // 0x50
+  f32 f54;                    // 0x54
+  f32 animation_speed;        // 0x58
+  f32 start_frame;            // 0x5c
+  f32 end_frame;              // 0x60
+  f32 f64;                    // 0x64
+  f32 f68;                    // 0x68
+  f32 f6c;                    // 0x6c
+  f32 f70;                    // 0x70
+  u32 flags74;                // 0x74
   u8 pad78[0x7c - 0x78];
   u8 b7c; // 0x7c
   u8 b7d; // 0x7d
@@ -823,8 +839,8 @@ struct GIZFORCE_s {
   i16 sfx_return;   // 0x86
   i16 s88;          // 0x88, resolved in PostLoad when flags bit 10 is set
   u16 score;        // 0x8a
-  i16 s8c;          // 0x8c
-  i16 s8e;          // 0x8e
+  u16 s8c;          // 0x8c
+  u16 s8e;          // 0x8e
   nuvec_s v90;      // 0x90
   f32 f9c;          // 0x9c
   union {
@@ -832,14 +848,22 @@ struct GIZFORCE_s {
     struct {
       u32 active : 1;  // bit 0
       u32 visible : 1; // bit 1
-      u32 flags_lo : 7;
+      u32 flags_lo : 2;
+      u32 bit4 : 1;
+      u32 in_stack : 1;
+      u32 bit6 : 1;
+      u32 on_screen : 1;
+      u32 bit8 : 1;
       u32 bit9 : 1;
       u32 bit10 : 1;
       u32 bit11 : 1;
-      u32 flags_mid : 2;
+      u32 bit12 : 1;
+      u32 bit13 : 1;
       u32 bit14 : 1;
       u32 bit15 : 1;
       u32 bit16 : 1;
+      u32 flags_17 : 4;
+      u32 being_used : 1; // bit 21
     };
   };
 };
@@ -848,22 +872,21 @@ struct GfForce;
 struct GfGroup {
   GfForce *forces[8]; // 0x00
   f32 height;         // 0x20
-  u8 flags24;         // 0x24
-  u8 pad25;
-  u8 count;      // 0x26
-  u8 configured; // 0x27
+  u16 flags24;        // 0x24
+  u8 count;           // 0x26
+  u8 configured;      // 0x27
 };
 
 struct GIZFORCESYS_s {
   GIZFORCE_s *forces; // 0x00
-  void *p4;           // 0x04
-  void *p8;           // 0x08
+  GIZFORCE_s **p4;    // 0x04
+  GIZMO_s **p8;       // 0x08
   u16 max;            // 0x0c
   u16 count;          // 0x0e
   u16 count_visible;  // 0x10
-  u8 pad12[0x14 - 0x12];
-  void *pool;        // 0x14
-  GfGroup groups[8]; // 0x18
+  u16 count_hit_test; // 0x12
+  void *pool;         // 0x14
+  GfGroup groups[8];  // 0x18
 };
 
 typedef struct nufpcomjmp_s {
@@ -1402,8 +1425,10 @@ void *GizForces_ReserveBufferSpace(void *world_ptr) {
   sys->max = world->current_level->max_force;
   sys->forces = (GIZFORCE_s *)GameBufferAlloc(&world->buf104, &world->bufEnd108,
                                               sys->max * sizeof(GIZFORCE_s));
-  sys->p8 = GameBufferAlloc(&world->buf104, &world->bufEnd108, sys->max * 4);
-  sys->p4 = GameBufferAlloc(&world->buf104, &world->bufEnd108, sys->max * 4);
+  sys->p8 = (GIZMO_s **)GameBufferAlloc(&world->buf104, &world->bufEnd108,
+                                        sys->max * 4);
+  sys->p4 = (GIZFORCE_s **)GameBufferAlloc(&world->buf104, &world->bufEnd108,
+                                           sys->max * 4);
   sys->pool = Unk00603df0(&world->buf104, &world->bufEnd108, 8,
                           (u16)world->current_level->max_force_objects);
   for (i32 i = 0; i < sys->max; i++)
@@ -1566,12 +1591,6 @@ static f32 ForceUpdateSpeed(GIZFORCE_s *force, GameObject_s *object) {
   return SeekValF(force->animation_speed, target, g_unk0093e24c);
 }
 
-// Keeps ForceUpdateSpeed alive and static until its caller (0x488c60) is in
-// this file.
-void Unk_InlineUser_00486ec0(GIZFORCE_s *force, GameObject_s *object) {
-  force->animation_speed = ForceUpdateSpeed(force, object);
-}
-
 // FUNCTION: LEGOBATMAN 0x00486f40
 static void GizForce_PlayForwardsFn(GIZFORCE_s *force) {
   f32 speed;
@@ -1670,10 +1689,6 @@ static void GizForce_AddToStack(GfForce *force) {
   }
 }
 
-// Keeps GizForce_AddToStack alive, emitted out-of-line with the
-// original's convention (force->esi), until its real caller is matched.
-void Unk_InlineUser_00487180(GfForce *force) { GizForce_AddToStack(force); }
-
 // from saga-pc legogame/gizforce.cpp; the slot_words view of the group
 // aliases the forces array (slot 8 is combined_height).
 void GameAnimSet_SetOffset(GAMEANIMSET_s *set, nuvec_s *offset);
@@ -1694,10 +1709,6 @@ static void ForceGroupPop(GfForce *force) {
     GameAnimSet_SetOffset(force->anim_set, &v000);
   }
 }
-
-// Keeps ForceGroupPop alive, emitted out-of-line with the original's
-// convention (force->esi), until its real caller (0x4894f6) is matched.
-void Unk_InlineUser_004871e0(GfForce *force) { ForceGroupPop(force); }
 
 // FUNCTION: LEGOBATMAN 0x00487280
 i32 FUN_00487280() {
@@ -2588,10 +2599,394 @@ void GizForces_Reset(void *world_ptr, void *sys_ptr, void *progress_ptr) {
   }
 }
 
+struct GizForceDebrisSys {
+  u8 pad0[8];
+  struct {
+    i32 effect; // 0x00
+    u8 pad4[0x14 - 4];
+  } *entries; // 0x08
+};
+// GLOBAL: LEGOBATMAN 0x0095fd20
+extern nuvec_s g_unk0095fd20;
+// GLOBAL: LEGOBATMAN 0x00852224
+extern const f32 g_unk00852224;
+
+i32 qrand(void);
+i32 NuCameraClipTestSphere(nuvec_s *v, f32 r, numtx_s *m);
+f32 GameAnimSet_GetCurrentFrame(GAMEANIMSET_s *set);
+i32 IsSfxLooping(i32 id);
+void AddShoveObject(nuhspecial_s *special, i16 platform_id);
+i32 FUN_0048dc20(void);
+void NuVecAdd(nuvec_s *out, nuvec_s *a, nuvec_s *b);
+void NuVecRotateX(nuvec_s *v, nuvec_s *v0, i32 a);
+void NuVecRotateZ(nuvec_s *out, nuvec_s *v, i32 angle);
+void AddPickups(i32 coins, i32 hearts, i32 torpedoes, i32 powerups,
+                nuvec_s *position, nuvec_s *direction, f32 unused,
+                i32 player_id, f32 speed, f32 lifetime, GameObject_s *owner,
+                i32 random_types, i32 panel);
+void NuSpecialGetRadius(nuhspecial_s *sp, nuvec_s *center, f32 *radius);
+void FUN_006928c0(nuvec_s *out, nuvec_s *v, numtx_s *m);
+void AddVariableShotDebrisEffectTimed1(i32 effect, nuvec_s *position, i32 count,
+                                       f32 time, i16 z_rotation, i16 y_rotation,
+                                       numtx_s *particle_orientation);
+
+// from saga-pc legogame/gizforce.cpp
+// FUNCTION: LEGOBATMAN 0x00488c60
+static void GizForces_Update(void *world_pointer, void *system_pointer,
+                             f32 unused_time) {
+  WORLDINFO_s *world = (WORLDINFO_s *)world_pointer;
+  GIZFORCESYS_s *system = (GIZFORCESYS_s *)system_pointer;
+  nuvec_s offset;
+  nuvec_s particle_offset;
+  nuvec_s direction;
+  nuvec_s position;
+  nuvec_s centre;
+  f32 radius;
+  u16 angle;
+  GIZMOSET *set;
+  GIZMO_s *gizmo;
+  i32 index;
+  i32 group_index;
+  if (world == NULL || system == NULL) {
+    return;
+  }
+  GIZMOSYS_s *gizmo_sys = world->gizmoSys2b0c;
+  if (gizmo_sys == NULL || gizmo_sys->sets == NULL) {
+    return;
+  }
+  for (group_index = 0; group_index < 8; ++group_index) {
+    system->groups[group_index].flags24 &= ~0x1;
+  }
+  system->count_visible = 0;
+  system->count_hit_test = 0;
+  set = &gizmo_sys->sets[force_gizmotype_id];
+  gizmo = set->gizmos;
+  for (index = 0; index < set->count; ++index, ++gizmo) {
+    GIZFORCE_s *force = (GIZFORCE_s *)gizmo->object;
+    GameObject_s *user;
+    i32 was_moving;
+    i32 still_rising;
+    i32 playing_forwards;
+    i32 updating_animation;
+    i32 started_shaking;
+    GAMEANIMOBJ_s *object;
+    GfGroup *group;
+    if (force->using_object != NULL && force->group != NULL &&
+        !force->in_stack && (force->group->flags24 & 0x1) != 0 &&
+        force->using_object->b9db == 8) {
+      force->using_object->b9db = -1;
+      force->using_object->gizforce_target = NULL;
+      force->using_object = NULL;
+    }
+    user = force->using_object;
+    force->using_object = NULL;
+    started_shaking = 0;
+    playing_forwards = 0;
+    updating_animation = 0;
+    force->being_used = user != NULL;
+    was_moving = force->anim_set->stopped;
+    force->flags &= ~0x80;
+    if ((force->flags & 0x1000) != 0 && force->f50 == 0.0f) {
+      offset.x = 0.0f;
+      if (!force->in_stack) {
+        offset.y = 0.0f;
+      } else {
+        offset.y = GameAnimSet_GetCompletionRatio(force->anim_set) *
+                   force->group->height;
+      }
+      offset.z = 0.0f;
+      GameAnimSet_SetOffset(force->anim_set, &offset);
+      force->flags &= ~0x1000;
+    }
+    if ((force->flags & 0x2) == 0 || (force->flags & 0x1) == 0 ||
+        force->anim_set == NULL || (force->flags & 0x10) != 0 ||
+        (force->flags & 0x10000) != 0) {
+      continue;
+    }
+    if (NuCameraClipTestSphere(&force->position, force->f68, &numtx_identity) ==
+        0) {
+      system->p4[system->count_visible++] = force;
+      force->flags |= 0x80;
+    }
+    still_rising = user == NULL && force->f64 > 1.0f &&
+                   (force->flags74 & 2) == 0 && force->group == NULL &&
+                   GameAnimSet_GetCurrentFrame(force->anim_set) > force->f64 &&
+                   !Unk_00487570((char *)force);
+    force->animation_speed = ForceUpdateSpeed(force, user);
+    if (user == NULL && !still_rising && (force->flags & 0x8000) == 0) {
+      force->f50 = 0.0f;
+      if (Unk_00487570((char *)force)) {
+        if (!force->in_stack &&
+            ((force->flags74 & 2) != 0 || force->f48 > 0.0f)) {
+          f32 remaining = (f64)force->f48 - FRAMETIME;
+          force->f48 = remaining;
+          if (remaining <= 0.0f) {
+            force->f48 = 0.0f;
+          }
+          if (force->f48 == 0.0f) {
+            if ((force->flags74 & 0x40) != 0 && (force->flags & 0x800) != 0) {
+              GameAnimSet_SetVisibility(force->anim_set, 1);
+              force->flags &= ~0x800;
+            }
+            FUN_00487080(force);
+            force->flags &= ~0x2000;
+          }
+        }
+      } else {
+        FUN_00487080(force);
+      }
+    } else {
+      force->flags &= ~0x4000;
+      playing_forwards = 1;
+      FUN_00487050(force);
+      if ((force->flags & 0x40) != 0) {
+        force->f48 = 0.0f;
+        force->f50 = 0.0f;
+      } else {
+        force->f48 = force->f44;
+        if (force->f4c > 0.0f && (force->flags & 0x2000) == 0 &&
+            force->anim_set->state == 2) {
+          if (force->f50 == 0.0f) {
+            started_shaking = 1;
+          }
+          force->f50 += FRAMETIME;
+          if (force->f50 >= force->f4c) {
+            force->flags |= 0x2000;
+            force->f50 = 0.0f;
+          }
+        } else {
+          force->f50 = 0.0f;
+        }
+        if ((force->flags74 & 0x40) != 0 && (force->flags & 0x800) == 0 &&
+            Unk_00487570((char *)force) &&
+            (force->f4c == 0.0f || (force->flags & 0x2000) != 0)) {
+          GameAnimSet_SetVisibility(force->anim_set, 0);
+          force->flags |= 0x800;
+        }
+      }
+    }
+    if (force->f50 > 0.0f) {
+      offset.x =
+          (f64)qrand() * (f64)(1.0f / 65535.0f) * (f64)0.05f - (f64)0.025f;
+      offset.y = force->in_stack
+                     ? GameAnimSet_GetCompletionRatio(force->anim_set) *
+                           force->group->height
+                     : 0.0f;
+      offset.y = (f64)qrand() * (f64)(1.0f / 65535.0f) * (f64)0.05f -
+                 (f64)0.025f + offset.y;
+      offset.z =
+          (f64)qrand() * (f64)(1.0f / 65535.0f) * (f64)0.05f - (f64)0.025f;
+      GameAnimSet_SetOffset(force->anim_set, &offset);
+      force->flags |= 0x1000;
+      if (force->sfx_process != -1) {
+        if (started_shaking || IsSfxLooping(force->sfx_process)) {
+          GameAudio_PlaySfxById(force->sfx_process, &force->position, 0, 0);
+        }
+      } else {
+        PlaySfx("LegShakeL", &force->position);
+      }
+    }
+    if (force->anim_set->playing || was_moving ||
+        force->anim_set->in_active_list) {
+      updating_animation = 1;
+      if (force->group != NULL) {
+        if (!force->in_stack) {
+          GizForce_AddToStack((GfForce *)force);
+        }
+        if (force->in_stack) {
+          force->group->flags24 |= 0x1;
+          offset.x = 0.0f;
+          offset.y = GameAnimSet_GetCompletionRatio(force->anim_set) *
+                     force->group->height;
+          offset.z = 0.0f;
+          GameAnimSet_SetOffset(force->anim_set, &offset);
+        }
+      }
+      FUN_00486d20(force, 2);
+      if (was_moving) {
+        if (Unk_00487570((char *)force)) {
+          if (force->sfx_complete != -1) {
+            GameAudio_PlaySfxById(force->sfx_complete, &force->position, 0, 0);
+          }
+        } else if (force->anim_set->state != 4 && force->sfx_return != -1) {
+          GameAudio_PlaySfxById(force->sfx_return, &force->position, 0, 0);
+        }
+      } else if ((force->anim_set->playing ||
+                  force->anim_set->in_active_list) &&
+                 force->f50 == 0.0f && playing_forwards) {
+        if (force->sfx_process != -1) {
+          if (force->anim_set->state == 0 || IsSfxLooping(force->sfx_process)) {
+            GameAudio_PlaySfxById(force->sfx_process, &force->position, 0, 0);
+          }
+        } else {
+          PlaySfx("LegoForm", &force->position);
+        }
+      }
+      if ((force->flags74 & 0x2000) == 0) {
+        for (object = force->anim_set->objects; object != NULL;
+             object = object->next) {
+          GameAnimObjectData *data = (GameAnimObjectData *)object->object_data;
+          if ((data->flags & 2) == 0 && data->platform_id != -1) {
+            AddShoveObject((nuhspecial_s *)object->special, data->platform_id);
+          }
+        }
+      }
+    }
+    if (force->anim_set->state == 2) {
+      if (force->in_stack) {
+        if (Giz_Check_004875b0((Giz004875b0 *)force) && user == NULL) {
+          force->flags |= 0x40;
+        }
+      } else if (!(force->f4c > 0.0f && (force->flags & 0x2000) == 0) &&
+                 !((force->flags74 & 0x40) != 0 &&
+                   (force->flags & 0x800) == 0) &&
+                 (force->anim_set->animated_object_count != 0 ||
+                  force->f4c > 0.0f || (force->flags74 & 0x40) != 0) &&
+                 (force->flags & 0x4000) == 0) {
+        if (force->s88 != -1) {
+          if ((force->flags74 & 0x20) != 0) {
+            if (force->anim_set != NULL) {
+              for (object = force->anim_set->objects; object != NULL;
+                   object = object->next) {
+                nuvec_s *position =
+                    NuSpecialGetDrawPos((nuhspecial_s *)object->special);
+                if (position != NULL) {
+                  GizmoBlowUpTypeBlowUp(world, force->s88, position);
+                }
+              }
+            }
+          } else {
+            GizmoBlowUpTypeBlowUp(world, force->s88, &force->position);
+          }
+          GameAnimSet_SetVisibility(force->anim_set, 0);
+          force->flags |= 0x10000;
+        }
+        if (force->score != 0 && (force->flags & 0x200) == 0) {
+          i32 hearts = FUN_0048dc20();
+          NuVecAdd(&position, &force->position, &force->v90);
+          NuVecRotateX(&direction, &g_unk0095fd20, force->s8c);
+          NuVecRotateY(&direction, &direction, force->s8e);
+          AddPickups(force->score, hearts, 0, 0, &position, &direction, 2.0f,
+                     -1, force->f9c, g_unk00852224, NULL, 1, 0);
+          force->flags |= 0x200;
+        }
+        force->flags |= 0x4000;
+      }
+    } else if (!updating_animation && force->anim_set->state == 0 &&
+               force->in_stack) {
+      ForceGroupPop((GfForce *)force);
+      force->flags &= ~0x40;
+    }
+    group = force->group;
+    if (group != NULL) {
+      if (force->anim_set->state == 2) {
+        if (was_moving && group->configured == group->count) {
+          group->flags24 |= 0x2;
+          force->group->flags24 |= 0x4;
+          group = force->group;
+          for (group_index = 0; group_index < force->group->configured;
+               ++group_index) {
+            const i8 mask =
+                (i8)((GIZFORCE_s *)force->group->forces[group_index])->b7d;
+            if (mask != 0 && (mask & (1 << group_index)) == 0) {
+              group->flags24 &= ~0x4;
+              break;
+            }
+          }
+        }
+      } else {
+        group->flags24 &= ~0x2;
+        force->group->flags24 &= ~0x4;
+      }
+    }
+    if ((force->flags & 0x8000) != 0 &&
+        Giz_Check_004875b0((Giz004875b0 *)force)) {
+      force->flags &= ~0x8000;
+    }
+    if (!force->bit16 && (force->flags74 & 0x300) != 0) {
+      system->p8[system->count_hit_test++] = gizmo;
+    }
+    if ((force->flags & 0x80) && !Giz_Check_004875b0((Giz004875b0 *)force)) {
+      if ((force->flags74 & 0x400) != 0) {
+        for (object = force->anim_set->objects; object != NULL;
+             object = object->next) {
+          GameAnimObjectData *data = (GameAnimObjectData *)object->object_data;
+          if ((data->glow_flags & 0x1) != 0 ||
+              !NuSpecialExistsFn((nuhspecial_s *)object->special)) {
+            continue;
+          }
+          radius = 0.0f;
+          NuSpecialGetRadius((nuhspecial_s *)object->special, &centre, &radius);
+          radius = (f64)force->f70 * (f64)1.2f * radius;
+          numtx_s *mtx = NuSpecialGetDrawMtx((nuhspecial_s *)object->special);
+          FUN_006928c0(&centre, &centre, mtx);
+          particle_offset.x = 0.0f;
+          if (radius == 0.0f) {
+            particle_offset.y = 0.0f;
+          } else {
+            particle_offset.y =
+                (f64)qrand() / (65535.0 / ((f64)radius * 0.5) + 1.0);
+          }
+          particle_offset.z = 0.0f;
+          NuVecRotateZ(&particle_offset, &particle_offset, qrand());
+          angle = qrand();
+          NuVecRotateY(&particle_offset, &particle_offset, angle);
+          NuVecAdd(&centre, &centre, &particle_offset);
+          if ((force->flags74 & 0x10) != 0) {
+            if ((force->flags & 0x20000) == 0) {
+              AddVariableShotDebrisEffectTimed1(
+                  ((GizForceDebrisSys *)g_unk00960894->p138)
+                      ->entries[60]
+                      .effect,
+                  &centre, (i32)((f64)radius * 90.0), FRAMETIME, 0, 0, NULL);
+            }
+          } else if ((force->flags & 0x20000) == 0) {
+            AddVariableShotDebrisEffectTimed1(
+                ((GizForceDebrisSys *)g_unk00960894->p138)->entries[59].effect,
+                &centre, (i32)((f64)radius * 90.0), FRAMETIME, 0, 0, NULL);
+          }
+        }
+      } else if ((force->flags & 0x20000) == 0) {
+        radius = 0.0f;
+        GameAnimSet_GetCentreAndRadius(force->anim_set, &centre, &radius, NULL,
+                                       2, 1, 1);
+        radius = (f64)force->f70 * (f64)1.2f * radius;
+        particle_offset.x = 0.0f;
+        if (radius == 0.0f) {
+          particle_offset.y = 0.0f;
+        } else {
+          particle_offset.y =
+              (f64)qrand() / (65535.0 / ((f64)radius * 0.5) + 1.0);
+        }
+        particle_offset.z = 0.0f;
+        NuVecRotateZ(&particle_offset, &particle_offset, qrand());
+        angle = qrand();
+        NuVecRotateY(&particle_offset, &particle_offset, angle);
+        NuVecAdd(&centre, &centre, &particle_offset);
+        if ((force->flags74 & 0x10) != 0) {
+          AddVariableShotDebrisEffectTimed1(
+              ((GizForceDebrisSys *)g_unk00960894->p138)->entries[60].effect,
+              &centre, (i32)((f64)radius * 90.0), FRAMETIME, 0, 0, NULL);
+        } else {
+          AddVariableShotDebrisEffectTimed1(
+              ((GizForceDebrisSys *)g_unk00960894->p138)->entries[59].effect,
+              &centre, (i32)((f64)radius * 90.0), FRAMETIME, 0, 0, NULL);
+        }
+      }
+    }
+    force->flags &= ~0x20000;
+    if ((force->flags74 & 0x400) != 0) {
+      for (object = force->anim_set->objects; object != NULL;
+           object = object->next) {
+        ((GameAnimObjectData *)object->object_data)->glow_flags &= ~0x1;
+      }
+    }
+  }
+}
+
 i32 GizForces_Load(void *world, void *sys);
 void GizForces_AddLevelSfx(void *world, void *sys, i32 *sfx_ids, i32 *sfx_count,
                            i32 max_sfx);
-void GizForces_Update(void *world, void *sys, f32 dt);
 i32 GizmoForce_GetOutput(GIZMO_s *gizmo, i32 output, i32 b);
 void GizForces_StoreProgress(void *world, void *sys, void *progress);
 void GizForces_Reset(void *world, void *sys, void *progress);
@@ -2680,7 +3075,7 @@ i32 FUN_00489c60(GIZFORCESYS_s *system, GameObject_s *game_object) {
   facing.x = NuSinApprox(object->facing_angle);
   facing.z = NuSinApprox(object->facing_angle + 0x4000);
   for (i = 0; i < system->count_visible; ++i) {
-    GIZFORCE_s *force = ((GIZFORCE_s **)system->p4)[i];
+    GIZFORCE_s *force = system->p4[i];
     GIZFORCE_s *last;
     GAMEANIMOBJ_s *animation;
     nuvec_s *draw_position;
