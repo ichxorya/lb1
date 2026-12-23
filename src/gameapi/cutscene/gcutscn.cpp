@@ -815,7 +815,7 @@ typedef struct instnugcutscene_s {    // size 0xf8
   f32 accumulated_duration;                         // 0xe0
   f32 elapsed;                                      // 0xe4
   f32 alpha;                                        // 0xe8
-  void *volatile pending_stream;                    // 0xec
+  volatile VARIPTR pending_stream;                  // 0xec
   u32 allocation_size;                              // 0xf0
   struct instnugcutscene_s *queued_stream_instance; // 0xf4
 } INSTNUGCUTSCENE;
@@ -3966,9 +3966,27 @@ extern "C" int NuFileLoadBuffer(char *filepath, void *buf, int buf_size);
 bool IsUnk0094c0bbSet(void);
 void NuStrSubstituteString(char *dst, char *src, char *search,
                            char *replacement);
-struct CsLoad;
-struct CsVariptr;
-void CutSceneRemapFocus(CsLoad *scene, CsVariptr *buffer);
+// FUNCTION: LEGOBATMAN 0x006c9130
+void CutSceneRemapFocus(CUT_SCENE_LOAD *scene, VARIPTR *buffer) {
+  CUT_LOAD_LOCATOR *locator;
+  i32 i;
+  if ((scene->version & 0xff) < 5 || scene->camera_system == NULL ||
+      scene->camera_system->focus_state_animation == NULL ||
+      scene->locator_system == NULL) {
+    return;
+  }
+  locator = scene->locator_system->locators;
+  buffer->addr = (buffer->addr + 1) & ~1;
+  scene->focus_indices = (u16 *)buffer->addr;
+  for (i = 0; i < scene->locator_system->count; ++i, ++locator) {
+    if ((scene->locator_system->types[locator->type_index].flags & 8) != 0) {
+      u16 *index = (u16 *)buffer->addr;
+      buffer->addr += 2;
+      *index = (u16)i;
+    }
+  }
+}
+
 // GLOBAL: LEGOBATMAN 0x0099f174
 extern i32 g_unk0099f174;
 
@@ -4024,7 +4042,7 @@ void *FUN_006ce9a0(char *path, VARIPTR *buffer, VARIPTR *end,
       NuGCutSceneFixPtrs((CutSceneFixView *)scene, 0, 0);
       buffer->addr += size;
     }
-    CutSceneRemapFocus((CsLoad *)scene, (CsVariptr *)buffer);
+    CutSceneRemapFocus(scene, buffer);
     if (buffer->addr >= end->addr) {
       FUN_006c8d20(path, buffer->addr - end->addr);
     }
@@ -4110,7 +4128,7 @@ void *NuGCutSceneLoadAddr(char *path, CUT_SCENE_LOAD *scene, i32 loaded_size,
     } else {
       NuGCutSceneFixPtrs((CutSceneFixView *)scene, 0, 0);
     }
-    CutSceneRemapFocus((CsLoad *)scene, (CsVariptr *)buffer);
+    CutSceneRemapFocus(scene, buffer);
     if (buffer->addr > end->addr) {
       FUN_006c8d20(path, buffer->addr - end->addr);
     }
@@ -4406,7 +4424,7 @@ struct instnugcutscene_s *FUN_006ceef0(void *asset, i32 a, i32 b, char *name,
     if (scene->version >= 2 && (scene->flags & 1)) {
       instance->stream_buffer_0 = scene->stream_buffer_0;
       instance->stream_buffer_1 = scene->stream_buffer_1;
-      instance->pending_stream = scene->stream_buffer_1;
+      instance->pending_stream.void_ptr = scene->stream_buffer_1;
       instance->active_stream_buffer = 0;
       instance->stream_index = 0;
     }
@@ -4719,22 +4737,22 @@ static inline i32 instNuGCutSceneSwapBuffers(INSTNUGCUTSCENE *instance,
     Unk_006c8d50(instance->scene->filename);
     return 0;
   }
-  if (instance->pending_stream != 0) {
+  if (instance->pending_stream.void_ptr != 0) {
     Unk_006c8d50(instance->scene->filename);
     return 0;
   }
   if ((instance->flags_88 & 0x10000000) != 0) {
     instance->flags_88 &= ~0x10000000;
-    instance->pending_stream = instance->stream_buffer_1;
+    instance->pending_stream.void_ptr = instance->stream_buffer_1;
   } else {
     instance->flags_88 |= 0x10000000;
-    instance->pending_stream = instance->stream_buffer_0;
+    instance->pending_stream.void_ptr = instance->stream_buffer_0;
   }
   Unk_006c8d50(instance->scene->filename);
   return 1;
 }
 
-// STUB: LEGOBATMAN 0x006cf430
+// FUNCTION: LEGOBATMAN 0x006cf430
 void instNuGCutSceneServiceLoad(void) {
   char path[256];
   char extension[8];
@@ -4745,7 +4763,6 @@ void instNuGCutSceneServiceLoad(void) {
   VARIPTR buffer_end;
   INSTNUGCUTSCENE *instance;
   CUT_SCENE_LOAD *stream;
-  void *data;
 
   if (g_Unk00ad7578 == 0 || g_unk00ad75cc != 0 || g_Unk00ad7578->scene == 0) {
     return;
@@ -4761,10 +4778,9 @@ void instNuGCutSceneServiceLoad(void) {
   *dot++ = (char)('0' + units);
   NuStrCpy(dot, extension);
   instance = (INSTNUGCUTSCENE *)g_Unk00ad7578;
-  data = instance->pending_stream;
-  buffer.void_ptr = data;
-  instance->pending_stream = 0;
-  if (data == 0) {
+  buffer = const_cast<VARIPTR &>(instance->pending_stream);
+  instance->pending_stream.void_ptr = 0;
+  if (buffer.void_ptr == 0) {
     return;
   }
   g_Unk00ad7578->flags_8c = g_Unk00ad7578->flags_8c | 0x80;
@@ -4815,9 +4831,9 @@ static void Unk_006cf6b0(INSTNUGCUTSCENE *instance, f32 elapsed) {
   } else {
     instance->stream_index = (u8)(instance->scene->last_stream - 1);
     if ((instance->flags_88 & 0x10000000) != 0) {
-      instance->pending_stream = instance->stream_buffer_0;
+      instance->pending_stream.void_ptr = instance->stream_buffer_0;
     } else {
-      instance->pending_stream = instance->stream_buffer_1;
+      instance->pending_stream.void_ptr = instance->stream_buffer_1;
     }
     g_Unk00ad7578 = instance;
   }

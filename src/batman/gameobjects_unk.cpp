@@ -581,7 +581,7 @@ static inline void Tag_SwapFlags(u32 *a, u32 *b, u32 mask) {
   *b = (*b & ~mask) | (saved & mask);
 }
 
-// STUB: LEGOBATMAN 0x004a36c0
+// FUNCTION: LEGOBATMAN 0x004a36c0
 i32 TagCode(GameObject_s *source_in, GameObject_s *destination_in, i32 takeover,
             i32 blend_camera, i32 unused) {
   Obj4a36c0 *source = (Obj4a36c0 *)source_in;
@@ -597,11 +597,8 @@ i32 TagCode(GameObject_s *source_in, GameObject_s *destination_in, i32 takeover,
   TagScript4a36c0 destination_script;
   u32 source_ai;
   u32 destination_ai;
-  void *pointer;
   i32 player_index;
   f32 timer;
-  u32 source_flags;
-  u32 saved_flags;
   u32 mask;
   void *callback;
   if (g_unk00acb78c == 0) {
@@ -620,11 +617,13 @@ i32 TagCode(GameObject_s *source_in, GameObject_s *destination_in, i32 takeover,
       source_ai = source->ai_controlled;
       destination_ai = destination->ai_controlled;
     } else {
-      if (source->rider != 0 && source->context != 0x3b) {
-        source_hp = source->rider->hitpoints;
+      Obj4a36c0 *source_rider = source->rider;
+      if (source_rider != 0 && source->context != 0x3b) {
+        source_hp = source_rider->hitpoints;
       }
-      if (destination->rider != 0 && destination->context != 0x3b) {
-        destination_hp = destination->rider->hitpoints;
+      Obj4a36c0 *destination_rider = destination->rider;
+      if (destination_rider != 0 && destination->context != 0x3b) {
+        destination_hp = destination_rider->hitpoints;
       }
     }
     Unk0062bf20_Init((Unk0062bf20 *)source->force_glow);
@@ -633,23 +632,23 @@ i32 TagCode(GameObject_s *source_in, GameObject_s *destination_in, i32 takeover,
     source->pad = destination_pad;
     source->keep_time = destination->keep_time;
     destination->keep_time = source_keep_time;
-    pointer = source->coin_packet;
+    void *coins = source->coin_packet;
     source->coin_packet = destination->coin_packet;
-    destination->coin_packet = pointer;
+    destination->coin_packet = coins;
     player_index = source->player_index;
     source->player_index = destination->player_index;
     destination->player_index = player_index;
     timer = source->powerup_time;
     source->powerup_time = destination->powerup_time;
     destination->powerup_time = timer;
-    pointer = source->los_info;
+    void *los = source->los_info;
     source->los_info = destination->los_info;
-    destination->los_info = pointer;
+    destination->los_info = los;
     FUN_00486120((Unk486120View *)source);
     FUN_00486120((Unk486120View *)destination);
-    pointer = source->pb94;
+    void *link = source->pb94;
     source->pb94 = destination->pb94;
-    destination->pb94 = pointer;
+    destination->pb94 = link;
     FUN_0040f450((Obj0040f450 *)source);
     FUN_0040f450((Obj0040f450 *)destination);
     mask = takeover != 0 ? 0x146fd : 0x46f8;
@@ -728,11 +727,11 @@ i32 TagCode(GameObject_s *source_in, GameObject_s *destination_in, i32 takeover,
       g_unk009c9f64 = 0;
     }
     if (takeover != 0) {
-      if (AIScriptSetBaseScriptStateByName(
-              (Unk006be0e0Proc *)destination->script, "JustBeenTakenOver") !=
-          0) {
+      void *script = destination->script;
+      if (AIScriptSetBaseScriptStateByName((Unk006be0e0Proc *)script,
+                                           "JustBeenTakenOver") != 0) {
         FUN_006b9ae0(((World4a36c0 *)g_unk00960894)->ai_sys, destination,
-                     destination->script, destination->script, g_unk00a95fe0);
+                     script, script, g_unk00a95fe0);
       }
       memcpy(source->script, &destination_script, 0xcc);
       memcpy(destination->script, &source_script, 0xcc);

@@ -153,27 +153,6 @@ void instNuGCutSceneResetCamLock(Unk006c9110CutScene *cs) {
   }
 }
 
-// FUNCTION: LEGOBATMAN 0x006c9130
-void CutSceneRemapFocus(CsLoad *scene, CsVariptr *buffer) {
-  CsLocator *locator;
-  i32 i;
-  if ((scene->version & 0xff) < 5 || scene->camera_system == 0 ||
-      scene->camera_system->focus_state_animation == 0 ||
-      scene->locator_system == 0) {
-    return;
-  }
-  locator = scene->locator_system->locators;
-  buffer->addr = (buffer->addr + 1) & ~1;
-  scene->focus_indices = (u16 *)buffer->addr;
-  for (i = 0; i < scene->locator_system->count; ++i, ++locator) {
-    if ((scene->locator_system->types[locator->type_index].flags & 8) != 0) {
-      u16 *index = (u16 *)buffer->addr;
-      buffer->addr += 2;
-      *index = (u16)i;
-    }
-  }
-}
-
 // FUNCTION: LEGOBATMAN 0x006c91b0
 void ListMoveAllToFront(void) {
   while (g_listA_ad74d0 != NULL) {

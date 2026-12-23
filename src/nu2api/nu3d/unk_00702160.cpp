@@ -543,14 +543,17 @@ static __forceinline u32 Unk703550Face(f32 *fr) {
 // FUNCTION: LEGOBATMAN 0x00703510
 i32 FUN_00703510(f32 *v) { return Unk703550Face(v); }
 
-// STUB: LEGOBATMAN 0x00703550
+static __forceinline u8 Unk703550Mask(u32 face, u8 **cells) {
+  return FUN_007027a0(&face, cells[face] + 0xc);
+}
+
+// FUNCTION: LEGOBATMAN 0x00703550
 void FUN_00703550(Unk703550View *a, f32 *v, f32 *out) {
   f32 p[3];
   f32 fr[3];
   f32 o1[9];
   f32 o2[9];
   u8 *cells[4];
-  u8 s7c, s79;
   u32 face;
   FUN_00703430((Unk703350View *)a, v, p);
   p[0] = a->f80 * p[0];
@@ -565,13 +568,13 @@ void FUN_00703550(Unk703550View *a, f32 *v, f32 *out) {
   cells[3] = (u8 *)a->f90 + (idx + a->f8c + 1) * 16;
   u8 *c0 = cells[0];
   u8 *c1 = cells[1];
-  u8 m = FUN_007027a0(&face, cells[face] + 0xc);
-  s79 = m & 2;
-  s7c = m & 1;
-  FUN_00702860(c0, c1, fr, &s7c, &s79, &o1[0], &o1[3], &o1[6]);
-  s7c = m & 8;
-  s79 = m & 4;
-  FUN_00702860(cells[2], cells[3], fr, &s79, &s7c, &o2[0], &o2[3], &o2[6]);
+  u8 m = Unk703550Mask(face, cells);
+  u8 f1 = m & 2;
+  u8 f0 = m & 1;
+  FUN_00702860(c0, c1, fr, &f0, &f1, &o1[0], &o1[3], &o1[6]);
+  u8 f3 = m & 8;
+  u8 f2 = m & 4;
+  FUN_00702860(cells[2], cells[3], fr, &f2, &f3, &o2[0], &o2[3], &o2[6]);
   f64 w = 1.0f - fr[2];
   out[0] = o1[0] * w + o2[0] * fr[2];
   out[1] = o1[1] * w + o2[1] * fr[2];
@@ -685,37 +688,34 @@ struct Unk703a70View {
   char *f9c;
 };
 
-// STUB: LEGOBATMAN 0x00703a70
+// FUNCTION: LEGOBATMAN 0x00703a70
 void FUN_00703a70(Unk703a70View *a, f32 *v, f32 *out) {
   f32 p[3];
   f32 fr[3];
   f32 o1[9];
   f32 o2[9];
   u8 *cells[4];
-  u8 s7c, s79;
   u32 face;
   FUN_007038b0((Unk7038b0View *)a, v, p);
   p[0] = a->f80 * p[0];
   p[2] = a->f84 * p[2];
-  u32 idx = (u32)p[1] * a->f88;
-  idx += (u32)p[0];
-  idx = idx * a->f8c + (u32)p[2];
+  u32 idx = ((u32)p[1] * a->f88 + (u32)p[0]) * a->f8c + (u32)p[2];
   Unk703550Frac(fr, p);
   face = Unk703550Face(fr);
-  u8 *c0 = (u8 *)a->f9c + idx * 16;
-  u8 *c1 = c0 + a->f8c * 16;
-  cells[0] = c0;
-  cells[1] = c1;
-  cells[2] = c0 + 16;
-  cells[3] = c1 + 16;
-  u8 m = FUN_007027a0(&face, cells[face] + 0xc);
-  s79 = m & 2;
-  s7c = m & 1;
-  FUN_00702860(c0, c1, fr, &s7c, &s79, &o1[0], &o1[3], &o1[6]);
-  s7c = m & 8;
-  s79 = m & 4;
-  FUN_00702860(c0 + 16, cells[3], fr, &s79, &s7c, &o2[0], &o2[3], &o2[6]);
-  f32 w = 1.0f - fr[2];
+  cells[0] = (u8 *)a->f9c + idx * 16;
+  cells[1] = (u8 *)a->f9c + (idx + a->f8c) * 16;
+  cells[2] = (u8 *)a->f9c + (idx + 1) * 16;
+  cells[3] = (u8 *)a->f9c + (idx + a->f8c + 1) * 16;
+  u8 *c0 = cells[0];
+  u8 *c1 = cells[1];
+  u8 m = Unk703550Mask(face, cells);
+  u8 f1 = m & 2;
+  u8 f0 = m & 1;
+  FUN_00702860(c0, c1, fr, &f0, &f1, &o1[0], &o1[3], &o1[6]);
+  u8 f3 = m & 8;
+  u8 f2 = m & 4;
+  FUN_00702860(cells[2], cells[3], fr, &f2, &f3, &o2[0], &o2[3], &o2[6]);
+  f64 w = 1.0f - fr[2];
   out[0] = o1[0] * w + o2[0] * fr[2];
   out[1] = o1[1] * w + o2[1] * fr[2];
   out[2] = o1[2] * w + o2[2] * fr[2];
@@ -724,7 +724,7 @@ void FUN_00703a70(Unk703a70View *a, f32 *v, f32 *out) {
   out[5] = o1[5] * w + o2[5] * fr[2];
   out[6] = o1[6] * w + o2[6] * fr[2];
   out[7] = o1[7] * w + o2[7] * fr[2];
-  out[8] = w * o1[8] + o2[8] * fr[2];
+  out[8] = o1[8] * w + o2[8] * fr[2];
 }
 
 struct Unk703d20Set {

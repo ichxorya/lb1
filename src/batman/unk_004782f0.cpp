@@ -287,12 +287,12 @@ int AllMiniKitsDone(char *p, u32 mask);
 // GLOBAL: LEGOBATMAN 0x00aca594
 extern u8 *g_unk00aca594;
 
-// STUB: LEGOBATMAN 0x00478900
+// FUNCTION: LEGOBATMAN 0x00478900
 void FUN_00478900(Unk478900Obj *obj) {
-  i32 hit = 0;
+  i32 i = 0;
   i32 slot = -1;
+  i32 hit = 0;
   nuvec_s v = v000;
-  i32 i;
   f32 w;
   f32 z = 0.0f;
   if (g_unk009c61f4 < z) {
@@ -302,7 +302,7 @@ void FUN_00478900(Unk478900Obj *obj) {
     f32 t = (f32)(1.0 - (g_unk009c61f4 - z) / (0.5 - z));
     w = (f32)(NuSinApprox((i32)(t * 16384.0 + 49152.0) + 0x4000) * 0.75 + 0.25);
   }
-  for (i = 0; g_unk0093d7bc[i].id != -1; i++) {
+  for (; g_unk0093d7bc[i].id != -1; i++) {
     i32 s = i % 9;
     Unk478900Sel *a = obj->p138;
     if (a->s10 == -1 && obj->p134 != 0) {

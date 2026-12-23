@@ -457,7 +457,7 @@ struct CoinMsg {
   void *target;
   f32 scale;
   f32 target_scale;
-  u8 col[4];
+  u8 red, green, blue, alpha;
   u32 flags;
   f32 duration;
   u32 pad20;
@@ -470,7 +470,7 @@ struct CoinMsg {
   u32 pad44;
   void *end_fn;
   u8 player_index;
-  u8 pad4d[3];
+  u8 b4d, b4e, b4f;
 };
 struct CoinPickupType {
   i16 first_model_id;
@@ -510,7 +510,7 @@ void ScoreMultiplier_IncrementMultiplier(GameObject_s *object, i32 amount,
                                          i32 max, f32 time);
 void GameMsg_DrawAdjustNewPos_CoinToTotal(void *);
 
-// STUB: LEGOBATMAN 0x0048c2e0
+// FUNCTION: LEGOBATMAN 0x0048c2e0
 void GizmoPickup_CollectCoin(WORLDINFO_s *world, nuvec_s *position,
                              i32 type_index, i32 model_variant,
                              GameObject_s *object, i32 ignored) {
@@ -523,8 +523,6 @@ void GizmoPickup_CollectCoin(WORLDINFO_s *world, nuvec_s *position,
   Unk48b910Vec target;
   f32 target_scale;
   CoinMsg message;
-  char text[8];
-  Unk48b910Vec tp;
   if (object != 0) {
     player_index = ((CoinObjView *)object)->player_index;
   } else {
@@ -580,12 +578,12 @@ void GizmoPickup_CollectCoin(WORLDINFO_s *world, nuvec_s *position,
   if (model_id == -1 || world->lev_objs[model_id].active == 0) {
     return;
   }
+  multiplier = 0;
   message = *(CoinMsg *)&AddGameMsg_Default;
   message.icon = (i16)model_id;
   message.special = &world->lev_objs[message.icon].special;
   message.player_index = (i8)player_index;
   message.score = g_unk0093e358[type_index].score;
-  multiplier = 0;
   if (object != 0 && ((CoinObjView *)object)->packet != 0) {
     i32 req = 0;
     if (g_unk009cca68 & (1 << player_index)) {
@@ -603,7 +601,7 @@ void GizmoPickup_CollectCoin(WORLDINFO_s *world, nuvec_s *position,
     if (req > 0) {
       if (g_unk009c5a04 == 0 && g_unk009c5a00 == 0) {
         multiplier = ((CoinObjView *)object)->packet->multiplier;
-        message.score = multiplier * message.score;
+        message.score *= ((CoinObjView *)object)->packet->multiplier;
         ScoreMultiplier_IncrementMultiplier(object, 1, req, 0.5f);
       } else {
         message.score = message.score + message.score;
@@ -625,6 +623,8 @@ void GizmoPickup_CollectCoin(WORLDINFO_s *world, nuvec_s *position,
   message.end_fn = (void *)EndScoreMessage;
   AddGameMsg((Unk48b910Msg *)&message);
   if (multiplier > 0) {
+    char text[8];
+    Unk48b910Vec tp;
     NuSPrintf(text, "x%i", multiplier);
     message = *(CoinMsg *)&AddGameMsg_Default;
     message.scale = 1.5f;
@@ -637,19 +637,21 @@ void GizmoPickup_CollectCoin(WORLDINFO_s *world, nuvec_s *position,
     message.target = &tp;
     message.flags = 0x8057;
     if (type_index == 3) {
-      message.col[0] = 0xff;
-      message.col[1] = 0x5f;
-      message.col[2] = 0xff;
+      message.red = 0xff;
+      message.green = 0x5f;
+      message.blue = 0xff;
     } else if (type_index == 2) {
-      message.col[0] = 0x5f;
-      message.col[1] = 0x7f;
-      message.col[2] = 0xff;
+      message.red = 0x5f;
+      message.green = 0x7f;
+      message.blue = 0xff;
     } else if (type_index == 1) {
-      message.col[0] = 0xff;
-      message.col[1] = 0xdf;
-      message.col[2] = 0;
+      message.red = 0xff;
+      message.green = 0xdf;
+      message.blue = 0;
     } else {
-      message.col[0] = message.col[1] = message.col[2] = 0xdf;
+      message.red = 0xdf;
+      message.green = 0xdf;
+      message.blue = 0xdf;
     }
     AddGameMsg((Unk48b910Msg *)&message);
   }
