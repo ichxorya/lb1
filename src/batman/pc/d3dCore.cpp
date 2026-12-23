@@ -2450,10 +2450,15 @@ void CD3DCore::BuildDeviceFromResolution(i32 reposition) {
     aspect_mode = g_unk0094c070;
   }
   g_unkadf658 = aspect_mode;
-  s->current_mode =
-      FindNearestMode(s->pp.BackBufferWidth, s->pp.BackBufferHeight,
-                      s->pp.Windowed != 0 ? s->modes[s->next_mode].RefreshRate
-                                          : s->pp.FullScreen_RefreshRateInHz);
+  if (s->pp.Windowed != 0) {
+    s->current_mode =
+        FindNearestMode(s->pp.BackBufferWidth, s->pp.BackBufferHeight,
+                        s->modes[s->next_mode].RefreshRate);
+  } else {
+    s->current_mode =
+        FindNearestMode(s->pp.BackBufferWidth, s->pp.BackBufferHeight,
+                        s->pp.FullScreen_RefreshRateInHz);
+  }
   s->device->GetDeviceCaps(&s->caps);
   if (rebuild) {
     FUN_0052c230();
