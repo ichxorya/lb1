@@ -284,7 +284,12 @@ void FUN_0047f770(STATUS_STAGE_s *stage, STATUSPACKET_s *packet, f32 dt) {
 
 // STUB: LEGOBATMAN 0x0047ea60
 void FUN_0047ea60(STATUS_STAGE_s *stage, i32 unused, i32 draw) {
+  f32 x;
+  f32 y;
   f32 alpha;
+  f32 radius;
+  f64 turn;
+  i32 i;
 
   if (!draw) {
     return;
@@ -294,7 +299,7 @@ void FUN_0047ea60(STATUS_STAGE_s *stage, i32 unused, i32 draw) {
   case 0:
     return;
   case 1:
-    for (i32 i = 0; i <= g_unk009c6210; i++) {
+    for (i = 0; i <= g_unk009c6210; i++) {
       i32 found = (1 << i) & g_unk009c61f8;
       i32 id;
       if (found) {
@@ -307,28 +312,31 @@ void FUN_0047ea60(STATUS_STAGE_s *stage, i32 unused, i32 draw) {
         id = -1;
       }
       if (i == g_unk009c6210) {
-        f32 radius;
-        alpha = radius = stage->timer / stage->duration;
-        radius = (1.0 - (NuSinApprox(0x4000 - (i32)(radius * -32768.0)) + 1.0) *
-                            0.5) *
-                 g_unk0093dd60;
-        f64 turn = i / 10.0;
-        f32 x = NuSinApprox((i32)(turn * 65536.0)) * radius;
-        f32 y = NuSinApprox(0x4000 - (i32)(turn * -65536.0)) * radius;
+        alpha = stage->timer / stage->duration;
+        radius =
+            (1.0 -
+             (NuSinApprox(0x4000 - (i32)((f32)(stage->timer / stage->duration) *
+                                         -32768.0)) +
+              1.0) *
+                 0.5) *
+            g_unk0093dd60;
+        turn = i / 10.0;
+        x = NuSinApprox((i32)(turn * 65536.0)) * radius;
+        y = NuSinApprox(0x4000 - (i32)(turn * -65536.0)) * radius;
         FUN_0061f8f0(id, found ? &g_unk00965a14->items[i] : 0, x, y, 0.0f,
                      alpha * 0.2f, 0x86, alpha, alpha, 1, 0);
       } else {
-        f64 turn = i / 10.0;
-        f32 x = NuSinApprox((i32)(turn * 65536.0)) * g_unk0093dd60;
-        f32 y = NuSinApprox(0x4000 - (i32)(turn * -65536.0)) * g_unk0093dd60;
+        turn = i / 10.0;
+        x = NuSinApprox((i32)(turn * 65536.0)) * g_unk0093dd60;
+        y = NuSinApprox(0x4000 - (i32)(turn * -65536.0)) * g_unk0093dd60;
         FUN_0061f8f0(id, found ? &g_unk00965a14->items[i] : 0, x, y, 0.0f, 0.2f,
                      0x86, 1.0f, 1.0f, 1, 0);
       }
     }
     break;
   case 2: {
-    f32 radius = g_unk0093dd60;
-    for (i32 i = 0; i < 10; i++) {
+    radius = g_unk0093dd60;
+    for (i = 0; i < 10; i++) {
       i32 found = (1 << i) & g_unk009c61f8;
       i32 id;
       if (found) {
@@ -340,17 +348,19 @@ void FUN_0047ea60(STATUS_STAGE_s *stage, i32 unused, i32 draw) {
       } else {
         id = -1;
       }
-      f64 turn = i / 10.0;
-      f32 x = NuSinApprox((i32)(turn * 65536.0)) * radius;
-      f32 y = NuSinApprox(0x4000 - (i32)(turn * -65536.0)) * radius;
+      turn = i / 10.0;
+      x = NuSinApprox((i32)(turn * 65536.0)) * radius;
+      y = NuSinApprox(0x4000 - (i32)(turn * -65536.0)) * radius;
       if (i != g_unk009c6210 || stage->timer < 2.5f) {
         FUN_0061f8f0(id, found ? &g_unk00965a14->items[i] : 0, x, y, 0.0f, 0.2f,
                      0x86, 1.0f, 1.0f, 1, 0);
       }
     }
-    i32 id = g_unk009363bc;
+    i32 id;
     IconDrawName *item = &g_unk00965a14->items[g_unk009c6210];
-    if (g_unk00965a14->items[g_unk009c6210].type != 0x62) {
+    if (g_unk00965a14->items[g_unk009c6210].type == 0x62) {
+      id = g_unk009363bc;
+    } else {
       id = g_unk009363c0;
     }
     if (stage->timer < 1.0f) {
@@ -371,16 +381,18 @@ void FUN_0047ea60(STATUS_STAGE_s *stage, i32 unused, i32 draw) {
     } else if (stage->timer < 2.5f) {
       f32 time = stage->timer - 2.0;
       f32 slide = time * 2.0;
-      slide = (NuSinApprox((i32)(slide * 16384.0 + 32768.0) + 0x4000) + 1.0) *
-              g_unk0093dd60;
-      f64 turn = g_unk009c6210 / 10.0;
-      FUN_0061f8f0(id, item, NuSinApprox((i32)(turn * 65536.0)) * slide,
-                   NuSinApprox(0x4000 - (i32)(turn * -65536.0)) * slide, 0.0f,
-                   0.2f, 0x86, 1.0f, 1.0f, 1, 0);
+      radius = (NuSinApprox((i32)(slide * 16384.0 + 32768.0) + 0x4000) + 1.0) *
+               g_unk0093dd60;
+      FUN_0061f8f0(
+          id, item,
+          NuSinApprox((i32)((g_unk009c6210 / 10.0) * 65536.0)) * radius,
+          NuSinApprox(0x4000 - (i32)((g_unk009c6210 / 10.0) * -65536.0)) *
+              radius,
+          0.0f, 0.2f, 0x86, 1.0f, 1.0f, 1, 0);
       time = time / 0.375;
       if (time < 0.0f) {
         time = 0.0f;
-      } else if (!(time <= 1.0f)) {
+      } else if (time > 1.0f) {
         time = 1.0f;
       }
       time =
@@ -394,9 +406,9 @@ void FUN_0047ea60(STATUS_STAGE_s *stage, i32 unused, i32 draw) {
         g_unk009c6218 = 1;
       }
     } else {
-      f64 turn = g_unk009c6210 / 10.0;
-      f32 x = NuSinApprox((i32)(turn * 65536.0)) * g_unk0093dd60;
-      f32 y = NuSinApprox(0x4000 - (i32)(turn * -65536.0)) * g_unk0093dd60;
+      x = NuSinApprox((i32)((g_unk009c6210 / 10.0) * 65536.0)) * g_unk0093dd60;
+      y = NuSinApprox(0x4000 - (i32)((g_unk009c6210 / 10.0) * -65536.0)) *
+          g_unk0093dd60;
       f32 scale = stage->timer - 2.5;
       scale *= 2.0f;
       scale = 1.0 - NuSinApprox((i32)(scale * 16384.0 + 49152.0) + 0x4000);
@@ -411,7 +423,7 @@ void FUN_0047ea60(STATUS_STAGE_s *stage, i32 unused, i32 draw) {
     break;
   }
   case 3:
-    for (i32 i = 0; i < 10; i++) {
+    for (i = 0; i < 10; i++) {
       i32 found = (1 << i) & g_unk009c61f8;
       i32 id;
       if (found) {
@@ -424,9 +436,9 @@ void FUN_0047ea60(STATUS_STAGE_s *stage, i32 unused, i32 draw) {
         id = -1;
       }
       alpha = 1.0f - stage->timer / stage->duration;
-      f64 turn = i / 10.0;
-      f32 x = NuSinApprox((i32)(turn * 65536.0)) * g_unk0093dd60;
-      f32 y = NuSinApprox(0x4000 - (i32)(turn * -65536.0)) * g_unk0093dd60;
+      turn = i / 10.0;
+      x = NuSinApprox((i32)(turn * 65536.0)) * g_unk0093dd60;
+      y = NuSinApprox(0x4000 - (i32)(turn * -65536.0)) * g_unk0093dd60;
       FUN_0061f8f0(id, found ? &g_unk00965a14->items[i] : 0, x, y, 0.0f, 0.2f,
                    0x86, alpha, alpha, 1, 0);
     }

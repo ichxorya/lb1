@@ -26,7 +26,7 @@ struct GameObject_s;
 #include "../nu2api/numath/nuvec.h"
 struct AISYS_s;
 i32 Ledge_AttachPoint(void *a, void *b, f32 *pos, f32 *dir, f32 *c, i32 *out,
-                      i32 d, i32 e, i32 f);
+                      i32 *d, i32 *e, i32 f);
 void Ledge_AttachTo(void *o, i32 hit, f32 *pos, i32 v);
 void AISysGetCharacterPathPos(AISYS_s *system, void *object, void *packet,
                               i32 checks, i32 ground);

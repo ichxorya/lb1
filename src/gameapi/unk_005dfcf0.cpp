@@ -605,7 +605,7 @@ static f32 LedgeFabs(f32 value) {
 
 // FUNCTION: LEGOBATMAN 0x005e09e0
 i32 Ledge_AttachPoint(void *a, void *b, f32 *pos, f32 *dir, f32 *c, i32 *out,
-                      i32 d, i32 e, i32 f) {
+                      i32 *d, i32 *e, i32 f) {
   Unk5e09e0Obj *obj = (Unk5e09e0Obj *)a;
   Unk5e09e0World *world = (Unk5e09e0World *)b;
   nuvec_s *position = (nuvec_s *)pos;
@@ -1074,7 +1074,7 @@ static i32 Ledge_Usable(Unk5e1490Obj *obj, LEDGE *ledge) {
   return !(ledge->b49 & 1) || (obj->p1144 && (obj->p1144->flags14 & 1));
 }
 
-// STUB: LEGOBATMAN 0x005e1490
+// FUNCTION: LEGOBATMAN 0x005e1490
 void FUN_005e1490(void *world, Unk5e1490Obj *obj) {
   nuvec_s minimum;
   nuvec_s maximum;
@@ -1085,6 +1085,8 @@ void FUN_005e1490(void *world, Unk5e1490Obj *obj) {
   f32 radius;
   LEDGE *ledge;
   nuvec_s ray;
+  i32 can_right;
+  i32 can_left;
 
   if (g_unk0096048c == -1) {
     return;
@@ -1207,12 +1209,16 @@ void FUN_005e1490(void *world, Unk5e1490Obj *obj) {
     NuVecRotateY(&offset, &obj->attach_offset, obj->ledge->angle);
     NuVecAdd(&obj->attach, &offset, &obj->ledge->position);
     radius = obj->radius;
-    minimum.x = obj->body.x - radius;
-    maximum.x = obj->body.x + radius;
+    minimum.x = obj->body.x;
+    minimum.x -= radius;
+    maximum.x = obj->body.x;
+    maximum.x += radius;
     minimum.y = obj->body.y - (obj->f188 - obj->f17c) * 0.5;
     maximum.y = obj->body.y;
-    minimum.z = obj->body.z - radius;
-    maximum.z = obj->body.z + radius;
+    minimum.z = obj->body.z;
+    minimum.z -= radius;
+    maximum.z = obj->body.z;
+    maximum.z += radius;
     nuvec_s move = {NuSinApprox(angle) * (FRAMETIME * speed), 0.0f,
                     NuSinApprox(angle + 0x4000) * (FRAMETIME * speed)};
     NuVecAdd(&position, &obj->attach, &move);
@@ -1220,11 +1226,9 @@ void FUN_005e1490(void *world, Unk5e1490Obj *obj) {
     NuVecAdd(&maximum, &maximum, &move);
     nuvec_s previous = obj->attach;
     {
-      i32 can_right;
-      i32 can_left;
       ledge = (LEDGE *)Ledge_AttachPoint(
           obj, world, (f32 *)&position, (f32 *)&minimum, (f32 *)&maximum,
-          (i32 *)&angle, (i32)&can_right, (i32)&can_left, 0);
+          (i32 *)&angle, &can_right, &can_left, 0);
       if (ledge != NULL) {
         if (Ledge_Usable(obj, ledge)) {
           obj->ledge = ledge;
@@ -1280,11 +1284,9 @@ void FUN_005e1490(void *world, Unk5e1490Obj *obj) {
     g_unk00ac7468 = 1;
   }
   {
-    i32 can_left;
-    i32 can_right;
-    ledge = (LEDGE *)Ledge_AttachPoint(
-        obj, world, (f32 *)&position, (f32 *)&minimum, (f32 *)&maximum,
-        (i32 *)&angle, (i32)&can_right, (i32)&can_left, 0);
+    ledge = (LEDGE *)Ledge_AttachPoint(obj, world, (f32 *)&position,
+                                       (f32 *)&minimum, (f32 *)&maximum,
+                                       (i32 *)&angle, &can_right, &can_left, 0);
     if (ledge != NULL) {
       if (obj->flags1310 & 0x400000) {
         return;
@@ -1297,7 +1299,7 @@ void FUN_005e1490(void *world, Unk5e1490Obj *obj) {
       if ((ledge->b49 & 8) && obj->is_player) {
         NuVecSub(&ray, &position, &obj->p190);
         if (NewRayCastScaleYMask(&obj->p190, &ray, 0.0f, 1.0f, 0,
-                                 g_unk00aca1f0 | g_unk009623b4 | 0x5f)) {
+                                 g_unk009623b4 | g_unk00aca1f0 | 0x5f)) {
           return;
         }
       }
@@ -1377,7 +1379,7 @@ Unk5e2220Entry *FUN_005e2220(Unk5e2220Table *t, Unk5e22c0 *p, i32 id, u8 a,
                              u8 b, Unk5e2220Cb cb);
 Unk5e2220Entry *FUN_005e2180(Unk5e2220Table *t, i32 id, u8 b, i32 c, u8 d);
 i32 Ledge_AttachPoint(void *a, void *b, f32 *pos, f32 *dir, f32 *c, i32 *out,
-                      i32 d, i32 e, i32 f);
+                      i32 *d, i32 *e, i32 f);
 // GLOBAL: LEGOBATMAN 0x00851018
 extern const f64 g_unk00851018;
 // GLOBAL: LEGOBATMAN 0x008515ec
