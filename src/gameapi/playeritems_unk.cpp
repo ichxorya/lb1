@@ -1631,7 +1631,7 @@ i32 FUN_005f0c80(Unk5f0c80Part *p) {
 }
 
 // FUNCTION: LEGOBATMAN 0x005f0ec0
-static void Unk_005f0ec0(Unk5f0ec0Type *type, Unk5f0ec0Obj *obj) {
+static void Unk_005f0ec0(Unk5f0ec0Obj *obj, Unk5f0ec0Type *type) {
   if (type == 0 || type->sfx == -1)
     GameAudio_PlaySfx(0x92, &obj->pos, GameAudio_GetPlrSfxBits(obj), 0);
   else
@@ -3430,7 +3430,7 @@ Unk5f3520Res *FUN_005f3520(Unk5f3520Src *src, Unk5f3520Target *dst) {
         Unk5f3520Res *r =
             FUN_005f2d70(0, dst, &vec, type, &id, 1, 0, src, type->f40);
         if (r) {
-          Unk_005f0ec0((Unk5f0ec0Type *)type, (Unk5f0ec0Obj *)src);
+          Unk_005f0ec0((Unk5f0ec0Obj *)src, (Unk5f0ec0Type *)type);
           r->f248 = 0.5f;
           r->f10c |= 0x400;
           r->f23d = 1;
@@ -4859,6 +4859,805 @@ void FUN_005f5680(GameObject_s *obj) {
     PlayerItems_DropItems(obj, (unsigned __int64)-1, 0x20000000, 1, 1);
   else
     PlayerItems_DropItems(obj, 0x8001, 0x20000000, 0, 0);
+}
+
+struct PIItemType {
+  char pad0[0x30];
+  u64 flags; // 0x30
+  f32 f38;   // 0x38
+  char pad3c[4];
+  f32 f40; // 0x40
+  char pad44[0x5c - 0x44];
+  Unk5f4e00Seek held_seek; // 0x5c
+  char pad7c[0x9c - 0x7c];
+  f32 holstered_scale; // 0x9c
+  char pada0[0xca - 0xa0];
+  u16 throw_anim; // 0xca
+  u16 swing_anim; // 0xcc
+  char padce[0xf4 - 0xce];
+  u16 hit_sfx; // 0xf4
+  char padf6[0xfd - 0xf6];
+  u8 bfd;   // 0xfd
+  u8 index; // 0xfe
+};
+struct PIItemId {
+  u32 flags;
+  u32 plug_flags;
+};
+struct PIItem {
+  NULISTLNK link;
+  PIItemType *type;    // 0x08
+  PIItemId id;         // 0x0c
+  Unk5f4e00Seek *seek; // 0x14
+  f32 f18;             // 0x18
+  f32 scale;           // 0x1c
+  f32 f20;             // 0x20
+  u8 b24;              // 0x24
+  u8 b25;              // 0x25
+  u8 state;            // 0x26, 2 in the hand
+  u8 b27;              // 0x27, 1 valid, 2 in use
+};
+struct PIBlowup {
+  char pad0[0x68];
+  f32 f68; // 0x68
+  char pad6c[0x74 - 0x6c];
+  f32 f74; // 0x74
+  char pad78[0xa0 - 0x78];
+  u32 flags; // 0xa0
+  u8 ba4;    // 0xa4
+  char pada5[0xb0 - 0xa5];
+  Unk5f5350Inner *kind; // 0xb0
+  char padb4[0x122 - 0xb4];
+  u16 f122; // 0x122
+};
+struct PIPart {
+  char pad0[0x148];
+  u8 b148; // 0x148
+  char pad149[0x1c4 - 0x149];
+  void *f1c4; // 0x1c4
+  char pad1c8[0x21c - 0x1c8];
+  f32 f21c; // 0x21c
+  char pad220[0x230 - 0x220];
+  u32 id; // 0x230
+  char pad234[0x244 - 0x234];
+  PIItemType *type; // 0x244
+};
+struct PIPlug {
+  char pad0[0x10];
+  nuvec_s pos; // 0x10
+  char pad1c[0x22 - 0x1c];
+  u16 plug_flags; // 0x22
+  char pad24[0x2c - 0x24];
+  i16 plugged; // 0x2c
+  char pad2e[0x40 - 0x2e];
+  f32 radius; // 0x40
+  char pad44[0x8b - 0x44];
+  u8 b8b; // 0x8b
+};
+struct PITargets {
+  GameObject_s *opponent;
+  PIBlowup *blowup;
+  void *p8;
+  void *part;
+};
+struct PIPad {
+  nupad_s *pad;
+  char pad4[0x28 - 4];
+  f32 stick; // 0x28
+};
+struct PIModel {
+  char pad0[0xc];
+  void **anims; // 0x0c
+};
+struct PIObj {
+  char pad0[8];
+  char anim_packet[0x50 - 8]; // 0x08
+  PIModel *model;             // 0x50
+  Unk5f4e00Cfg *config;       // 0x54
+  char pad58[2];
+  u16 angle;   // 0x5a
+  nuvec_s pos; // 0x5c
+  char pad68[0x80 - 0x68];
+  nuvec_s collision_position; // 0x80
+  char pad8c[0x17c - 0x8c];
+  f32 f17c; // 0x17c
+  char pad180[0x188 - 0x180];
+  f32 f188; // 0x188
+  char pad18c[0x1fc - 0x18c];
+  u8 flags; // 0x1fc
+  char pad1fd[0x24d - 0x1fd];
+  u8 ground_flags; // 0x24d
+  char pad24e[0x98c - 0x24e];
+  f32 timer; // 0x98c
+  char pad990[0x9a8 - 0x990];
+  PITargets targets; // 0x9a8
+  PIPlug *plug;      // 0x9b8
+  void *item;        // 0x9bc, item, blowup or part
+  char pad9c0[0x9d0 - 0x9c0];
+  i16 anim; // 0x9d0
+  char pad9d2[0x9d9 - 0x9d2];
+  u8 stage; // 0x9d9
+  char pad9da;
+  i8 context; // 0x9db
+  char pad9dc[0x9e1 - 0x9dc];
+  i8 b9e1; // 0x9e1
+  char pad9e2[2];
+  u32 f9e4; // 0x9e4
+  char pad9e8[0xb18 - 0x9e8];
+  NULISTHDR items;  // 0xb18
+  PIItem *current;  // 0xb20
+  void *aim_target; // 0xb24
+  u8 aim_type;      // 0xb28
+  char padb29[0xb38 - 0xb29];
+  u64 item_flags; // 0xb38
+  char padb40[0xb48 - 0xb40];
+  u64 thrown; // 0xb48
+  char padb50[0xb64 - 0xb50];
+  void *queued; // 0xb64
+  char padb68[0xb82 - 0xb68];
+  u8 queued_type; // 0xb82
+  char padb83;
+  f32 fb84; // 0xb84
+  char padb88[0x112c - 0xb88];
+  PIPad *pad; // 0x112c
+  char pad1130[0x1418 - 0x1130];
+  u32 f1418; // 0x1418
+  char pad141c[0x1420 - 0x141c];
+  u8 b1420; // 0x1420
+  char pad1421[0x15b0 - 0x1421];
+  i16 character; // 0x15b0
+};
+
+#define PIOBJ(object) ((PIObj *)(object))
+
+// GLOBAL: LEGOBATMAN 0x00961990
+extern i16 g_unk00961990;
+// GLOBAL: LEGOBATMAN 0x00961aac
+extern i16 g_unk00961aac;
+// GLOBAL: LEGOBATMAN 0x00961ad8
+extern i16 g_unk00961ad8;
+// GLOBAL: LEGOBATMAN 0x00962170
+extern f32 g_unk00962170;
+// GLOBAL: LEGOBATMAN 0x00962174
+extern f32 g_unk00962174;
+// GLOBAL: LEGOBATMAN 0x00965604
+extern f32 g_unk00965604;
+
+struct PART_s;
+struct CONTEXTOPPONENT;
+struct Unk0062bf50;
+struct Unk0062bff0Obj;
+struct Unk0062bff0Target;
+struct Unk0062c0f0Obj;
+struct Unk0062c0f0Target;
+struct Unk0062c160Obj;
+struct Unk0062c160Target;
+struct ViewA_005a7d20;
+struct ViewB_005a7d20;
+
+i32 IsUnk0062bf50Clear(Unk0062bf50 *p, i32 item);
+Unk0062bff0Target *FUN_0062bff0(Unk0062bff0Obj *o);
+Unk0062c0f0Target *FUN_0062c0f0(Unk0062c0f0Obj *o);
+Unk0062c160Target *FUN_0062c160(Unk0062c160Obj *o);
+i32 Unk_0062c5b0(char *obj);
+void FUN_0062c880(char *obj, i32 item, i32 flag);
+i32 ObjLandReady(char *obj);
+void KillPart(PART_s *part, i32 reason);
+void FUN_005a7d20(ViewA_005a7d20 *a, ViewB_005a7d20 *b);
+i32 FUN_004c56e0(char *obj);
+void NewBuzz(nupad_s *pad, f32 duration, i32);
+void NewRumble(nupad_s *pad, f32 strength, i32);
+void ObjHitObj(GameObject_s *attacker, GameObject_s *target, i32 damage,
+               i32 flags, i32 a, i32 b);
+i32 ObjOpponentStillThere(GameObject_s *object, GameObject_s *opponent,
+                          f32 range);
+WORLDINFO_s *WorldInfo_CurrentlyActive(void);
+void SelectOpponent(GameObject_s *obj, f32 range, f32 extra_radius, i32 mode,
+                    i32 gizmo_first, CONTEXTOPPONENT *ctx, u32 flags);
+
+// The carried items' move and its buttons. While the move runs it steps the
+// stage: 0 / 1 pick up a blowup / a part, 2 throw, 3 swing, 4 put away, 5 take
+// out, 6 put into a plug, 7 hand over. Otherwise mode 0 plugs or swings the
+// held item, mode 1 aims and throws, mode 2 swaps between the hand and the
+// back.
+// STUB: LEGOBATMAN 0x005f56d0
+void FUN_005f56d0(GameObject_s *obj, u32 attack_pressed, u32 use_pressed,
+                  i32 mode) {
+  i32 plug_flags = 0;
+  i32 attack;
+  i32 use;
+  f32 start;
+  f32 end;
+  f32 from;
+  f32 to;
+  f32 dist;
+  f32 *frame;
+  if (*(i32 *)&g_unk00960550 == -1) {
+    return;
+  }
+  if (PIOBJ(obj)->config->p24->f148 & 0x80000000) {
+    return;
+  }
+  if (mode == 0) {
+    FUN_005f4730((Unk5f4730Obj *)obj);
+  }
+  if (PIOBJ(obj)->fb84 > 0.0f) {
+    PIOBJ(obj)->fb84 -= FRAMETIME;
+    if (PIOBJ(obj)->fb84 < 0.0f) {
+      PIOBJ(obj)->fb84 = 0.0f;
+    }
+  }
+  attack = 0;
+  use = 0;
+  if (PIOBJ(obj)->context == *(i32 *)&g_unk00960550) {
+    if (mode != 0) {
+      return;
+    }
+    if (PIOBJ(obj)->stage == 0 || PIOBJ(obj)->stage == 1) {
+      PIOBJ(obj)->timer -= FRAMETIME;
+      start = AnimListFrame((CHARACTERMODEL_s *)PIOBJ(obj)->model,
+                            PIOBJ(obj)->anim, 0);
+      frame = AnimPlaying((ANIMPACKET_s *)PIOBJ(obj)->anim_packet,
+                          PIOBJ(obj)->anim, 1, 0);
+      if ((start > 1.0f && frame != NULL && *frame >= start) ||
+          PIOBJ(obj)->timer <= 0.0f) {
+        if (PIOBJ(obj)->stage == 0) {
+          PIBlowup *blowup = ((PIBlowup *)PIOBJ(obj)->item);
+          if (blowup != NULL) {
+            if (Unk5f1f20((Unk5f1f20View *)blowup)) {
+              PIItemType *type =
+                  (PIItemType *)PlayerItemType_FindFromIx(blowup->kind->f106);
+              if (type != NULL) {
+                PIItem *item = (PIItem *)PlayerItems_AddItem(
+                    obj, (PLAYERITEMTYPE_s *)type, (GIZMOBLOWUP_s *)blowup, 1,
+                    1, 0, type->f40);
+                if (item != NULL) {
+                  ((PIBlowup *)PIOBJ(obj)->item)->flags |= 0x20000000;
+                  ((PIBlowup *)PIOBJ(obj)->item)->f122 |= 1;
+                  GizmoBlowupBlowup((GIZMOBLOWUP_s *)PIOBJ(obj)->item, 0, 7, -1,
+                                    0, 1);
+                  PIOBJ(obj)->item = NULL;
+                  if (PIOBJ(obj)->f9e4 & 0x8000000) {
+                    PlayerItem_ReleaseBlowup(&item->id.flags, 1);
+                  }
+                  Unk_005f0ec0((Unk5f0ec0Obj *)obj, (Unk5f0ec0Type *)type);
+                  item->b27 |= 4;
+                  if (item->type->flags & 7) {
+                    PIOBJ(obj)->fb84 = 5.0f;
+                  }
+                }
+              }
+            } else {
+              PIOBJ(obj)->item = NULL;
+            }
+          }
+        } else if (PIOBJ(obj)->stage == 1) {
+          PIPart *part = ((PIPart *)PIOBJ(obj)->item);
+          if (part != NULL && (part->b148 & 1)) {
+            PIItemType *type = part->type;
+            if (type != NULL) {
+              GIZMOBLOWUP_s *blowup = (GIZMOBLOWUP_s *)FUN_005edc20(
+                  (Unk5edc20World *)g_unk00960894, &part->id);
+              PIItem *item = (PIItem *)PlayerItems_AddItem(
+                  obj, (PLAYERITEMTYPE_s *)type, blowup, 1, 1, 0, part->f21c);
+              if (item != NULL) {
+                ((PIPart *)PIOBJ(obj)->item)->f1c4 = NULL;
+                KillPart((PART_s *)PIOBJ(obj)->item, 2);
+                PIOBJ(obj)->item = NULL;
+                Unk_005f0ec0((Unk5f0ec0Obj *)obj, (Unk5f0ec0Type *)type);
+                item->b27 |= 4;
+                if (item->type->flags & 7) {
+                  PIOBJ(obj)->fb84 = 5.0f;
+                }
+              }
+            }
+          }
+        }
+        if (PIOBJ(obj)->timer <= 0.0f) {
+          PIOBJ(obj)->context = -1;
+        }
+      } else if (PIOBJ(obj)->stage == 0) {
+        if (PIOBJ(obj)->item != NULL &&
+            !Unk5f1f20((Unk5f1f20View *)PIOBJ(obj)->item)) {
+          PIOBJ(obj)->item = NULL;
+        }
+      } else if (PIOBJ(obj)->stage == 1) {
+        if (PIOBJ(obj)->item != NULL &&
+            !(((PIPart *)PIOBJ(obj)->item)->b148 & 1)) {
+          PIOBJ(obj)->item = NULL;
+        }
+      }
+    } else if (PIOBJ(obj)->stage == 4) {
+      PIOBJ(obj)->timer -= FRAMETIME;
+      start = AnimListFrame((CHARACTERMODEL_s *)PIOBJ(obj)->model,
+                            PIOBJ(obj)->anim, 0);
+      end = AnimListFrame((CHARACTERMODEL_s *)PIOBJ(obj)->model,
+                          PIOBJ(obj)->anim, 1);
+      frame = AnimPlaying((ANIMPACKET_s *)PIOBJ(obj)->anim_packet,
+                          PIOBJ(obj)->anim, 1, 0);
+      PIItem *item = ((PIItem *)PIOBJ(obj)->item);
+      if (item != NULL && item->type != NULL && item->seek != NULL) {
+        f32 t;
+        from = item->seek->f1c;
+        to = item->type->bfd ? item->type->holstered_scale : 0.0f;
+        if (start >= 1.0f && end >= 1.0f && end > start) {
+          if (frame != NULL) {
+            t = (*frame - start) / (end - start);
+            if (t > 1.0f) {
+              t = 1.0f;
+            } else if (t < 0.0f) {
+              t = 0.0f;
+            }
+            item->scale = (1.0f - t) * from + t * to;
+          } else {
+            item->scale = from;
+          }
+        } else {
+          ((PIItem *)PIOBJ(obj)->item)->scale =
+              SeekLinearF(item->scale, to, g_unk0096214c * FRAMETIME);
+        }
+      }
+      if ((end > 1.0f && frame != NULL && *frame >= end) ||
+          PIOBJ(obj)->timer <= 0.0f) {
+        item = ((PIItem *)PIOBJ(obj)->item);
+        if (item != NULL && (item->b27 & 1)) {
+          if (!FUN_005f3b10((u8 *)obj, (u8 *)item, PIOBJ(obj)->b9e1)) {
+            FUN_005f3420((u8 *)obj, (u8 *)PIOBJ(obj)->item, 2);
+          }
+          PIOBJ(obj)->item = NULL;
+        }
+        if (PIOBJ(obj)->timer <= 0.0f) {
+          PIOBJ(obj)->context = -1;
+        }
+      }
+    } else if (PIOBJ(obj)->stage == 5) {
+      PIOBJ(obj)->timer -= FRAMETIME;
+      start = AnimListFrame((CHARACTERMODEL_s *)PIOBJ(obj)->model,
+                            PIOBJ(obj)->anim, 0);
+      end = AnimListFrame((CHARACTERMODEL_s *)PIOBJ(obj)->model,
+                          PIOBJ(obj)->anim, 1);
+      frame = AnimPlaying((ANIMPACKET_s *)PIOBJ(obj)->anim_packet,
+                          PIOBJ(obj)->anim, 1, 0);
+      PIItem *item = ((PIItem *)PIOBJ(obj)->item);
+      if (item != NULL && item->type != NULL) {
+        f32 t;
+        from = item->type->bfd ? item->type->holstered_scale : 0.0f;
+        to = item->type->held_seek.f1c;
+        if (start >= 1.0f && end >= 1.0f && end > start) {
+          if (frame != NULL) {
+            t = (*frame - start) / (end - start);
+            if (t > 1.0f) {
+              t = 1.0f;
+            } else if (t < 0.0f) {
+              t = 0.0f;
+            }
+            item->scale = (1.0f - t) * from + t * to;
+          } else {
+            item->scale = from;
+          }
+        } else {
+          ((PIItem *)PIOBJ(obj)->item)->scale =
+              SeekLinearF(item->scale, to, g_unk0096214c * FRAMETIME);
+        }
+      }
+      if ((start > 1.0f && frame != NULL && *frame >= start) ||
+          PIOBJ(obj)->timer <= 0.0f) {
+        item = ((PIItem *)PIOBJ(obj)->item);
+        if (item != NULL && (item->b27 & 1) &&
+            item->seek != &item->type->held_seek) {
+          FUN_005f3420((u8 *)obj, (u8 *)item, 2);
+          ((PIItem *)PIOBJ(obj)->item)->f18 =
+              ((PIItem *)PIOBJ(obj)->item)->type->f38;
+          if (PIOBJ(obj)->b9e1) {
+            PIOBJ(obj)->current = ((PIItem *)PIOBJ(obj)->item);
+          }
+          ((PIItem *)PIOBJ(obj)->item)->seek =
+              &((PIItem *)PIOBJ(obj)->item)->type->held_seek;
+        }
+        if (PIOBJ(obj)->timer <= 0.0f) {
+          PIOBJ(obj)->context = -1;
+        }
+      }
+    } else if (PIOBJ(obj)->stage == 6) {
+      PIOBJ(obj)->timer -= FRAMETIME;
+      start = AnimListFrame((CHARACTERMODEL_s *)PIOBJ(obj)->model,
+                            PIOBJ(obj)->anim, 0);
+      frame = AnimPlaying((ANIMPACKET_s *)PIOBJ(obj)->anim_packet,
+                          PIOBJ(obj)->anim, 1, 0);
+      if ((start > 1.0f && frame != NULL && *frame >= start) ||
+          PIOBJ(obj)->timer <= 0.0f) {
+        if (PIOBJ(obj)->item != NULL &&
+            (((PIItem *)PIOBJ(obj)->item)->b27 & 1) &&
+            PIOBJ(obj)->plug != NULL) {
+          ((PIItem *)PIOBJ(obj)->item)->b27 |= 2;
+          PIPlug *plug = PIOBJ(obj)->plug;
+          if (plug->plugged == 0) {
+            PIItem *item = ((PIItem *)PIOBJ(obj)->item);
+            PIItemId id = item->id;
+            u32 flags = PlayerItems_CombineFlags((Unk5edb70A *)item->type,
+                                                 (Unk5edb70B *)&id);
+            PlayerItems_RemoveItem(obj, (PLAYERITEM_s *)item, 0);
+            PIOBJ(obj)->item = NULL;
+            Plug_Plug(plug, (i32)obj, flags);
+            FUN_005edec0((UnkSrcView *)&id);
+            PlayerItem_ReleaseBlowup(&id.flags, 0);
+          }
+        }
+        if (PIOBJ(obj)->timer <= 0.0f) {
+          PIOBJ(obj)->context = -1;
+        }
+      }
+    } else if (PIOBJ(obj)->stage == 3) {
+      PIOBJ(obj)->timer -= FRAMETIME;
+      start = AnimListFrame((CHARACTERMODEL_s *)PIOBJ(obj)->model,
+                            PIOBJ(obj)->anim, 0);
+      frame = AnimPlaying((ANIMPACKET_s *)PIOBJ(obj)->anim_packet,
+                          PIOBJ(obj)->anim, 1, 0);
+      if ((start > 1.0f && frame != NULL && *frame >= start) ||
+          PIOBJ(obj)->timer <= 0.0f) {
+        if (PIOBJ(obj)->item != NULL &&
+            (((PIItem *)PIOBJ(obj)->item)->b27 & 1)) {
+          Unk_005f3f00((u8 *)obj, (u8 *)PIOBJ(obj)->item, 1, 0);
+          ((PIItem *)PIOBJ(obj)->item)->b27 |= 2;
+          PIBlowup *blowup = PIOBJ(obj)->targets.blowup;
+          if (blowup != NULL) {
+            if (!(blowup->flags & 1) && (blowup->flags & 0x4000) &&
+                (blowup->flags & 0x800000) &&
+                !(PIOBJ(obj)->f188 < blowup->f68) &&
+                !(PIOBJ(obj)->f17c > blowup->f74)) {
+              if (GizmoBlowupBlowup((GIZMOBLOWUP_s *)blowup, 1, 1, 1, 0, 1)) {
+                u16 sfx = ((PIItem *)PIOBJ(obj)->item)->type->hit_sfx;
+                if (sfx != 0xffff) {
+                  GameAudio_PlaySfxById((i16)sfx,
+                                        &PIOBJ(obj)->collision_position, 0, 0);
+                }
+                NewBuzz(PIOBJ(obj)->pad->pad, 0.1f, 0);
+              }
+              NewRumble(PIOBJ(obj)->pad->pad, 0.5f, 0);
+            }
+          } else if (ObjOpponentStillThere(obj, PIOBJ(obj)->targets.opponent,
+                                           g_unk00965604)) {
+            ObjHitObj(obj, PIOBJ(obj)->targets.opponent, 1,
+                      ObjHitObj_Flags(obj) | 0x2000, 0, 1);
+            if (((PIItem *)PIOBJ(obj)->item)->type->flags & 8) {
+              if (g_unk00aca004 != NULL) {
+                Unk005f2190Mtx hand;
+                FUN_005f2190((Unk005f2190Obj *)obj,
+                             (Unk005f2190Item2 *)PIOBJ(obj)->item, &hand);
+                g_unk00aca004(
+                    (Unk5f2ad0Type *)((PIItem *)PIOBJ(obj)->item)->type,
+                    (Unk5f2ad0Obj *)&hand, (i32)obj);
+              }
+              PlayerItem_ReleaseBlowup(&((PIItem *)PIOBJ(obj)->item)->id.flags,
+                                       1);
+              PlayerItems_RemoveItem(obj, (PLAYERITEM_s *)PIOBJ(obj)->item, 1);
+            }
+            PIOBJ(obj)->item = NULL;
+          }
+        }
+        if (PIOBJ(obj)->timer <= 0.0f) {
+          PIOBJ(obj)->context = -1;
+        }
+      }
+    } else if (PIOBJ(obj)->stage == 2) {
+      if (PIOBJ(obj)->item != NULL && (((PIItem *)PIOBJ(obj)->item)->b27 & 1)) {
+        ((PIItem *)PIOBJ(obj)->item)->b27 |= 2;
+        if (PIOBJ(obj)->targets.blowup != NULL) {
+          FUN_0062c880((char *)obj, (i32)PIOBJ(obj)->targets.blowup, 9);
+        } else if (PIOBJ(obj)->targets.opponent != NULL) {
+          FUN_0062c880((char *)obj, (i32)PIOBJ(obj)->targets.opponent, 8);
+        } else if (PIOBJ(obj)->targets.part != NULL) {
+          FUN_0062c880((char *)obj, (i32)PIOBJ(obj)->targets.part, 10);
+        }
+        PIOBJ(obj)->timer -= FRAMETIME;
+        start = AnimListFrame((CHARACTERMODEL_s *)PIOBJ(obj)->model,
+                              PIOBJ(obj)->anim, 0);
+        frame = AnimPlaying((ANIMPACKET_s *)PIOBJ(obj)->anim_packet,
+                            PIOBJ(obj)->anim, 1, 0);
+        if ((start > 1.0f && frame != NULL && *frame >= start) ||
+            PIOBJ(obj)->timer <= 0.0f) {
+          FUN_005f3160(obj, (PLAYERITEM_s *)PIOBJ(obj)->item);
+          PIItem *item = ((PIItem *)PIOBJ(obj)->item);
+          if (item->b25 & 1) {
+            if (item->type->index < 0x40) {
+              PIOBJ(obj)->thrown |= (u64)1 << item->type->index;
+            }
+            FUN_005f3b10((u8 *)obj, (u8 *)item, 0);
+          } else {
+            PlayerItems_RemoveItem(obj, (PLAYERITEM_s *)item, 0);
+          }
+          PIOBJ(obj)->item = NULL;
+          if (PIOBJ(obj)->timer <= 0.0f) {
+            PIOBJ(obj)->timer = 0.0f;
+            PIOBJ(obj)->stage = 0xff;
+            PIOBJ(obj)->context = -1;
+          }
+        }
+      } else {
+        PIOBJ(obj)->context = -1;
+      }
+    } else if (PIOBJ(obj)->stage == 7) {
+      if (PIOBJ(obj)->item != NULL && (((PIItem *)PIOBJ(obj)->item)->b27 & 1)) {
+        ((PIItem *)PIOBJ(obj)->item)->b27 |= 2;
+      }
+      PIOBJ(obj)->timer -= FRAMETIME;
+      start = AnimListFrame((CHARACTERMODEL_s *)PIOBJ(obj)->model,
+                            PIOBJ(obj)->anim, 0);
+      frame = AnimPlaying((ANIMPACKET_s *)PIOBJ(obj)->anim_packet,
+                          PIOBJ(obj)->anim, 1, 0);
+      if ((start > 1.0f && frame != NULL && *frame >= start) ||
+          PIOBJ(obj)->timer <= 0.0f) {
+        if (PIOBJ(obj)->item != NULL &&
+            (((PIItem *)PIOBJ(obj)->item)->b27 & 1) &&
+            PIOBJ(obj)->plug != NULL) {
+          PIPlug *plug = PIOBJ(obj)->plug;
+          if (!(plug->b8b & 0x10)) {
+            PIItemId id = ((PIItem *)PIOBJ(obj)->item)->id;
+            FUN_005a7d20((ViewA_005a7d20 *)plug, (ViewB_005a7d20 *)obj);
+            FUN_005edec0((UnkSrcView *)&id);
+            PlayerItems_RemoveItem(obj, (PLAYERITEM_s *)PIOBJ(obj)->item, 0);
+          }
+          PIOBJ(obj)->item = NULL;
+        }
+        if (PIOBJ(obj)->timer <= 0.0f) {
+          PIOBJ(obj)->context = -1;
+        }
+      }
+    }
+  } else {
+    if (PIOBJ(obj)->ground_flags != 0 && ObjLandReady((char *)obj)) {
+      if (attack_pressed) {
+        attack = 1;
+      } else if (use_pressed) {
+        use = 1;
+      }
+    }
+    if (mode == 0) {
+      if ((PIOBJ(obj)->flags & 0x80) && PIOBJ(obj)->ground_flags != 0 &&
+          ObjLandReady((char *)obj)) {
+        if (IsUnk0062bf50Clear((Unk0062bf50 *)obj, 0xe)) {
+          plug_flags = GetUnk5f1810((Unk5f1810View *)obj);
+          if ((u16)plug_flags) {
+            PIPlug *plug = (PIPlug *)Plug_FindNearest(
+                *(void **)((char *)g_unk00960894 + 0x52f8),
+                &PIOBJ(obj)->collision_position, &dist, 1, plug_flags, 0);
+            if (plug != NULL && dist < plug->radius * plug->radius) {
+              FUN_0062c880((char *)obj, (i32)plug, 0xe);
+            }
+          }
+        }
+        if (use) {
+          Unk0062c160Target *target = FUN_0062c160((Unk0062c160Obj *)obj);
+          if (target != NULL) {
+            PIPlug *plug = (PIPlug *)Plug_FindNearest(
+                *(void **)((char *)g_unk00960894 + 0x52f8),
+                &PIOBJ(obj)->collision_position, &dist, 1, plug_flags,
+                (i32)target);
+            if (plug != NULL && dist < plug->radius * plug->radius) {
+              for (PIItem *item = (PIItem *)NuListGetHead(&PIOBJ(obj)->items);
+                   item != NULL; item = (PIItem *)NuListGetNext(
+                                     &PIOBJ(obj)->items, &item->link)) {
+                if (plug->plug_flags &
+                    PlayerItems_CombineFlags((Unk5edb70A *)item->type,
+                                             (Unk5edb70B *)&item->id)) {
+                  if (Unk_005f3f00((u8 *)obj, (u8 *)item, 1, 1)) {
+                    PIOBJ(obj)->context = g_unk00960550;
+                    PIOBJ(obj)->stage = 6;
+                    PIOBJ(obj)->item = item;
+                    PIOBJ(obj)->plug = plug;
+                    PIOBJ(obj)->anim = g_unk00961aac;
+                    PIOBJ(obj)->angle =
+                        NuAtan2D(plug->pos.x - PIOBJ(obj)->pos.x,
+                                 plug->pos.z - PIOBJ(obj)->pos.z);
+                    f32 length = AnimDuration(PIOBJ(obj)->character,
+                                              PIOBJ(obj)->anim, 0.0f, 0.0f, 1);
+                    PIOBJ(obj)->timer = length;
+                    if (length <= 0.0f) {
+                      PIOBJ(obj)->timer = 0.5f;
+                    }
+                    use = 0;
+                    attack = 0;
+                  }
+                  break;
+                }
+              }
+            }
+          }
+        }
+      }
+      if (use || attack) {
+        PIItem *item;
+        if (attack &&
+            (PlayerItems_GetAllCarriedItemFlags(obj) & 0x100000000ull) &&
+            ((PlayerItems_GetField64((char *)obj) & 0x100000000ull) ||
+             !(PlayerItems_GetAllCarriedItemFlags(obj) & 1))) {
+          item = (PIItem *)Unk_005f40d0((u8 *)obj, 0x100000000ull, 0, 1, 0);
+          if (item != NULL && FUN_004c56e0((char *)obj)) {
+            item->b27 |= 2;
+            return;
+          }
+        }
+        if (PlayerItems_GetAllCarriedItemFlags(obj) & 4) {
+          PITargets targets;
+          SelectOpponent(obj, g_unk00962170, g_unk00962174, 1,
+                         PIOBJ(obj)->b1420 == 5, (CONTEXTOPPONENT *)&targets,
+                         3);
+          item = NULL;
+          if (targets.opponent != NULL || targets.blowup != NULL) {
+            item = (PIItem *)Unk_005f40d0((u8 *)obj, 4, 0, 1, 0);
+          } else if (attack) {
+            if ((PlayerItems_GetField64((char *)obj) & 4) &&
+                !(PlayerItems_GetAllCarriedItemFlags(obj) & 0x8000001)) {
+              item = (PIItem *)Unk_005f40d0((u8 *)obj, 4, 0, 1, 1);
+            } else if (PlayerItems_GetAllCarriedItemFlags(obj) & 0x80) {
+              item = (PIItem *)Unk_005f40d0((u8 *)obj, 4, 0, 1, 1);
+            }
+          }
+          if (item != NULL) {
+            PIOBJ(obj)->targets = targets;
+            PIOBJ(obj)->stage = 3;
+            PIOBJ(obj)->item = item;
+            if (item->type != NULL && item->type->swing_anim != 0xffff &&
+                PIOBJ(obj)->model->anims[(i16)item->type->swing_anim] != NULL) {
+              PIOBJ(obj)->anim = item->type->swing_anim;
+            } else {
+              // The original assigns it twice.
+              PIOBJ(obj)->anim = g_unk00961990;
+              PIOBJ(obj)->anim = g_unk00961990;
+            }
+            PIOBJ(obj)->f9e4 &= ~0x40;
+            f32 length = AnimDuration(PIOBJ(obj)->character, PIOBJ(obj)->anim,
+                                      0.0f, 0.0f, 1);
+            PIOBJ(obj)->timer = length;
+            if (length <= 0.0f) {
+              PIOBJ(obj)->timer = 0.5f;
+            }
+            PIOBJ(obj)->context = g_unk00960550;
+            item->b27 |= 2;
+            use = 0;
+          }
+        }
+      }
+    } else if (mode == 1) {
+      i32 need;
+      u64 carried = PIOBJ(obj)->item_flags;
+      if (PIOBJ(obj)->flags & 0x80) {
+        need = 2;
+      } else {
+        need = 0x10000000;
+      }
+      if ((carried & need) && PIOBJ(obj)->ground_flags != 0 &&
+          ObjLandReady((char *)obj)) {
+        i32 kind = 0xb;
+        WorldInfo_CurrentlyActive();
+        FUN_005f1850((u8 *)obj, need);
+        i32 target = (i32)PIOBJ(obj)->aim_target;
+        if (target != 0 && PIOBJ(obj)->aim_type == 1) {
+          kind = 8;
+        } else if (target != 0 && PIOBJ(obj)->aim_type == 2) {
+          kind = 9;
+        } else if (target != 0 && PIOBJ(obj)->aim_type == 3) {
+          kind = 10;
+        }
+        if (kind == 0xb && (PlayerItems_GetField64((char *)obj) & 2)) {
+          FUN_0062c880((char *)obj, (i32)1, 0xb);
+        } else {
+          FUN_0062c880((char *)obj, (i32)target, kind);
+        }
+
+        if (attack) {
+          need |= 0x8000000;
+        }
+        if ((use || attack) && PIOBJ(obj)->queued != NULL) {
+          PIItem *item;
+          PIBlowup *blowup;
+          if (PIOBJ(obj)->queued_type == 9 &&
+              (blowup = (PIBlowup *)FUN_0062bff0((Unk0062bff0Obj *)obj)) !=
+                  NULL) {
+            if (blowup->kind->f106 == -1) {
+              item = (PIItem *)Unk_005f40d0((u8 *)obj, need, 0x100, 1, 1);
+            } else if (blowup->ba4 & 0x42) {
+              item =
+                  (PIItem *)Unk_005f40d0((u8 *)obj, need | 0x800000, 0, 1, 1);
+            } else {
+              item = (PIItem *)Unk_005f40d0((u8 *)obj, need | 0x100, 0, 1, 1);
+            }
+          } else if (PIOBJ(obj)->queued_type == 8 ||
+                     PIOBJ(obj)->queued_type == 10) {
+            item = (PIItem *)Unk_005f40d0((u8 *)obj, need, 0, 1, 1);
+          } else if (PIOBJ(obj)->queued_type == 11 &&
+                     (!(PIOBJ(obj)->config->p24->f148 & 0x200) ||
+                      (PIOBJ(obj)->f1418 & 0x400000) || attack ||
+                      (PlayerItems_GetField64((char *)obj) & 2))) {
+            item = (PIItem *)Unk_005f40d0((u8 *)obj, need, 0, 1, 1);
+          } else {
+            return;
+          }
+          if (item != NULL &&
+              !(item->type->index < 0x40 &&
+                (((u64)1 << item->type->index) & PIOBJ(obj)->thrown))) {
+            PIOBJ(obj)->context = g_unk00960550;
+            PIOBJ(obj)->f9e4 &= ~0x20000;
+            PIOBJ(obj)->stage = 2;
+            PIOBJ(obj)->item = item;
+            if (item->type != NULL && item->type->throw_anim != 0xffff &&
+                PIOBJ(obj)->model->anims[(i16)item->type->throw_anim] != NULL) {
+              PIOBJ(obj)->anim = item->type->throw_anim;
+            } else {
+              PIOBJ(obj)->anim = g_unk00961ad8;
+            }
+            f32 length = AnimDuration(PIOBJ(obj)->character, PIOBJ(obj)->anim,
+                                      0.0f, 0.0f, 1);
+            PIOBJ(obj)->timer = length;
+            if (length <= 0.0f) {
+              PIOBJ(obj)->timer = 0.5f;
+            }
+            memset(&PIOBJ(obj)->targets, 0, sizeof(PIOBJ(obj)->targets));
+            if (PIOBJ(obj)->queued != NULL) {
+              if (PIOBJ(obj)->queued_type == 8 &&
+                  (g_unk00aca00c == NULL ||
+                   !g_unk00aca00c(obj, PIOBJ(obj)->queued))) {
+                PIOBJ(obj)->targets.opponent =
+                    (GameObject_s *)PIOBJ(obj)->queued;
+              } else if (PIOBJ(obj)->queued_type == 9) {
+                PIOBJ(obj)->targets.blowup = (PIBlowup *)PIOBJ(obj)->queued;
+              } else if (PIOBJ(obj)->queued_type == 10) {
+                PIOBJ(obj)->targets.part = PIOBJ(obj)->queued;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  if (mode == 0) {
+    if ((PIOBJ(obj)->flags & 0x80) && PIOBJ(obj)->ground_flags != 0 &&
+        ObjLandReady((char *)obj)) {
+      if (IsUnk0062bf50Clear((Unk0062bf50 *)obj, 0xd)) {
+        u8 *part = FUN_005f2270((u8 *)obj, NULL);
+        if (part != NULL) {
+          FUN_0062c880((char *)obj, (i32)part, 0xd);
+        }
+      }
+      if (use) {
+        u8 *part = (u8 *)FUN_0062c0f0((Unk0062c0f0Obj *)obj);
+        if (part != NULL) {
+          part = FUN_005f2270((u8 *)obj, part);
+          if (part != NULL) {
+            FUN_005f5350(obj, NULL, (Unk5f5350TgtB *)part);
+          }
+        }
+      }
+    }
+  } else if (mode == 2 && PIOBJ(obj)->context != *(i32 *)&g_unk00960550 &&
+             (!(PIOBJ(obj)->config->p24->f148 & 0x200) ||
+              (PIOBJ(obj)->f1418 & 0x400000))) {
+    FUN_0062c880((char *)obj, (i32)1, 0x21);
+    if (Unk_0062c5b0((char *)obj) && use && (PIOBJ(obj)->flags & 0x80)) {
+      PIItem *held = NULL;
+      PIItem *stowed = NULL;
+      for (PIItem *item = (PIItem *)NuListGetHead(&PIOBJ(obj)->items);
+           item != NULL;
+           item = (PIItem *)NuListGetNext(&PIOBJ(obj)->items, &item->link)) {
+        if (item->state == 2) {
+          if (held == NULL ||
+              ((held->type->flags & 1) && !(item->type->flags & 1))) {
+            held = item;
+          }
+        } else if (item->state == 0 && !(item->type->flags & 1)) {
+          if (stowed == NULL || ((stowed->b25 & 1) && (item->b25 & 1))) {
+            stowed = item;
+          }
+        }
+      }
+      i32 standing = PIOBJ(obj)->pad->stick > 0.0f ? 0 : 1;
+      if (held != NULL) {
+        Unk_005f3ca0(obj, (PLAYERITEM_s *)held, standing, 0);
+      } else if (stowed != NULL) {
+        Unk_005f3f00((u8 *)obj, (u8 *)stowed, 1, standing);
+      }
+    }
+  }
 }
 
 // FUNCTION: LEGOBATMAN 0x00635020

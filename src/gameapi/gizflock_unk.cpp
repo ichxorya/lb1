@@ -1785,7 +1785,7 @@ struct Boid0066b400 {
 // GLOBAL: LEGOBATMAN 0x00ad2288
 extern Boid0066b400 g_unk00ad2288[32];
 // GLOBAL: LEGOBATMAN 0x00ad2588
-extern i32 g_unk00ad2588;
+static i32 g_unk00ad2588;
 // GLOBAL: LEGOBATMAN 0x00ab3648
 extern i32 g_unk00ab3648;
 // GLOBAL: LEGOBATMAN 0x00ab364c
@@ -2008,6 +2008,960 @@ struct FlockDrawView {
 void FUN_00667c60(void *world, GIZFLOCK *f);
 void FUN_006696e0(void *world, GIZFLOCK *f);
 
+struct FlockCreature_00667c60 {
+  nuvec_s pos; // 0x00
+  nuvec_s dir; // 0x0c
+  f32 angle;   // 0x18
+  f32 speed;   // 0x1c
+  f32 dist2;   // 0x20, to the creature being moved
+  f32 frac;    // 0x24, along the spline segment
+  u8 flags;    // 0x28, 1 alive, 2 finished
+  u8 segment;  // 0x29
+  u8 pad2a[2];
+  f32 turn;       // 0x2c
+  f32 climb;      // 0x30
+  f32 rest_timer; // 0x34
+};
+
+struct FlockView_00667c60 {
+  u8 pad00[0x10];
+  FlockCreature_00667c60 *creatures; // 0x10
+  u16 count;                         // 0x14
+  u8 pad16[2];
+  u32 flags;        // 0x18
+  nuvec_s position; // 0x1c
+  nuvec_s center;   // 0x28
+  f32 turn_rate;    // 0x34
+  f32 turn_max;     // 0x38
+  f32 climb_rate;   // 0x3c
+  f32 climb_max;    // 0x40
+  f32 rest_min;     // 0x44
+  f32 rest_max;     // 0x48
+  u8 pad4c[0x54 - 0x4c];
+  u16 crowd_count; // 0x54
+  u8 pad56[2];
+  f32 cohesion;          // 0x58
+  f32 cohesion_radius;   // 0x5c
+  f32 away_radius;       // 0x60
+  f32 alignment;         // 0x64
+  f32 alignment_radius;  // 0x68
+  f32 max_speed;         // 0x6c
+  f32 slow_factor;       // 0x70
+  f32 scared_factor;     // 0x74
+  f32 look_time;         // 0x78
+  f32 radius;            // 0x7c
+  f32 spawn_interval;    // 0x80
+  f32 spawn_timer;       // 0x84
+  u32 spawned_count;     // 0x88
+  u32 finished_count;    // 0x8c
+  f32 area_radius;       // 0x90
+  nuvec_s area_size;     // 0x94
+  f32 center_pull;       // 0xa0
+  GIZFLOCKPOINT *points; // 0xa4
+  u16 point_count;       // 0xa8
+  u8 padaa[2];
+  Unk006667f0Spline spline; // 0xac
+  f32 spline_speed;         // 0xb4
+  f32 spline_radius;        // 0xb8
+  u8 padbc[0x1bc - 0xbc];
+  u16 hit_count; // 0x1bc
+  u8 pad1be[2];
+  f32 min_dist;    // 0x1c0
+  nuvec_s min_pos; // 0x1c4
+  u16 b0 : 1;
+  u16 active : 1;    // 0x1d0 bit 1
+  u16 triggered : 1; // 0x1d0 bit 2
+  u16 finished : 1;  // 0x1d0 bit 3
+};
+
+// Inlined copies of the flat (xz) vector helpers above.
+static __inline void FlockPerp_00667c60(f32 *out, f32 *in) {
+  out[0] = -in[2];
+  out[1] = 0.0f;
+  out[2] = in[0];
+}
+static __inline void FlockAddXZ_00667c60(f32 *out, f32 *a, f32 *b) {
+  out[0] = a[0] + b[0];
+  out[2] = a[2] + b[2];
+}
+static __inline void FlockNegXZ_00667c60(f32 *out, f32 *in) {
+  out[0] = -in[0];
+  out[2] = -in[2];
+}
+static __inline void FlockScaleXZ_00667c60(f32 *out, f32 *in, f32 s) {
+  out[0] = in[0] * s;
+  out[2] = in[2] * s;
+}
+
+// Same rotation as FUN_00665c90, inlined.
+static __inline void FlockRotateY_00667c60(f32 *out, const f32 *in, f32 angle) {
+  f32 c = NuSinApproxRad_006657d0((f32)(angle + (f64)1.5707964f));
+  f32 s = NuSinApproxRad_006657d0(angle);
+  f32 x = in[0] * c + in[2] * s;
+  out[2] = in[2] * c - in[0] * s;
+  out[0] = x;
+  out[1] = in[1];
+}
+
+static __inline f32 FlockRandSigned_00667c60(void) {
+  f32 r = (f32)(NuRandFloat() * 2.0f - 1.0);
+  return r;
+}
+
+static __inline f32 FlockAngle_00667c60(f32 *dir) {
+  f32 angle = FUN_00665a10(NuVecDotInline(dir, &v001.x));
+  if (dir[0] < 0.0f) {
+    angle = 6.2831854820251465 - angle;
+  }
+  return angle;
+}
+
+// Moves the creatures of a flying flock: steers each one away from flock
+// points, scared-of objects and the area border, along the spline or at random
+// with the flock (cohesion and alignment), then turns and moves it.
+// STUB: LEGOBATMAN 0x00667c60
+void FUN_00667c60(void *world, GIZFLOCK *f) {
+  FlockView_00667c60 *flock = (FlockView_00667c60 *)f;
+  f32 max_speed = flock->max_speed;
+  f32 slow_speed = flock->slow_factor * flock->max_speed;
+  f32 scared_speed = flock->scared_factor * flock->max_speed;
+  f32 look_time = flock->look_time;
+  f32 spline_speed = flock->spline_speed * max_speed;
+  f32 rest_from = flock->rest_max + 5.0;
+  f32 rest_to = flock->rest_max + 8.0;
+  i32 segment = 0;
+  i32 spawn = 0;
+  FlockCreature_00667c60 *creature;
+  u32 i;
+  flock->spawn_timer -= FRAMETIME;
+  if (flock->spawn_timer < 0.0f) {
+    spawn = 1;
+  }
+  flock->min_dist = 1000000000.0f;
+  flock->hit_count = 0;
+  creature = flock->creatures;
+  for (i = 0; i < flock->count; i++, creature++) {
+    u8 flags = creature->flags;
+    if (flags & 2) {
+      continue;
+    }
+    if (flags & 1) {
+      nuvec_s pos;
+      nuvec_s dir;
+      nuvec_s step;
+      nuvec_s delta;
+      nuvec_s hit;
+      nuvec_s side;
+      nuvec_s target;
+      f32 speed;
+      f32 target_speed;
+      f32 look;
+      f32 nearest;
+      f32 nearest2;
+      f32 sign;
+      f32 angle;
+      f32 dist;
+      f32 dist2;
+      f32 limit;
+      i32 hit_type; // kind of the nearest hit, then the number of close
+                    // creatures
+      i32 avoiding;
+      i32 scared;
+      u32 j;
+      pos = creature->pos;
+      speed = creature->speed;
+      dir = creature->dir;
+      NuVecScaleInline(&step.x, &dir.x, speed);
+      target_speed = max_speed;
+      look = speed * look_time;
+      if (look < flock->radius) {
+        look = flock->radius;
+      }
+      nearest = look;
+      nearest2 = look * look;
+      hit_type = 0;
+      avoiding = 0;
+      scared = 0;
+      GIZFLOCKPOINT *point = flock->points;
+      for (j = 0;
+           j < (u32)(flock->point_count + ((sGizFlockSys *)world)->moved_count +
+                     ((sGizFlockSys *)world)->w2c);
+           j++, point++) {
+        if (j == flock->point_count) {
+          point = ((sGizFlockSys *)world)->points_end;
+        }
+        if (point->flags & 4) {
+          if (point->type == 0) {
+            dist = FlockRaySphere_006673f0(&point->pos.x, &pos.x, &dir.x,
+                                           point->f18, look, flock->radius);
+            if (dist < nearest) {
+              nearest = dist;
+              nearest2 = dist * dist;
+              hit = point->pos;
+              sign = 1.0f;
+              hit_type = 1;
+            }
+          } else {
+            dist = FlockRayBox3_006677c0(&point->pos.x, &point->v0c.x, &dir.x,
+                                         &pos.x, look, flock->radius);
+            if (dist < nearest2) {
+              nearest = NuSqrtSafe(dist);
+              nearest2 = dist;
+              hit = point->pos;
+              sign = 1.0f;
+              hit_type = 2;
+            }
+          }
+        }
+      }
+      for (j = 0; j < (u32)g_unk00ad2588; j++) {
+        Boid0066b400 *boid = &g_unk00ad2288[j];
+        NuVecSubInline(&delta.x, &pos.x, boid->pos);
+        dist = look + boid->scale;
+        if (NuVecMagSqrInline(&delta.x) < FlockSq(dist)) {
+          target_speed = scared_speed;
+          creature->rest_timer = 0.0f;
+          if (speed < slow_speed) {
+            speed = slow_speed;
+          }
+          scared = 1;
+          dist = FlockRaySphere_006673f0(boid->pos, &pos.x, &dir.x, boid->scale,
+                                         look, 0.0f);
+          if (dist < nearest) {
+            nearest = dist;
+            nearest2 = dist * dist;
+            hit = *(nuvec_s *)boid->pos;
+            sign = 1.0f;
+            hit_type = 3;
+          }
+        }
+      }
+      if (!(flock->flags & 0x4000)) {
+        if (flock->flags & 8) {
+          dist =
+              FlockRayBox2_00667aa0(&flock->area_size.x, &dir.x,
+                                    &flock->center.x, &pos.x, -flock->radius);
+          if (dist < nearest2) {
+            nearest = NuSqrtSafe(dist);
+            hit = flock->center;
+            sign = -1.0f;
+            hit_type = 4;
+          }
+        } else {
+          dist = FlockRayHit(&flock->center.x, &pos.x, &dir.x,
+                             flock->area_radius, look, -flock->radius);
+          if (dist < nearest) {
+            nearest = dist;
+            hit = flock->center;
+            sign = -1.0f;
+            hit_type = 4;
+          }
+        }
+      }
+      if (hit_type != 0) {
+        avoiding = 1;
+      }
+      if (hit_type != 0) {
+        FlockPerp_00667c60(&side.x, &dir.x);
+        NuVecSubInline(&delta.x, &pos.x, &hit.x);
+        dist2 = NuVecMagSqrInline(&delta.x);
+        NuVecAddInline(&delta.x, &delta.x, &side.x);
+        if (dist2 > NuVecMagSqrInline(&delta.x)) {
+          FlockNegXZ_00667c60(&side.x, &side.x);
+        }
+        creature->flags = flags & 0xf3;
+        FlockScaleXZ_00667c60(&side.x, &side.x, sign);
+        if (nearest > 0.0f) {
+          f32 k;
+          FlockScaleXZ_00667c60(&side.x, &side.x, speed * 0.03f);
+          if (scared) {
+            target_speed = max_speed;
+          } else {
+            k = (target_speed - slow_speed) * (nearest / look);
+            target_speed = slow_speed + k;
+          }
+        } else {
+          FlockScaleXZ_00667c60(&side.x, &side.x, 0.03f);
+          target_speed = slow_speed;
+        }
+        FlockAddXZ_00667c60(&step.x, &step.x, &side.x);
+      } else {
+        creature->flags = flags & 0xf3;
+      }
+      if (flock->spline.hdr != NULL) {
+        segment = creature->segment;
+        if (creature->rest_timer <= flock->rest_max) {
+          i32 at_end;
+          f32 radius2;
+          at_end =
+              FUN_00666890(&flock->spline, &target.x, &segment, &creature->frac,
+                           FRAMETIME * spline_speed, (flock->flags >> 7) & 1);
+          NuVecSubInline(&delta.x, &target.x, &pos.x);
+          dist2 = NuVecMagSqrInline(&delta.x);
+          radius2 = FlockSq(flock->spline_radius);
+          if (at_end) {
+            if (dist2 > radius2) {
+              step.x = delta.x * 0.01f;
+              step.y = delta.y * 0.01f;
+              step.z = delta.z * 0.01f;
+              goto pull;
+            }
+            if (flock->flags & 0x40) {
+              pos = *(nuvec_s *)flock->spline.hdr->data;
+              creature->frac = 0.0f;
+              segment = 0;
+            } else {
+              flock->finished_count++;
+              creature->flags |= 2;
+              if (flock->finished_count == flock->count) {
+                flock->b0 = 0;
+                flock->active = 1;
+                flock->triggered = 1;
+                flock->finished = 1;
+              }
+            }
+          } else if (radius2 > 0.0f) {
+            f32 k;
+            if (dist2 > radius2) {
+              k = dist2 / radius2 * 0.005f;
+            } else {
+              k = dist2 / radius2 * 0.002f;
+            }
+            NuVecScaleInline(&delta.x, &delta.x, k);
+            NuVecAddInline(&step.x, &step.x, &delta.x);
+          }
+        }
+      }
+      if (!avoiding && !scared) {
+        if (flock->rest_max > 0.0f) {
+          if (creature->rest_timer <= flock->rest_max) {
+            creature->rest_timer += FRAMETIME;
+            if (creature->rest_timer > flock->rest_max) {
+              creature->rest_timer =
+                  NuRandFloat() * (rest_to - rest_from) + flock->rest_max;
+              target_speed = 0.01f;
+            }
+          } else {
+            creature->rest_timer += FRAMETIME;
+            target_speed = 0.01f;
+            if (creature->rest_timer > rest_to) {
+              creature->rest_timer =
+                  NuRandFloat() * (flock->rest_max - flock->rest_min);
+              speed = slow_speed;
+            }
+          }
+        }
+        if (creature->rest_timer <= flock->rest_max) {
+          if (flock->turn_rate > 0.0f) {
+            creature->turn +=
+                FlockRandSigned_00667c60() * flock->turn_rate * FRAMETIME;
+            limit = -flock->turn_max;
+            if (creature->turn < limit) {
+              creature->turn = limit;
+            } else if (creature->turn > flock->turn_max) {
+              creature->turn = flock->turn_max;
+            }
+            FlockRotateY_00667c60(&delta.x, &v001.x, creature->turn * 0.2f);
+            NuVecAddInline(&delta.x, &delta.x, &v001.x);
+            NuVecScaleInline(&delta.x, &delta.x, 0.5f);
+            FlockRotateY_00667c60(&step.x, &step.x,
+                                  FlockAngle_00667c60(&delta.x));
+          }
+          if (flock->climb_rate > 0.0f) {
+            creature->climb +=
+                FlockRandSigned_00667c60() * flock->climb_rate * FRAMETIME;
+            limit = -flock->climb_max;
+            if (creature->climb < limit) {
+              creature->climb = limit;
+            } else if (creature->climb > flock->climb_max) {
+              creature->climb = flock->climb_max;
+            }
+            step.y += creature->climb * 0.5f;
+          }
+          if (flock->flags & 1) {
+            f32 k;
+            u32 n;
+            for (j = 0; j < flock->count; j++) {
+              FlockCreature_00667c60 *other = &flock->creatures[j];
+              NuVecSubInline(&delta.x, &other->pos.x, &pos.x);
+              other->dist2 = NuVecMagSqrInline(&delta.x);
+            }
+            NuVecZeroInline(&delta.x);
+            n = 0;
+            dist2 = FlockSq(flock->cohesion_radius);
+            for (j = 0; j < flock->count; j++) {
+              if (j != i && flock->creatures[j].dist2 < dist2) {
+                n++;
+                NuVecAddInline(&delta.x, &delta.x, &flock->creatures[j].pos.x);
+              }
+            }
+            if (n != 0) {
+              NuVecScaleInline(&delta.x, &delta.x, 1.0f / n);
+              NuVecSubInline(&delta.x, &delta.x, &pos.x);
+              if (n > flock->crowd_count) {
+                k = flock->cohesion * -0.01f;
+              } else {
+                k = flock->cohesion * 0.01f;
+              }
+              NuVecScaleInline(&delta.x, &delta.x, k);
+              NuVecAddInline(&step.x, &step.x, &delta.x);
+            }
+            NuVecZeroInline(&delta.x);
+            n = 0;
+            dist2 = FlockSq(flock->alignment_radius);
+            for (j = 0; j < flock->count; j++) {
+              if (j != i && flock->creatures[j].dist2 < dist2) {
+                n++;
+                NuVecAddInline(&delta.x, &delta.x, &flock->creatures[j].dir.x);
+              }
+            }
+            if (n != 0) {
+              NuVecScaleInline(&delta.x, &delta.x, 1.0f / n);
+              NuVecSubInline(&delta.x, &delta.x, &step.x);
+              if (n > flock->crowd_count) {
+                k = flock->alignment * -4.0f;
+              } else {
+                k = flock->alignment * 4.0f;
+              }
+              NuVecScaleInline(&delta.x, &delta.x, k);
+              NuVecAddInline(&step.x, &step.x, &delta.x);
+            }
+          }
+        }
+      }
+    pull:
+      if (flock->center_pull > 0.0f) {
+        NuVecSubInline(&delta.x, &flock->center.x, &pos.x);
+        NuVecScaleInline(&delta.x, &delta.x, flock->center_pull);
+        NuVecAddInline(&step.x, &step.x, &delta.x);
+      }
+      if (speed > target_speed) {
+        speed *= 1.0f - FRAMETIME * 2.0f;
+        if (speed < target_speed) {
+          speed = target_speed;
+        }
+      } else if (speed < target_speed) {
+        speed *= 1.0f + FRAMETIME * 2.0f;
+        if (speed > target_speed) {
+          speed = target_speed;
+        }
+      }
+      NuVec3NormaliseUnk(&step.x, &step.x);
+      dir = step;
+      NuVecScaleInline(&step.x, &step.x, speed);
+      angle = FlockAngle_00667c60(&dir.x);
+      NuVecScaleInline(&step.x, &step.x, FRAMETIME);
+      NuVecAddInline(&pos.x, &pos.x, &step.x);
+      if (!(flock->flags & 0x4000)) {
+        if (flock->flags & 8) {
+          FlockBounce_00667ba0(&flock->area_size.x, &dir.x, &pos.x,
+                               &flock->center.x, -flock->radius);
+          if (dir.y < 0.0f) {
+            if (pos.y < flock->center.y - flock->area_size.y - flock->radius) {
+              pos.y = flock->center.y - flock->area_size.y - flock->radius;
+              dir.y = dir.y * -0.25f;
+              creature->climb = 0.0f;
+            }
+          } else {
+            if (pos.y > flock->area_size.y + flock->center.y - flock->radius) {
+              pos.y = flock->area_size.y + flock->center.y - flock->radius;
+              dir.y = dir.y * -0.25f;
+              creature->climb = 0.0f;
+            }
+          }
+        } else {
+          FlockClampSphere_00667680(&flock->center.x, &pos.x,
+                                    flock->area_radius, &dir.x, -flock->radius);
+        }
+      }
+      creature->pos = pos;
+      creature->angle = angle;
+      creature->speed = speed;
+      creature->dir = dir;
+      creature->segment = (u8)segment;
+    } else if (spawn) {
+      creature->flags = flags | 1;
+      flock->spawn_timer += flock->spawn_interval;
+      flock->spawned_count++;
+      if (flock->spawn_timer > 0.0f) {
+        spawn = 0;
+      }
+    }
+  }
+}
+
+static __inline void FlockPerpXZ_006696e0(f32 *out, f32 *in) {
+  out[0] = -in[2];
+  out[2] = in[0];
+}
+static __inline void FlockRight_006696e0(f32 *out, f32 *in) {
+  out[0] = in[2];
+  out[2] = -in[0];
+}
+static __inline void FlockSubXZ_006696e0(f32 *out, f32 *a, f32 *b) {
+  out[0] = a[0] - b[0];
+  out[2] = a[2] - b[2];
+}
+static __inline f32 FlockMagSqrXZ_006696e0(f32 *v) {
+  f32 r = v[0] * v[0] + v[2] * v[2];
+  return r;
+}
+static __inline void FlockTurnXZ_006696e0(f32 *out, f32 *in, f32 s, f32 c) {
+  f32 x = in[0] * c + in[2] * s;
+  out[2] = in[2] * c - in[0] * s;
+  out[0] = x;
+}
+static __inline void FlockNormaliseXZ_006696e0(f32 *in, f32 *out) {
+  f32 len = NuSqrtSafe(FlockMagSqrXZ_006696e0(in));
+  f32 scale;
+  if (len > 0.000001f) {
+    scale = 1.0f / len;
+  } else {
+    scale = 0.0f;
+  }
+  out[0] = in[0] * scale;
+  out[2] = in[2] * scale;
+}
+static __inline f32 FlockAngleXZ_006696e0(f32 *dir) {
+  f32 dot = dir[0] * v001.x + dir[2] * v001.z;
+  f32 angle = FUN_00665a10(dot);
+  if (dir[0] < 0.0f) {
+    angle = 6.2831854820251465 - angle;
+  }
+  return angle;
+}
+
+// Moves the creatures of a walking flock: the flat (xz) form of FUN_00667c60.
+// A creature that is about to hit something also looks 20 degrees to both
+// sides and turns to the free one.
+// STUB: LEGOBATMAN 0x006696e0
+void FUN_006696e0(void *world, GIZFLOCK *f) {
+  FlockView_00667c60 *flock = (FlockView_00667c60 *)f;
+  f32 max_speed = flock->max_speed;
+  i32 segment = 0;
+  f32 slow_speed = flock->slow_factor * flock->max_speed;
+  f32 scared_speed = flock->scared_factor * flock->max_speed;
+  f32 look_time = flock->look_time;
+  f32 spline_speed = flock->spline_speed * max_speed;
+  f32 side_sin = NuSinApproxRad_006657d0(0.34906587f);
+  f32 side_cos = NuSinApproxRad_006657d0(1.9198623f);
+  nuvec_s rays[2]; // the view direction turned to each side
+  rays[0].y = 0.0f;
+  rays[1].y = 0.0f;
+  f32 rest_from = flock->rest_max + 5.0;
+  f32 rest_to = flock->rest_max + 8.0;
+  i32 spawn = 0;
+  FlockCreature_00667c60 *creature;
+  u32 i;
+  flock->spawn_timer -= FRAMETIME;
+  if (flock->spawn_timer < 0.0f) {
+    spawn = 1;
+  }
+  creature = flock->creatures;
+  for (i = 0; i < flock->count; i++, creature++) {
+    u8 flags = creature->flags;
+    if (flags & 1) {
+      nuvec_s pos;
+      nuvec_s dir;
+      nuvec_s step;
+      nuvec_s delta;
+      nuvec_s hit;
+      nuvec_s side;
+      nuvec_s target;
+      nuvec_s away;
+      f32 dists[2];
+      f32 hits[2]; // kind of each side's nearest hit
+      f32 speed;
+      f32 target_speed;
+      f32 look;
+      f32 nearest;
+      f32 nearest2;
+      f32 sign;
+      f32 angle;
+      f32 dist;
+      f32 dist2;
+      f32 limit;
+      i32 hit_type; // kind of the nearest hit
+      i32 avoiding;
+      i32 scared;
+      i32 spread;
+      i32 both_clear; // nothing ahead on either side
+      u32 j;
+      pos = creature->pos;
+      speed = creature->speed;
+      dir = creature->dir;
+      FlockScaleXZ_00667c60(&step.x, &dir.x, speed);
+      target_speed = max_speed;
+      look = speed * look_time;
+      nearest = look;
+      nearest2 = look * look;
+      side.x = 0.0f;
+      side.z = 0.0f;
+      hit_type = 0;
+      avoiding = 0;
+      scared = 0;
+      spread = 0;
+      GIZFLOCKPOINT *point = flock->points;
+      for (j = 0;
+           j < (u32)(flock->point_count + ((sGizFlockSys *)world)->moved_count +
+                     ((sGizFlockSys *)world)->w2c);
+           j++, point++) {
+        if (j == flock->point_count) {
+          point = ((sGizFlockSys *)world)->points_end;
+        }
+        if (point->flags & 4) {
+          if (point->type == 0) {
+            dist = FlockRayCircle_00668f60(&point->pos.x, &pos.x, &dir.x,
+                                           point->f18, look, flock->radius);
+            if (dist < nearest) {
+              nearest = dist;
+              nearest2 = dist * dist;
+              hit = point->pos;
+              sign = 1.0f;
+              hit_type = 1;
+            }
+          } else {
+            dist = FlockRayBox_00669280(&point->pos.x, &point->v0c.x, &dir.x,
+                                        &pos.x, look, flock->radius);
+            if (dist < nearest2) {
+              nearest = NuSqrtSafe(dist);
+              nearest2 = dist;
+              hit = point->pos;
+              sign = 1.0f;
+              hit_type = 2;
+            }
+          }
+        }
+      }
+      for (j = 0; j < (u32)g_unk00ad2588; j++) {
+        Boid0066b400 *boid = &g_unk00ad2288[j];
+        FlockSubXZ_006696e0(&delta.x, &pos.x, boid->pos);
+        dist = look + boid->scale;
+        if (FlockMagSqrXZ_006696e0(&delta.x) < FlockSq(dist)) {
+          target_speed = scared_speed;
+          if (speed < slow_speed) {
+            speed = slow_speed;
+          }
+          scared = 1;
+          dist = FlockRayCircle_00668f60(boid->pos, &pos.x, &dir.x, boid->scale,
+                                         look, 0.0f);
+          if (dist < nearest) {
+            nearest = dist;
+            nearest2 = dist * dist;
+            hit = *(nuvec_s *)boid->pos;
+            sign = 1.0f;
+            hit_type = 3;
+          }
+        }
+      }
+      if (!(flock->flags & 0x4000)) {
+        if (flock->flags & 8) {
+          dist =
+              FlockRayBox2_00669500(&flock->area_size.x, &dir.x,
+                                    &flock->center.x, &pos.x, -flock->radius);
+          if (dist < nearest2) {
+            nearest = NuSqrtSafe(dist);
+            hit = flock->center;
+            sign = -1.0f;
+            hit_type = 4;
+          }
+        } else {
+          dist = FlockRayCircleExit_006690a0(&flock->center.x, &dir.x, &pos.x,
+                                             flock->area_radius, look,
+                                             -flock->radius);
+          if (dist < nearest) {
+            nearest = dist;
+            hit = flock->center;
+            sign = -1.0f;
+            hit_type = 4;
+          }
+        }
+      }
+      if (hit_type != 0) {
+        u32 k;
+        avoiding = 1;
+        both_clear = 0;
+        FlockTurnXZ_006696e0(&rays[0].x, &dir.x, -side_sin, side_cos);
+        FlockTurnXZ_006696e0(&rays[1].x, &dir.x, side_sin, side_cos);
+        for (k = 0; k < 2; k++) {
+          dists[k] = look;
+          point = flock->points;
+          for (j = 0; j < (u32)(flock->point_count +
+                                ((sGizFlockSys *)world)->moved_count +
+                                ((sGizFlockSys *)world)->w2c);
+               j++, point++) {
+            if (j == flock->point_count) {
+              point = ((sGizFlockSys *)world)->points_end;
+            }
+            if (point->flags & 4) {
+              if (point->type == 0) {
+                dist =
+                    FlockRayCircle_00668f60(&point->pos.x, &pos.x, &rays[k].x,
+                                            point->f18, look, flock->radius);
+                if (dist < dists[k]) {
+                  dists[k] = dist;
+                  hits[k] = 1.0f;
+                }
+              } else {
+                dist = FlockRayBox_00669280(&point->pos.x, &point->v0c.x,
+                                            &rays[k].x, &pos.x, look,
+                                            flock->radius);
+                if (dist < FlockSq(dists[k])) {
+                  dist = NuSqrtSafe(dist);
+                  dists[k] = dist;
+                  hits[k] = 2.0f;
+                }
+              }
+            }
+          }
+          for (j = 0; j < (u32)g_unk00ad2588; j++) {
+            Boid0066b400 *boid = &g_unk00ad2288[j];
+            dist = FlockRayCircle_00668f60(boid->pos, &pos.x, &rays[k].x,
+                                           boid->scale, look, 0.0f);
+            if (dist < dists[k]) {
+              dists[k] = dist;
+              hits[k] = 3.0f;
+            }
+          }
+          if (!(flock->flags & 0x4000)) {
+            if (flock->flags & 8) {
+              dist = FlockRayBox2_00669500(&flock->area_size.x, &rays[k].x,
+                                           &flock->center.x, &pos.x,
+                                           -flock->radius);
+              if (dist < FlockSq(dists[k])) {
+                dist = NuSqrtSafe(dist);
+                dists[k] = dist;
+                hits[k] = 4.0f;
+              }
+            } else {
+              dist = FlockRayCircleExit_006690a0(&flock->center.x, &rays[k].x,
+                                                 &pos.x, flock->area_radius,
+                                                 look, -flock->radius);
+              if (dist < dists[k]) {
+                dists[k] = dist;
+                hits[k] = 4.0f;
+              }
+            }
+          }
+        }
+        if (dists[0] == look && dists[1] == look) {
+          both_clear = 1;
+        } else {
+          if (flags & 4) {
+            FlockPerpXZ_006696e0(&side.x, &dir.x);
+          } else if (flags & 8) {
+            FlockRight_006696e0(&side.x, &dir.x);
+          } else if (dists[1] < dists[0]) {
+            FlockPerpXZ_006696e0(&side.x, &dir.x);
+            flags = (flags & ~8) | 4;
+            creature->flags = flags;
+          } else {
+            FlockRight_006696e0(&side.x, &dir.x);
+            flags = (flags & ~4) | 8;
+            creature->flags = flags;
+          }
+          flags = creature->flags;
+          if (flags & 4) {
+            if (nearest > dists[1]) {
+              nearest = dists[1];
+            }
+          } else {
+            if (nearest > dists[0]) {
+              nearest = dists[0];
+            }
+          }
+        }
+      }
+      if (hit_type != 0) {
+        if (both_clear) {
+          FlockPerpXZ_006696e0(&side.x, &dir.x);
+          FlockSubXZ_006696e0(&delta.x, &pos.x, &hit.x);
+          dist2 = FlockMagSqrXZ_006696e0(&delta.x);
+          FlockAddXZ_00667c60(&delta.x, &delta.x, &side.x);
+          if (dist2 > FlockMagSqrXZ_006696e0(&delta.x)) {
+            FlockNegXZ_00667c60(&side.x, &side.x);
+          }
+          creature->flags = flags & 0xf3;
+          FlockScaleXZ_00667c60(&side.x, &side.x, sign);
+        }
+        if (nearest != 0.0f) {
+          f32 k;
+          FlockScaleXZ_00667c60(&side.x, &side.x, speed * 0.03f);
+          k = (target_speed - slow_speed) * (nearest / look);
+          target_speed = slow_speed + k;
+        } else {
+          FlockScaleXZ_00667c60(&side.x, &side.x, 0.03f);
+          target_speed = slow_speed;
+        }
+        FlockAddXZ_00667c60(&step.x, &step.x, &side.x);
+      } else {
+        flags &= 0xf3;
+        creature->flags = flags;
+      }
+      if (flock->spline.hdr != NULL) {
+        segment = creature->segment;
+        if (!FUN_00666890(&flock->spline, &target.x, &segment, &creature->frac,
+                          FRAMETIME * spline_speed, 0)) {
+          f32 radius2;
+          NuVecSubInline(&delta.x, &pos.x, &target.x);
+          radius2 = FlockSq(flock->spline_radius);
+          if (radius2 > 0.0f) {
+            NuVecScaleInline(&delta.x, &delta.x,
+                             NuVecMagSqrInline(&delta.x) / radius2 * -0.002f);
+            NuVecAddInline(&step.x, &step.x, &delta.x);
+          }
+        }
+      }
+      if (!avoiding && !scared) {
+        if (flock->rest_max > 0.0f) {
+          if (creature->rest_timer <= flock->rest_max) {
+            creature->rest_timer += FRAMETIME;
+            if (creature->rest_timer > flock->rest_max) {
+              creature->rest_timer =
+                  NuRandFloat() * (rest_to - rest_from) + flock->rest_max;
+              target_speed = 0.01f;
+            }
+          } else {
+            creature->rest_timer += FRAMETIME;
+            target_speed = 0.01f;
+            if (creature->rest_timer > rest_to) {
+              creature->rest_timer =
+                  NuRandFloat() * (flock->rest_max - flock->rest_min);
+              speed = slow_speed;
+            }
+          }
+        }
+        if (creature->rest_timer <= flock->rest_max) {
+          if (flock->turn_rate > 0.0f) {
+            creature->turn +=
+                FlockRandSigned_00667c60() * flock->turn_rate * FRAMETIME;
+            limit = -flock->turn_max;
+            if (creature->turn < limit) {
+              creature->turn = limit;
+            } else if (creature->turn > flock->turn_max) {
+              creature->turn = flock->turn_max;
+            }
+            FlockRotateY_00667c60(&delta.x, &v001.x, creature->turn * 0.2f);
+            NuVecAddInline(&delta.x, &delta.x, &v001.x);
+            NuVecScaleInline(&delta.x, &delta.x, 0.5f);
+            FlockRotateY_00667c60(&step.x, &step.x,
+                                  FlockAngle_00667c60(&delta.x));
+          }
+          if (flock->flags & 1) {
+            f32 k;
+            u32 n;
+            for (j = 0; j < flock->count; j++) {
+              FlockCreature_00667c60 *other = &flock->creatures[j];
+              FlockSubXZ_006696e0(&delta.x, &other->pos.x, &pos.x);
+              other->dist2 = FlockMagSqrXZ_006696e0(&delta.x);
+            }
+            away.x = 0.0f;
+            away.z = 0.0f;
+            spread = 1;
+            dist2 = FlockSq(flock->away_radius);
+            for (j = 0; j < flock->count; j++) {
+              if (j != i && flock->creatures[j].dist2 < dist2) {
+                FlockSubXZ_006696e0(&delta.x, &flock->creatures[j].pos.x,
+                                    &pos.x);
+                FlockSubXZ_006696e0(&away.x, &away.x, &delta.x);
+              }
+            }
+            delta.x = 0.0f;
+            delta.z = 0.0f;
+            n = 0;
+            dist2 = FlockSq(flock->cohesion_radius);
+            for (j = 0; j < flock->count; j++) {
+              if (j != i && flock->creatures[j].dist2 < dist2) {
+                n++;
+                FlockAddXZ_00667c60(&delta.x, &delta.x,
+                                    &flock->creatures[j].pos.x);
+              }
+            }
+            if (n != 0) {
+              FlockScaleXZ_00667c60(&delta.x, &delta.x, 1.0f / n);
+              FlockSubXZ_006696e0(&delta.x, &delta.x, &pos.x);
+              if (n > flock->crowd_count) {
+                k = flock->cohesion * -0.01f;
+              } else {
+                k = flock->cohesion * 0.01f;
+              }
+              FlockScaleXZ_00667c60(&delta.x, &delta.x, k);
+              FlockAddXZ_00667c60(&step.x, &step.x, &delta.x);
+            }
+            delta.x = 0.0f;
+            delta.z = 0.0f;
+            n = 0;
+            dist2 = FlockSq(flock->alignment_radius);
+            for (j = 0; j < flock->count; j++) {
+              if (j != i && flock->creatures[j].dist2 < dist2) {
+                n++;
+                FlockAddXZ_00667c60(&delta.x, &delta.x,
+                                    &flock->creatures[j].dir.x);
+              }
+            }
+            if (n != 0) {
+              FlockScaleXZ_00667c60(&delta.x, &delta.x, 1.0f / n);
+              FlockSubXZ_006696e0(&delta.x, &delta.x, &step.x);
+              if (n > flock->crowd_count) {
+                k = flock->alignment * -4.0f;
+              } else {
+                k = flock->alignment * 4.0f;
+              }
+              FlockScaleXZ_00667c60(&delta.x, &delta.x, k);
+              FlockAddXZ_00667c60(&step.x, &step.x, &delta.x);
+            }
+          }
+          if (flock->center_pull > 0.0f) {
+            FlockSubXZ_006696e0(&delta.x, &flock->center.x, &pos.x);
+            FlockScaleXZ_00667c60(&delta.x, &delta.x, flock->center_pull);
+            FlockAddXZ_00667c60(&step.x, &step.x, &delta.x);
+          }
+        }
+      }
+      if (speed > target_speed) {
+        speed *= 1.0f - FRAMETIME * 2.0f;
+        if (speed < target_speed) {
+          speed = target_speed;
+        }
+      } else if (speed < target_speed) {
+        speed *= 1.0f + FRAMETIME * 2.0f;
+        if (speed > target_speed) {
+          speed = target_speed;
+        }
+      }
+      FlockNormaliseXZ_006696e0(&step.x, &step.x);
+      dir = step;
+      FlockScaleXZ_00667c60(&step.x, &step.x, speed);
+      angle = FlockAngleXZ_006696e0(&dir.x);
+      if (spread) {
+        FlockAddXZ_00667c60(&step.x, &step.x, &away.x);
+      }
+      FlockScaleXZ_00667c60(&step.x, &step.x, FRAMETIME);
+      FlockAddXZ_00667c60(&pos.x, &pos.x, &step.x);
+      if (!(flock->flags & 0x4000)) {
+        if (flock->flags & 8) {
+          FlockBounce_00669620(&flock->area_size.x, &dir.x, &pos.x,
+                               &flock->center.x, -flock->radius);
+        } else {
+          FUN_006691c0(&flock->center.x, &pos.x, flock->area_radius,
+                       -flock->radius);
+        }
+      }
+      creature->pos = pos;
+      creature->angle = angle;
+      creature->speed = speed;
+      creature->dir = dir;
+      creature->segment = (u8)segment;
+    } else if (spawn) {
+      creature->flags = flags | 1;
+      flock->spawn_timer += flock->spawn_interval;
+      flock->spawned_count++;
+      if (flock->spawn_timer > 0.0f) {
+        spawn = 0;
+      }
+    }
+  }
+}
 // FUNCTION: LEGOBATMAN 0x0066acd0
 static __declspec(noinline) void FUN_0066acd0(void *world, GIZFLOCK *f) {
   if (f->w1bc != 0) {
