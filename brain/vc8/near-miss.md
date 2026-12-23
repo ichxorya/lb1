@@ -474,3 +474,5 @@ the diff shows. Right: what the source was. All seen on the address given.
   - values kept over a call only for the last of three axes: write the three as whole expressions and
     single assignments, no shared `range` local and no loop.
   - a global float loaded again where ours keeps it on the x87 stack: `extern`, not `static`.
+- [confirmed] **Our frame is a few vectors too small and all else agrees**: a local array has unused elements.
+  Take its size from the twin, `NUVEC axis[8]` with three used (0x007258f0, 76 % to exact).

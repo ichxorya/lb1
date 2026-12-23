@@ -3674,9 +3674,9 @@ struct Unk7258f0Cyl {
   f32 up[3];
 };
 
-// STUB: LEGOBATMAN 0x007258f0
+// FUNCTION: LEGOBATMAN 0x007258f0
 void FUN_007258f0(Unk7258f0Cyl *cylinder, NUMTX *matrix, NUVEC *offset) {
-  NUVEC axis[3];
+  NUVEC axis[8];
   u32 count = g_unk029f463c;
   NUVEC4 v[32];
   NUVEC4 centre;
