@@ -2243,6 +2243,22 @@ static inline VuVec operator-(const VuVec &a, const VuVec &b) {
   return difference;
 }
 
+static inline VuVec operator+(const VuVec &a, const VuVec &b) {
+  VuVec sum;
+  sum.x = a.x + b.x;
+  sum.y = a.y + b.y;
+  sum.z = a.z + b.z;
+  return sum;
+}
+
+static inline VuVec operator*(const VuVec &a, f32 scale) {
+  VuVec product;
+  product.x = a.x * scale;
+  product.y = a.y * scale;
+  product.z = a.z * scale;
+  return product;
+}
+
 // FUNCTION: LEGOBATMAN 0x007a0c10
 i32 ClassObjectList::GetAveragePosition(VuVec &average, f32 &radius) {
   VuVec positions[64];
@@ -2987,74 +3003,46 @@ void SceneObjectHelper::Initialise() {
   }
 }
 
-// STUB: LEGOBATMAN 0x007a26e0
+// FUNCTION: LEGOBATMAN 0x007a26e0
 void SplineKnot::Smooth() {
   VuVec before;
   VuVec after;
   VuVec centre;
-  __declspec(align(16)) VuVec delta;
+  __declspec(align(16)) VuVec out;
+  VuVec in;
   before.x = 0.0f;
   before.y = 0.0f;
   before.z = 0.0f;
   after.x = 0.0f;
   after.y = 0.0f;
   after.z = 0.0f;
-  centre.x = position.x;
-  centre.y = position.y;
-  centre.z = position.z;
+  VuVecCopy(centre, position);
   if (previous != NULL && next != NULL) {
-    before.x = next->position.x;
-    before.y = next->position.y;
-    before.z = next->position.z;
-    after.x = previous->position.x;
-    after.y = previous->position.y;
-    after.z = previous->position.z;
+    VuVecCopy(before, next->position);
+    VuVecCopy(after, previous->position);
   } else {
     if (next != NULL) {
-      before.x = next->position.x;
-      before.y = next->position.y;
-      before.z = next->position.z;
-      after.x = position.x;
-      after.y = position.y;
-      after.z = position.z;
+      VuVecCopy(before, next->position);
+      VuVecCopy(after, position);
     }
     if (previous != NULL) {
-      before.x = position.x;
-      before.y = position.y;
-      before.z = position.z;
-      after.x = previous->position.x;
-      after.y = previous->position.y;
-      after.z = previous->position.z;
+      VuVecCopy(before, position);
+      VuVecCopy(after, previous->position);
     }
   }
-  delta.x = before.x - after.x;
-  delta.y = before.y - after.y;
-  delta.z = before.z - after.z;
-  before.x = delta.x * 0.1f;
-  before.y = delta.y * 0.1f;
-  before.z = delta.z * 0.1f;
-  after.x = before.x + centre.x;
-  after.y = before.y + centre.y;
-  after.z = before.z + centre.z;
-  before.x = centre.x - before.x;
-  before.y = centre.y - before.y;
-  before.z = centre.z - before.z;
+  VuVec delta = (before - after) * 0.1f;
+  VuVecCopy(out, delta + centre);
+  VuVecCopy(in, centre - delta);
   if (spline != NULL) {
     if (spline->drop) {
-      after.y = after.y - 10.0;
+      out.y = out.y - 10.0;
     }
     if (spline->drop) {
-      before.y = before.y - 10.0;
+      in.y = in.y - 10.0;
     }
   }
-  out_tangent.x = after.x;
-  out_tangent.y = after.y;
-  out_tangent.z = after.z;
-  out_tangent.w = after.w;
-  in_tangent.x = before.x;
-  in_tangent.y = before.y;
-  in_tangent.z = before.z;
-  in_tangent.w = before.w;
+  VuVecCopy(out_tangent, out);
+  VuVecCopy(in_tangent, in);
 }
 
 // FUNCTION: LEGOBATMAN 0x007a28d0
@@ -3603,6 +3591,28 @@ void ClassEditorView::Serialise(EdStream &stream) {
     stream.memory_buffer = saved;
     g_unk009a92f0.SerialiseObjects(stream, source);
   }
+}
+
+// saga-pc VertexDeclarations.cpp PCVertexElementFill
+// FUNCTION: LEGOBATMAN 0x007a45c0
+static void PCVertexElementFill(D3DVERTEXELEMENT9 *element, u16 stream,
+                                u16 offset, u8 type, u8 method, u8 usage,
+                                u8 usage_index) {
+  element->Stream = stream;
+  element->Offset = offset;
+  element->Type = type;
+  element->Method = method;
+  element->Usage = usage;
+  element->UsageIndex = usage_index;
+}
+
+// Keeps PCVertexElementFill alive and static until its caller is in this file.
+void Unk_InlineUser_007a45c0(D3DVERTEXELEMENT9 *element, u16 stream, u16 offset,
+                             u8 type, u8 method, u8 usage, u8 usage_index) {
+  PCVertexElementFill(element, stream, offset, type, method, usage,
+                      usage_index);
+  PCVertexElementFill(element + 1, stream, offset, type, method, usage,
+                      usage_index);
 }
 
 // A 12-byte entry of a table sorted by its key.

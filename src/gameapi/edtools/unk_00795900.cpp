@@ -69,6 +69,13 @@ struct VuVec { // size 0x10
   void SetUnitZ();
   f32 &Component(i32 index);
   VuVec DividedBy(f32 value) const;
+  VuVec &operator*=(f32 scale) {
+    x *= scale;
+    y *= scale;
+    z *= scale;
+    return *this;
+  }
+  VuVec &operator/=(i32 scale);
   f32 Dot(const VuVec &other) const;
 #endif
 };
@@ -92,6 +99,9 @@ void VuVec::SetUnitZ() {
   z = 1.0f;
   w = 1.0f;
 }
+
+// FUNCTION: LEGOBATMAN 0x00795c20
+VuVec &VuVec::operator/=(i32 scale) { return *this *= 1.0f / scale; }
 
 // FUNCTION: LEGOBATMAN 0x00795c70
 static void NuPrim2DAddCLR(u32 c);
@@ -648,6 +658,12 @@ static inline void VuVecCopy(VuVec &destination, const VuVec &source) {
   destination.y = source.y;
   destination.z = source.z;
   destination.w = source.w;
+}
+
+static inline void VuVecScale(VuVec &product, const VuVec &a, f32 scale) {
+  product.x = a.x * scale;
+  product.y = a.y * scale;
+  product.z = a.z * scale;
 }
 
 static inline VuVec operator+(const VuVec &a, const VuVec &b) {
@@ -1340,19 +1356,12 @@ static inline i32 VuAngleDifference(i32 from, i32 to) {
   return difference;
 }
 
-static inline void Vec4Set(NUVEC4 &v, f32 x, f32 y, f32 z) {
-  v.w = 1.0f;
-  v.x = x;
-  v.y = y;
-  v.z = z;
-}
-
 // from saga-pc editor/edlevelall.cpp
-// STUB: LEGOBATMAN 0x00797a30
+// FUNCTION: LEGOBATMAN 0x00797a30
 void EdDrawPolySector(NUVEC *center, f32 radius, i32 axis, i32 first_angle,
                       i32 last_angle, i32 colour, i32 segments) {
-  NUVEC4 first;
-  __declspec(align(16)) NUVEC4 second;
+  __declspec(align(16)) VuVec first;
+  __declspec(align(16)) VuVec second;
   i32 step;
   i32 angle;
   i32 remaining;
@@ -1372,7 +1381,6 @@ void EdDrawPolySector(NUVEC *center, f32 radius, i32 axis, i32 first_angle,
   }
   do {
     i32 delta;
-    i32 next_angle;
     if (remaining > step) {
       delta = step;
       remaining -= step;
@@ -1380,25 +1388,31 @@ void EdDrawPolySector(NUVEC *center, f32 radius, i32 axis, i32 first_angle,
       delta = remaining;
       remaining = 0;
     }
-    next_angle = angle + delta;
+    i32 next_angle = angle + delta;
     switch (axis) {
     case 1:
-      Vec4Set(first, -radius * 0.0f, -radius * 0.0f, -radius);
-      NuVecRotateY((nuvec_s *)&first, (nuvec_s *)&first, -angle);
-      Vec4Set(second, -radius * 0.0f, -radius * 0.0f, -radius);
-      NuVecRotateY((nuvec_s *)&second, (nuvec_s *)&second, -next_angle);
+      first.SetUnitZ();
+      VuVecScale(first, first, -radius);
+      NuVecRotateY(&first.xyz, &first.xyz, -angle);
+      second.SetUnitZ();
+      VuVecScale(second, second, -radius);
+      NuVecRotateY(&second.xyz, &second.xyz, -next_angle);
       break;
     case 2:
-      Vec4Set(first, 0.0f * radius, radius, (0.0f * radius));
-      NuVecRotateZ((nuvec_s *)&first, (nuvec_s *)&first, -angle);
-      Vec4Set(second, 0.0f * radius, radius, 0.0f * radius);
-      NuVecRotateZ((nuvec_s *)&second, (nuvec_s *)&second, -next_angle);
+      first.SetUnitY();
+      VuVecScale(first, first, radius);
+      NuVecRotateZ(&first.xyz, &first.xyz, -angle);
+      second.SetUnitY();
+      VuVecScale(second, second, radius);
+      NuVecRotateZ(&second.xyz, &second.xyz, -next_angle);
       break;
     case 0:
-      Vec4Set(first, 0.0f * radius, 0.0f * radius, radius);
-      NuVecRotateX((nuvec_s *)&first, (nuvec_s *)&first, -angle);
-      Vec4Set(second, 0.0f * radius, 0.0f * radius, radius);
-      NuVecRotateX((nuvec_s *)&second, (nuvec_s *)&second, -next_angle);
+      first.SetUnitZ();
+      VuVecScale(first, first, radius);
+      NuVecRotateX(&first.xyz, &first.xyz, -angle);
+      second.SetUnitZ();
+      VuVecScale(second, second, radius);
+      NuVecRotateX(&second.xyz, &second.xyz, -next_angle);
       break;
     }
     first.x += center->x;
@@ -1407,7 +1421,7 @@ void EdDrawPolySector(NUVEC *center, f32 radius, i32 axis, i32 first_angle,
     second.x += center->x;
     second.y += center->y;
     second.z += center->z;
-    EdDrawPolyTri(center, (nuvec_s *)&first, (nuvec_s *)&second, colour);
+    EdDrawPolyTri(center, &first.xyz, &second.xyz, colour);
     angle = next_angle;
   } while (remaining > 0);
 }
