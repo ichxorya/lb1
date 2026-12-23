@@ -7,6 +7,7 @@
 #include "../nu2api/numath/nuinline_unk.h"
 #include "../nu2api/numath/numtx_inline_unk.h"
 #include "../nu2api/numath/nutrig_unk.h"
+#include "../nu2api/numath/nuvec4.h"
 #include "gameapi_types.h"
 #include <stdio.h>
 #include <string.h>
@@ -140,6 +141,24 @@ static void CustomiserMtxMulUnk(f32 *dst, f32 *a, f32 *b) {
   t[14] = a[13] * b[6] + a[12] * b[2] + a[14] * b[10] + a[15] * b[14];
   t[15] = 1.0f;
   NuMtxCopyInline(dst, t);
+}
+
+struct PC_GEOMETRY_BASIS_VECTOR {
+  f32 x, y, z, w;
+  PC_GEOMETRY_BASIS_VECTOR(const NUVEC4 &vector);
+};
+
+static inline void SetGeometryBasisVector(PC_GEOMETRY_BASIS_VECTOR &output,
+                                          f32 x, f32 y, f32 z, f32 w) {
+  output.x = x;
+  output.y = y;
+  output.z = z;
+  output.w = w;
+}
+
+// FUNCTION: LEGOBATMAN 0x0060fe00
+PC_GEOMETRY_BASIS_VECTOR::PC_GEOMETRY_BASIS_VECTOR(const NUVEC4 &vector) {
+  SetGeometryBasisVector(*this, vector.x, vector.y, vector.z, vector.w);
 }
 
 // FUNCTION: LEGOBATMAN 0x0060fef0

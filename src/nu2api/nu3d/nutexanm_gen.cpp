@@ -1727,7 +1727,7 @@ struct PC_HG_SHADOW_GROUP { // size 0x10
 extern i32 g_unk009a7750; // saga: PCShadowSurfaceSamplingEnabled
 i32 FUN_006f2490(NUVEC *mins, NUVEC *maxs, NUMTX *mtx, f32 r, i32 z);
 
-// STUB: LEGOBATMAN 0x007143f0
+// FUNCTION: LEGOBATMAN 0x007143f0
 // from saga-pc nu2api/nu3d_includes.cpp (NuHGobjRndrRandShadowSurfacePoints)
 i32 FUN_007143f0(NUHGOBJ_EVAL *object, NUMTX *world, NUMTX *joints, i32 count,
                  NUVEC *positions, i32 exclusion_mask) {
@@ -1738,8 +1738,6 @@ i32 FUN_007143f0(NUHGOBJ_EVAL *object, NUMTX *world, NUMTX *joints, i32 count,
   i32 index;
   NUMTX combined;
   f32 point[4];
-  i32 matrix_ready;
-  i32 n;
 
   if (g_unk009a7750 == 0) {
     return 0;
@@ -1774,58 +1772,52 @@ i32 FUN_007143f0(NUHGOBJ_EVAL *object, NUMTX *world, NUMTX *joints, i32 count,
     }
     index = 0;
     for (group = object->shadow_groups; group->joint_index != 255; ++group) {
-      if (count != 0) {
-        matrix_ready = 0;
-        for (i = 0; i < group->ellipse_count; ++i) {
-          if (exclusion_mask != 0 &&
-              (group->ellipses[i].flags & exclusion_mask) != 0) {
-            continue;
-          }
-          i16 *slot = &counts[index];
-          if (*slot != 0) {
-            if (matrix_ready == 0) {
-              NuMtxMulVU0(&combined, &joints[group->joint_index], world);
-              matrix_ready = 1;
-            }
-            if (*slot > 0) {
-              NUVEC *out = &positions[count];
+      i32 matrix_ready;
 
-              n = *slot;
-              count -= n;
-              do {
-                FUN_007141c0(point, &combined,
-                             (Unk7142e0Mtx *)&group->ellipses[i]);
-                *--out = *(NUVEC *)point;
-              } while (--n != 0);
-            }
-          }
-          ++index;
-        }
-        for (i = 0; i < group->cylinder_count; ++i) {
-          if (exclusion_mask != 0 &&
-              (group->ellipses[i].flags & exclusion_mask) != 0) {
-            continue;
-          }
-          i16 *slot = &counts[index];
-          if (*slot != 0) {
-            if (matrix_ready == 0) {
-              NuMtxMulVU0(&combined, &joints[group->joint_index], world);
-              matrix_ready = 1;
-            }
-            if (*slot > 0) {
-              NUVEC *out = &positions[count];
+      if (count == 0) {
+        continue;
+      }
+      matrix_ready = 0;
+      for (i = 0; i < group->ellipse_count; ++i) {
+        i32 j;
 
-              n = *slot;
-              count -= n;
-              do {
-                FUN_007142e0(point, &combined,
-                             (Unk7142e0Mtx *)&group->cylinders[i]);
-                *--out = *(NUVEC *)point;
-              } while (--n != 0);
-            }
-          }
-          ++index;
+        if (exclusion_mask != 0 &&
+            (group->ellipses[i].flags & exclusion_mask) != 0) {
+          continue;
         }
+        if (counts[index] != 0) {
+          if (matrix_ready == 0) {
+            NuMtxMulVU0(&combined, &joints[group->joint_index], world);
+            matrix_ready = 1;
+          }
+          for (j = 0; j < counts[index]; ++j) {
+            FUN_007141c0(point, &combined, (Unk7142e0Mtx *)&group->ellipses[i]);
+            --count;
+            positions[count] = *(NUVEC *)point;
+          }
+        }
+        ++index;
+      }
+      for (i = 0; i < group->cylinder_count; ++i) {
+        i32 j;
+
+        if (exclusion_mask != 0 &&
+            (group->ellipses[i].flags & exclusion_mask) != 0) {
+          continue;
+        }
+        if (counts[index] != 0) {
+          if (matrix_ready == 0) {
+            NuMtxMulVU0(&combined, &joints[group->joint_index], world);
+            matrix_ready = 1;
+          }
+          for (j = 0; j < counts[index]; ++j) {
+            FUN_007142e0(point, &combined,
+                         (Unk7142e0Mtx *)&group->cylinders[i]);
+            --count;
+            positions[count] = *(NUVEC *)point;
+          }
+        }
+        ++index;
       }
     }
   }
