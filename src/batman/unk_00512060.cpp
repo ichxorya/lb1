@@ -136,7 +136,7 @@ extern Unk512150Save *g_9c59cc;
 // GLOBAL: LEGOBATMAN 0x00945a70
 extern Unk512150Vec g_945a70;
 
-// STUB: LEGOBATMAN 0x00512150
+// FUNCTION: LEGOBATMAN 0x00512150
 void LightFlickerOverlay::Update(f32 dt) {
   InteractiveDisplay::Update(dt);
   f234 = 0.0f;
@@ -170,8 +170,10 @@ void LightFlickerOverlay::Update(f32 dt) {
       __declspec(align(16)) Unk512150Vec pos = g_945a70;
       GetUnk716ae0(&pos);
       i32 r = NuRandInt();
+      f32 cosine = NuSinApprox(r + 0x4000);
+      f32 sine = NuSinApprox(r);
       Unk512150Vec d;
-      NuVec4Set(&d.x, NuSinApprox(r), 0.0f, NuSinApprox(r + 0x4000), 1.0f);
+      NuVec4Set(&d.x, sine, 0.0f, cosine, 1.0f);
       NuVecScaleInline(&d.x, &d.x, (f64)0.2f / f348);
       NuVecAddInline(&pos.x, &pos.x, &d.x);
       GameAudio_PlaySfx(0x83, &pos, 0, 0);

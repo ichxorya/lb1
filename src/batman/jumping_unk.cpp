@@ -2529,8 +2529,7 @@ struct Unk4be910Obj {
   i16 w162c; // 0x162c
 };
 
-// STUB: LEGOBATMAN 0x004be910
-// Twin TakeHitCode's body; only two x87 add operand orders in the box differ.
+// FUNCTION: LEGOBATMAN 0x004be910
 void FUN_004be910(GameObject_s *obj) {
   Unk4be910Obj *object = (Unk4be910Obj *)obj;
   i32 active = 0;
@@ -2563,8 +2562,8 @@ void FUN_004be910(GameObject_s *obj) {
         mode = 2;
         GameObject_s *p = PlayerIdToGameObj(object->hit_variant);
         if (p != 0) {
-          f32 r = object->radius * 1.5;
           Unk4be910Vec *pos = &object->collision_position;
+          f32 r = object->radius * 1.5;
           Unk4be910Vec lo, hi;
           lo.x = pos->x - r;
           lo.z = object->collision_position.z - r;
@@ -2639,7 +2638,7 @@ void FUN_004be910(GameObject_s *obj) {
     }
     timer = object->context_timer - FRAMETIME;
     object->context_timer = timer;
-    if (timer <= 0.0f) {
+    if (object->context_timer <= 0.0f) {
       object->character_context = -1;
     }
     break;

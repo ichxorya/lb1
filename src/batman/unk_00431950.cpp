@@ -1511,7 +1511,7 @@ extern f32 g_unk00a96078;
 // GLOBAL: LEGOBATMAN 0x0085231c
 extern char g_unk0085231c[];
 
-// STUB: LEGOBATMAN 0x00433970
+// FUNCTION: LEGOBATMAN 0x00433970
 void FUN_00433970(Unk433b50Obj *obj, NUVEC *position) {
   if (obj != 0 && !(obj->f1bc <= 0.0f)) {
     NUVEC v = *position;
@@ -1519,13 +1519,15 @@ void FUN_00433970(Unk433b50Obj *obj, NUVEC *position) {
     NUVEC w;
     w.y = v.y;
     if (obj->flags & 0x8000) {
+      f32 x = v.x;
+      f32 z = v.z;
       w.x = obj->position.x + 0.0f;
       w.z = obj->position.z + 0.0f;
       if (obj->position.y > v.y) {
         w.y = obj->position.y;
       }
-      v.x = (w.x + v.x) * 0.5;
-      v.z = (w.z + v.z) * 0.5;
+      v.x = (w.x + x) * 0.5;
+      v.z = (w.z + z) * 0.5;
       v.y = (v.y + (w.y + (f64)0.05f)) * 0.5;
     }
     v.y -= (f64)0.085f;

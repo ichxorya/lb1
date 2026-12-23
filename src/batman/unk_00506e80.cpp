@@ -324,7 +324,15 @@ struct GIZTURRET_s {
   char pad0[0xe4];
   u32 fe4; // 0xe4, cleared when the turret is shut down
   char pade8[0x13a - 0xe8];
-  u16 flags; // 0x13a, bit 1 set = shooting
+  union {
+    u16 flags; // 0x13a
+    struct {
+      u16 f13a_0 : 1;
+      u16 shooting : 1;
+      u16 f13a_2 : 3;
+      u16 f13a_5 : 1;
+    };
+  };
 };
 i32 NuSpecialExistsFn(nuhspecial_s *special);
 nuvec_s *NuSpecialGetDrawPos(nuhspecial_s *special);
@@ -332,7 +340,7 @@ nuvec_s *NuSpecialGetDrawPos(nuhspecial_s *special);
 extern u8 *g_unk009cebf8;
 // GLOBAL: LEGOBATMAN 0x009cebfc
 extern u8 *g_unk009cebfc;
-// STUB: LEGOBATMAN 0x00507700
+// FUNCTION: LEGOBATMAN 0x00507700
 void EvilHarbourA_Update(WORLDINFO_s *world) {
   if (g_unk009cebf0 != 0 && NuSpecialExistsFn(&g_unk009cebe4)) {
     nuvec_s *pos = NuSpecialGetDrawPos(&g_unk009cebe4);
@@ -345,8 +353,7 @@ void EvilHarbourA_Update(WORLDINFO_s *world) {
   } else if (*(f32 *)((u8 *)g_unk009cebe0 + 0x28) == 2.0f) {
     g_unk009cebf8 = *(u8 **)((u8 *)world->aiSys2bf8 + 0x169c);
   }
-  if (*(f32 *)((u8 *)g_unk009cebe0 + 0x28) != 0.0f &&
-      !(g_unk009cebd8->flags & 0x20)) {
+  if (*(f32 *)((u8 *)g_unk009cebe0 + 0x28) != 0.0f && !g_unk009cebd8->f13a_5) {
     SearchLight_UpdateTarget((Obj00507520 *)&g_unk009cebd8,
                              (Obj00507460A *)world);
   } else if (g_unk009cebf8 != 0 && g_unk009cebf8[0x257] == 0 &&
@@ -355,7 +362,7 @@ void EvilHarbourA_Update(WORLDINFO_s *world) {
     g_unk009cebf4->f8 += FRAMETIME;
     SearchLight_Reticule((Obj00507460B *)&g_unk009cebd8, (Obj00507460A *)world);
   } else {
-    g_unk009cebd8->flags &= ~2;
+    g_unk009cebd8->shooting = 0;
     g_unk009cebfc = 0;
     g_unk009cebf8 = 0;
     g_unk009cebd8->fe4 = 0;
