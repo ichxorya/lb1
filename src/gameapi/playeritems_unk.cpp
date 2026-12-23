@@ -530,6 +530,506 @@ i16 PlayerItemTypeSys_ParseLocator(NUFPAR *par, PLAYERITEMTYPE_s *type,
   return loc->id;
 }
 
+// Same layout as PLAYERITEMTYPE_s below; this is the whole of it.
+struct ItemTypeDef {
+  char name[0x20];         // 0x00
+  char bolt_type[0x10];    // 0x20
+  u64 flags;               // 0x30
+  f32 hold_time;           // 0x38
+  f32 respawn_time;        // 0x3c
+  f32 lifetime;            // 0x40
+  nuvec_s special_offset;  // 0x44
+  nuvec_s shoot_offset;    // 0x50
+  Unk5ee210Loc hold;       // 0x5c
+  Unk5ee210Loc putaway[2]; // 0x80
+  i16 level_object;        // 0xc8
+  i16 throw_action;
+  i16 bash_action;
+  i16 idle_action;
+  i16 in_action;
+  i16 out_action;
+  i16 shoot_action;
+  i16 shootback_action;
+  i16 shootleft_action;
+  i16 shootright_action;
+  i16 run_action;
+  i16 walk_action;
+  i16 tiptoe_action;
+  i16 jump_action;
+  i16 land_action; // 0xe4
+  i16 sfx_pickup;
+  i16 sfx_putdown;
+  i16 sfx_shoot;
+  i16 sfx_smash;
+  i16 sfx_update;
+  i16 sfx_putaway;
+  i16 sfx_takeout;
+  i16 sfx_bash;     // 0xf4
+  u16 plug_mask;    // 0xf6
+  i16 terrain_id;   // 0xf8
+  u8 max_ammo;      // 0xfa
+  u8 bolt_id;       // 0xfb
+  u8 rating;        // 0xfc
+  i8 putaway_count; // 0xfd
+  u8 index;         // 0xfe
+  u8 padff;
+  nuhspecial_s special; // 0x100
+  i16 gdeb_kill[3];     // 0x10c
+  i16 pdeb_kill[3];     // 0x112
+};
+struct ItemTypeDefs {
+  ItemTypeDef *types;
+  i32 count;
+};
+
+int NuFileOpen(char *path, int mode);
+void NuFileClose(int file);
+NUFPAR *NuFParOpen(int file_handle);
+void NuFParClose(NUFPAR *parser);
+void *GameBufferAlloc(variptr_u *buf, variptr_u *buf_end, i32 size);
+i32 ActionFromName(const char *name);
+i32 PARTLookupType(char *name);
+i32 LookupDebrisEffect(char *name);
+i32 LevelObject_FindIndexFromName(char *name);
+i32 GetSfxId(const char *name);
+i32 NuSpecialFind(nugscn_s *scene, nuhspecial_s *out, char *name, i32 flag);
+// GLOBAL: LEGOBATMAN 0x00a958ac
+extern nugscn_s *g_unk00a958ac;
+
+// FUNCTION: LEGOBATMAN 0x005ee5a0
+PLAYERITEMTYPESYS_s *PlayerItemTypeSys_Load(char *file, nugscn_s *scene,
+                                            variptr_u *buffer,
+                                            variptr_u *buffer_end) {
+  ItemTypeDefs *types = 0;
+  i32 handle = NuFileOpen(file, 0);
+  if (handle != 0) {
+    i32 count = 0;
+    NUFPAR *par = NuFParOpen(handle);
+    if (par != 0) {
+      while (NuFParGetLine(par) != 0) {
+        if (NuFParGetWord(par) != 0 &&
+            NuStrICmp("item_type", par->word_buf) == 0) {
+          count++;
+        }
+      }
+      NuFParClose(par);
+      if (count != 0) {
+        types = (ItemTypeDefs *)GameBufferAlloc(buffer, buffer_end,
+                                                sizeof(ItemTypeDefs));
+        if (types != 0) {
+          types->types = (ItemTypeDef *)GameBufferAlloc(
+              buffer, buffer_end, count * sizeof(ItemTypeDef));
+          if (types->types != 0) {
+            par = NuFParOpen(handle);
+            if (par != 0) {
+              i32 in_type = 0;
+              while (NuFParGetLine(par) != 0) {
+                if (NuFParGetWord(par) == 0) {
+                  continue;
+                }
+                if (in_type != 0) {
+                  if (NuStrICmp(par->word_buf, "}") == 0) {
+                    if (NuStrLen(types->types[types->count].name) != 0) {
+                      if (types->types[types->count].hold.id != -1) {
+                        if (types->types[types->count].hold.id ==
+                            DefinedLocators_FindIX("left_hand")) {
+                          types->types[types->count].flags |= 0x400;
+                        } else {
+                          types->types[types->count].flags |= 0x800;
+                        }
+                      }
+                      types->types[types->count].index = types->count;
+                      if (PlayerItemTypeSys != 0) {
+                        types->types[types->count].index +=
+                            PlayerItemTypeSys->count;
+                      }
+                      types->count++;
+                    }
+                    in_type = 0;
+                  } else if (NuStrICmp(par->word_buf, "obj") == 0) {
+                    if (NuFParGetWord(par) != 0) {
+                      NuStrNCpy(types->types[types->count].name, par->word_buf,
+                                0x20);
+                      if (PlayerItemTypeSys != 0) {
+                        ItemTypeDef *base =
+                            (ItemTypeDef *)PlayerItemType_FindFromIx(
+                                FUN_005ee0f0(par->word_buf));
+                        if (base != 0) {
+                          types->types[types->count] = *base;
+                        }
+                      }
+                      if (NuSpecialFind(scene,
+                                        &types->types[types->count].special,
+                                        par->word_buf, 1) == 0) {
+                        NuSpecialFind(g_unk00a958ac,
+                                      &types->types[types->count].special,
+                                      "defaultitem", 1);
+                      }
+                      types->types[types->count].level_object =
+                          LevelObject_FindIndexFromName(par->word_buf);
+                    }
+                  } else if (NuStrICmp(par->word_buf, "reference") == 0) {
+                    if (NuFParGetWord(par) != 0) {
+                      if (PlayerItemTypeSys != 0) {
+                        ItemTypeDef *base =
+                            (ItemTypeDef *)PlayerItemType_FindFromIx(
+                                FUN_005ee0f0(par->word_buf));
+                        if (base != 0) {
+                          char name[0x20];
+                          NuStrNCpy(name, types->types[types->count].name,
+                                    0x20);
+                          i16 level_object =
+                              types->types[types->count].level_object;
+                          nuhspecial_s special =
+                              types->types[types->count].special;
+                          types->types[types->count] = *base;
+                          NuStrNCpy(types->types[types->count].name, name,
+                                    0x20);
+                          types->types[types->count].level_object =
+                              level_object;
+                          types->types[types->count].special = special;
+                        }
+                      }
+                    }
+                  } else if (NuStrICmp(par->word_buf, "maya_special_offset") ==
+                             0) {
+                    types->types[types->count].special_offset.x =
+                        NuFParGetFloat(par) * 0.1f;
+                    types->types[types->count].special_offset.y =
+                        NuFParGetFloat(par) * 0.1f;
+                    types->types[types->count].special_offset.z =
+                        NuFParGetFloat(par) * -0.1f;
+                  } else if (NuStrICmp(par->word_buf, "special_offset") == 0) {
+                    types->types[types->count].special_offset.x =
+                        NuFParGetFloat(par);
+                    types->types[types->count].special_offset.y =
+                        NuFParGetFloat(par);
+                    types->types[types->count].special_offset.z =
+                        NuFParGetFloat(par);
+                  } else if (NuStrICmp(par->word_buf, "maya_shoot_offset") ==
+                             0) {
+                    types->types[types->count].shoot_offset.x =
+                        NuFParGetFloat(par) * 0.1f;
+                    types->types[types->count].shoot_offset.y =
+                        NuFParGetFloat(par) * 0.1f;
+                    types->types[types->count].shoot_offset.z =
+                        NuFParGetFloat(par) * -0.1f;
+                  } else if (NuStrICmp(par->word_buf, "shoot_offset") == 0) {
+                    types->types[types->count].shoot_offset.x =
+                        NuFParGetFloat(par);
+                    types->types[types->count].shoot_offset.y =
+                        NuFParGetFloat(par);
+                    types->types[types->count].shoot_offset.z =
+                        NuFParGetFloat(par);
+                  } else if (NuStrICmp(par->word_buf, "max_ammo") == 0) {
+                    types->types[types->count].max_ammo = NuFParGetInt(par);
+                  } else if (NuStrICmp(par->word_buf, "rating") == 0) {
+                    types->types[types->count].rating = NuFParGetInt(par);
+                  } else if (NuStrICmp(par->word_buf, "hold_time") == 0) {
+                    types->types[types->count].hold_time = NuFParGetFloat(par);
+                  } else if (NuStrICmp(par->word_buf, "respawn_time") == 0) {
+                    types->types[types->count].respawn_time =
+                        NuFParGetFloat(par);
+                  } else if (NuStrICmp(par->word_buf, "lifetime") == 0) {
+                    types->types[types->count].lifetime = NuFParGetFloat(par);
+                  } else if (NuStrICmp(par->word_buf, "throw_action") == 0) {
+                    if (NuFParGetWord(par) != 0) {
+                      types->types[types->count].throw_action =
+                          ActionFromName(par->word_buf);
+                    }
+                  } else if (NuStrICmp(par->word_buf, "bash_action") == 0) {
+                    if (NuFParGetWord(par) != 0) {
+                      types->types[types->count].bash_action =
+                          ActionFromName(par->word_buf);
+                    }
+                  } else if (NuStrICmp(par->word_buf, "idle_action") == 0) {
+                    if (NuFParGetWord(par) != 0) {
+                      types->types[types->count].idle_action =
+                          ActionFromName(par->word_buf);
+                    }
+                  } else if (NuStrICmp(par->word_buf, "in_action") == 0) {
+                    if (NuFParGetWord(par) != 0) {
+                      types->types[types->count].in_action =
+                          ActionFromName(par->word_buf);
+                    }
+                  } else if (NuStrICmp(par->word_buf, "out_action") == 0) {
+                    if (NuFParGetWord(par) != 0) {
+                      types->types[types->count].out_action =
+                          ActionFromName(par->word_buf);
+                    }
+                  } else if (NuStrICmp(par->word_buf, "shoot_action") == 0) {
+                    if (NuFParGetWord(par) != 0) {
+                      types->types[types->count].shoot_action =
+                          ActionFromName(par->word_buf);
+                    }
+                  } else if (NuStrICmp(par->word_buf, "shootback_action") ==
+                             0) {
+                    if (NuFParGetWord(par) != 0) {
+                      types->types[types->count].shootback_action =
+                          ActionFromName(par->word_buf);
+                    }
+                  } else if (NuStrICmp(par->word_buf, "shootleft_action") ==
+                             0) {
+                    if (NuFParGetWord(par) != 0) {
+                      types->types[types->count].shootleft_action =
+                          ActionFromName(par->word_buf);
+                    }
+                  } else if (NuStrICmp(par->word_buf, "shootright_action") ==
+                             0) {
+                    if (NuFParGetWord(par) != 0) {
+                      types->types[types->count].shootright_action =
+                          ActionFromName(par->word_buf);
+                    }
+                  } else if (NuStrICmp(par->word_buf, "run_action") == 0) {
+                    if (NuFParGetWord(par) != 0) {
+                      types->types[types->count].run_action =
+                          ActionFromName(par->word_buf);
+                    }
+                  } else if (NuStrICmp(par->word_buf, "walk_action") == 0) {
+                    if (NuFParGetWord(par) != 0) {
+                      types->types[types->count].walk_action =
+                          ActionFromName(par->word_buf);
+                    }
+                  } else if (NuStrICmp(par->word_buf, "tiptoe_action") == 0) {
+                    if (NuFParGetWord(par) != 0) {
+                      types->types[types->count].tiptoe_action =
+                          ActionFromName(par->word_buf);
+                    }
+                  } else if (NuStrICmp(par->word_buf, "jump_action") == 0) {
+                    if (NuFParGetWord(par) != 0) {
+                      types->types[types->count].jump_action =
+                          ActionFromName(par->word_buf);
+                    }
+                  } else if (NuStrICmp(par->word_buf, "land_action") == 0) {
+                    if (NuFParGetWord(par) != 0) {
+                      types->types[types->count].land_action =
+                          ActionFromName(par->word_buf);
+                    }
+                  } else if (NuStrICmp(par->word_buf, "bolttype") == 0) {
+                    if (NuFParGetWord(par) != 0) {
+                      NuStrNCpy(types->types[types->count].bolt_type,
+                                par->word_buf, 0x10);
+                    }
+                  } else if (NuStrICmp(par->word_buf, "plug_id") == 0) {
+                    u32 id = NuFParGetInt(par);
+                    if (id >= 1 && id <= 16) {
+                      types->types[types->count].plug_mask |= 1 << (id - 1);
+                    }
+                  } else if (NuStrICmp(par->word_buf, "terrain_id") == 0) {
+                    types->types[types->count].terrain_id = NuFParGetInt(par);
+                  } else if (NuStrICmp(par->word_buf, "gdeb_kill") == 0) {
+                    if (NuFParGetWord(par) != 0) {
+                      for (i32 i = 0; i < 3; i++) {
+                        if (types->types[types->count].gdeb_kill[i] == -1) {
+                          types->types[types->count].gdeb_kill[i] =
+                              LookupDebrisEffect(par->word_buf);
+                          break;
+                        }
+                      }
+                    }
+                  } else if (NuStrICmp(par->word_buf, "pdeb_kill") == 0) {
+                    if (NuFParGetWord(par) != 0) {
+                      for (i32 i = 0; i < 3; i++) {
+                        if (types->types[types->count].pdeb_kill[i] == -1) {
+                          types->types[types->count].pdeb_kill[i] =
+                              PARTLookupType(par->word_buf);
+                          break;
+                        }
+                      }
+                    }
+                  } else if (NuStrICmp(par->word_buf, "sfx_pickup") == 0) {
+                    if (NuFParGetWord(par) != 0) {
+                      types->types[types->count].sfx_pickup =
+                          GetSfxId(par->word_buf);
+                    }
+                  } else if (NuStrICmp(par->word_buf, "sfx_putdown") == 0) {
+                    if (NuFParGetWord(par) != 0) {
+                      types->types[types->count].sfx_putdown =
+                          GetSfxId(par->word_buf);
+                    }
+                  } else if (NuStrICmp(par->word_buf, "sfx_shoot") == 0) {
+                    if (NuFParGetWord(par) != 0) {
+                      types->types[types->count].sfx_shoot =
+                          GetSfxId(par->word_buf);
+                    }
+                  } else if (NuStrICmp(par->word_buf, "sfx_smash") == 0) {
+                    if (NuFParGetWord(par) != 0) {
+                      types->types[types->count].sfx_smash =
+                          GetSfxId(par->word_buf);
+                    }
+                  } else if (NuStrICmp(par->word_buf, "sfx_update") == 0) {
+                    if (NuFParGetWord(par) != 0) {
+                      types->types[types->count].sfx_update =
+                          GetSfxId(par->word_buf);
+                    }
+                  } else if (NuStrICmp(par->word_buf, "sfx_putaway") == 0) {
+                    if (NuFParGetWord(par) != 0) {
+                      types->types[types->count].sfx_putaway =
+                          GetSfxId(par->word_buf);
+                    }
+                  } else if (NuStrICmp(par->word_buf, "sfx_takeout") == 0) {
+                    if (NuFParGetWord(par) != 0) {
+                      types->types[types->count].sfx_takeout =
+                          GetSfxId(par->word_buf);
+                    }
+                  } else if (NuStrICmp(par->word_buf, "sfx_bash") == 0) {
+                    if (NuFParGetWord(par) != 0) {
+                      types->types[types->count].sfx_bash =
+                          GetSfxId(par->word_buf);
+                    }
+                  } else if (NuStrICmp(par->word_buf, "gun") == 0) {
+                    types->types[types->count].flags |= 0x1;
+                  } else if (NuStrICmp(par->word_buf, "bash") == 0) {
+                    types->types[types->count].flags |= 0x4;
+                  } else if (NuStrICmp(par->word_buf, "throw") == 0) {
+                    types->types[types->count].flags |= 0x2;
+                  } else if (NuStrICmp(par->word_buf, "smash") == 0) {
+                    types->types[types->count].flags |= 0x8;
+                  } else if (NuStrICmp(par->word_buf, "dig") == 0) {
+                    types->types[types->count].flags |= 0x10;
+                  } else if (NuStrICmp(par->word_buf, "mechanic") == 0) {
+                    types->types[types->count].flags |= 0x20;
+                  } else if (NuStrICmp(par->word_buf, "paddle") == 0) {
+                    types->types[types->count].flags |= 0x40;
+                  } else if (NuStrICmp(par->word_buf, "banana") == 0) {
+                    types->types[types->count].flags |= 0x100;
+                  } else if (NuStrICmp(par->word_buf, "torch") == 0) {
+                    types->types[types->count].flags |= 0x80;
+                  } else if (NuStrICmp(par->word_buf, "crank_handle") == 0) {
+                    types->types[types->count].flags |= 0x200;
+                  } else if (NuStrICmp(par->word_buf, "explode") == 0) {
+                    types->types[types->count].flags |= 0x1000;
+                  } else if (NuStrICmp(par->word_buf, "damage") == 0) {
+                    types->types[types->count].flags |= 0x2000;
+                  } else if (NuStrICmp(par->word_buf, "cannot_be_put_away") ==
+                             0) {
+                    types->types[types->count].flags |= 0x4000;
+                  } else if (NuStrICmp(par->word_buf, "hide_inside") == 0) {
+                    types->types[types->count].flags |= 0x8000;
+                  } else if (NuStrICmp(par->word_buf, "metal") == 0) {
+                    types->types[types->count].flags |= 0x10000;
+                  } else if (NuStrICmp(par->word_buf, "spear") == 0) {
+                    types->types[types->count].flags |= 0x20000;
+                  } else if (NuStrICmp(par->word_buf, "machinegun") == 0) {
+                    types->types[types->count].flags |= 0x40001;
+                  } else if (NuStrICmp(par->word_buf, "book") == 0) {
+                    types->types[types->count].flags |= 0x100000;
+                  } else if (NuStrICmp(par->word_buf, "supercarry") == 0) {
+                    types->types[types->count].flags |= 0x80000;
+                  } else if (NuStrICmp(par->word_buf, "whip") == 0) {
+                    types->types[types->count].flags |= 0x200000;
+                  } else if (NuStrICmp(par->word_buf, "no_bounce") == 0) {
+                    types->types[types->count].flags |= 0x400000;
+                  } else if (NuStrICmp(par->word_buf, "can_destroy_shiny") ==
+                             0) {
+                    types->types[types->count].flags |= 0x800000;
+                  } else if (NuStrICmp(par->word_buf, "throw_cant_stun") == 0) {
+                    types->types[types->count].flags |= 0x1000000;
+                  } else if (NuStrICmp(par->word_buf, "sword") == 0) {
+                    types->types[types->count].flags |= 0x2000000;
+                  } else if (NuStrICmp(par->word_buf, "can_pickup_thrown") ==
+                             0) {
+                    types->types[types->count].flags |= 0x4000000;
+                  } else if (NuStrICmp(par->word_buf,
+                                       "can_throw_with_attack_button") == 0) {
+                    types->types[types->count].flags |= 0x8000000;
+                  } else if (NuStrICmp(par->word_buf, "ai_can_throw") == 0) {
+                    types->types[types->count].flags |= 0x10000002;
+                  } else if (NuStrICmp(par->word_buf, "dont_drop_when_die") ==
+                             0) {
+                    types->types[types->count].flags |= 0x20000000;
+                  } else if (NuStrICmp(par->word_buf,
+                                       "cannot_snatch_off_opponent") == 0) {
+                    types->types[types->count].flags |= 0x8000000000ull;
+                  } else if (NuStrICmp(par->word_buf, "cannot_whip_grab") ==
+                             0) {
+                    types->types[types->count].flags |= 0x40000000;
+                  } else if (NuStrICmp(par->word_buf, "explode_on_impact") ==
+                             0) {
+                    types->types[types->count].flags |= 0x80000000;
+                  } else if (NuStrICmp(par->word_buf, "combo") == 0) {
+                    types->types[types->count].flags |= 0x100000000ull;
+                  } else if (NuStrICmp(par->word_buf, "target_auto_collects") ==
+                             0) {
+                    types->types[types->count].flags |= 0x200000000ull;
+                  } else if (NuStrICmp(par->word_buf, "can_shoot_and_run") ==
+                             0) {
+                    types->types[types->count].flags |= 0x400000000ull;
+                  } else if (NuStrICmp(par->word_buf, "pickup_glow") == 0) {
+                    types->types[types->count].flags |= 0x800000000ull;
+                  } else if (NuStrICmp(par->word_buf, "pickup_show") == 0) {
+                    types->types[types->count].flags |= 0x1000000000ull;
+                  } else if (NuStrICmp(par->word_buf, "party_cant_use") == 0) {
+                    types->types[types->count].flags |= 0x2000000000ull;
+                  } else if (NuStrICmp(par->word_buf, "wrong_grail") == 0) {
+                    types->types[types->count].flags |= 0x4000000000ull;
+                  } else if (NuStrICmp(par->word_buf, "can_shoot_shiny") == 0) {
+                    types->types[types->count].flags |= 0x10000000000ull;
+                  } else if (NuStrICmp(par->word_buf,
+                                       "pushbackactiveplayers") == 0) {
+                    types->types[types->count].flags |= 0x20000000000ull;
+                  } else if (NuStrICmp(par->word_buf, "hold_locator") == 0) {
+                    PlayerItemTypeSys_ParseLocator(
+                        par, (PLAYERITEMTYPE_s *)&types->types[types->count],
+                        0);
+                  } else if (NuStrICmp(par->word_buf, "putaway_locator") == 0) {
+                    if (types->types[types->count].putaway_count < 2) {
+                      PlayerItemTypeSys_ParseLocator(
+                          par, (PLAYERITEMTYPE_s *)&types->types[types->count],
+                          1);
+                    } else {
+                      PlayerItemTypeSys_ParseLocator(par, 0, 2);
+                    }
+                  }
+                } else if (NuStrICmp(par->word_buf, "item_type") == 0) {
+                  in_type = 1;
+                  memset(&types->types[types->count], 0, sizeof(ItemTypeDef));
+                  types->types[types->count].throw_action = -1;
+                  types->types[types->count].bash_action = -1;
+                  types->types[types->count].idle_action = -1;
+                  types->types[types->count].in_action = -1;
+                  types->types[types->count].out_action = -1;
+                  types->types[types->count].shoot_action = -1;
+                  types->types[types->count].shootback_action = -1;
+                  types->types[types->count].shootleft_action = -1;
+                  types->types[types->count].shootright_action = -1;
+                  types->types[types->count].run_action = -1;
+                  types->types[types->count].walk_action = -1;
+                  types->types[types->count].tiptoe_action = -1;
+                  types->types[types->count].jump_action = -1;
+                  types->types[types->count].land_action = -1;
+                  types->types[types->count].hold_time = 5.0f;
+                  types->types[types->count].respawn_time = 10.0f;
+                  for (i32 i = 0; i < 3; i++) {
+                    types->types[types->count].gdeb_kill[i] = -1;
+                    types->types[types->count].pdeb_kill[i] = -1;
+                  }
+                  types->types[types->count].sfx_pickup = -1;
+                  types->types[types->count].sfx_putdown = -1;
+                  types->types[types->count].sfx_shoot = -1;
+                  types->types[types->count].sfx_smash = -1;
+                  types->types[types->count].sfx_update = -1;
+                  types->types[types->count].sfx_putaway = -1;
+                  types->types[types->count].sfx_takeout = -1;
+                  types->types[types->count].sfx_bash = -1;
+                  types->types[types->count].terrain_id = -1;
+                  types->types[types->count].hold.id = -1;
+                  for (i32 j = 0; j < 2; j++) {
+                    types->types[types->count].putaway[j].id = -1;
+                  }
+                }
+              }
+              NuFParClose(par);
+            }
+          }
+        }
+      }
+    }
+    NuFileClose(handle);
+  }
+  return (PLAYERITEMTYPESYS_s *)types;
+}
+
 // FUNCTION: LEGOBATMAN 0x005f0250
 void PlayerItemTypeSys_LoadGlobal(char *file, nugscn_s *scene,
                                   variptr_u *buffer, variptr_u *buffer_end) {
