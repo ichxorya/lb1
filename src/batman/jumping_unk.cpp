@@ -927,14 +927,21 @@ void FUN_004b8eb0(GameObject_s *go) {
   }
 }
 
-// STUB: LEGOBATMAN 0x004b92d0
+static inline f32 JumpFabs(f32 value) {
+  u32 bits = *(u32 *)&value & 0x7fffffff;
+  return *(f32 *)&bits;
+}
+
+// FUNCTION: LEGOBATMAN 0x004b92d0
 f32 FUN_004b92d0(JObj *object) {
   JWorld *world = (JWorld *)WorldInfo_CurrentlyActive();
   JSock *sock;
   f32 inner;
   f32 outer;
   f32 amount;
+  i32 planar;
   i32 index;
+  f32 ratio;
   if (world->sock_sys == NULL) {
     return 0.0f;
   }
@@ -951,21 +958,20 @@ f32 FUN_004b92d0(JObj *object) {
   amount = 0.0f;
   if (sock->flags & 2) {
     f32 dy;
-    f32 ratio;
-    if (object->movement_mode != 4 && inner > 0.0f && outer > 0.0f) {
+    if (object->movement_mode == 4) {
+      return 0.0f;
+    }
+    if (inner > 0.0f && outer > 0.0f) {
       dy = object->sock_midpoint.y - object->position.y;
       if (dy * dy >= inner * inner) {
-        f32 a = dy;
-        *(u32 *)&a &= 0x7fffffff;
-        ratio = (a - inner) / (outer - inner);
+        ratio = (JumpFabs(dy) - inner) / (outer - inner);
         object->target_velocity.y +=
             (dy * object->character_data->game_character->run_speed) * ratio;
-        return ratio;
+        amount = ratio;
       }
     }
   } else {
-    i32 planar = sock->flags & 4;
-    f32 ratio;
+    planar = sock->flags & 4;
     if (inner > 0.0f && outer > 0.0f) {
       nuvec_s delta;
       f32 distance_squared;
@@ -1020,7 +1026,7 @@ f32 FUN_004b92d0(JObj *object) {
         }
       }
       if (planar == 0) {
-        return amount;
+        goto done; // leaves through the single return, not its own epilogue
       }
     }
     if ((sock->flags & 8) != 0 &&
@@ -1028,16 +1034,16 @@ f32 FUN_004b92d0(JObj *object) {
       JCharData *data = object->character_data;
       f32 ceiling = data->model_scale * data->collision_radius * 3.0 +
                     object->sock_midpoint.y;
-      f32 vertical;
       if (object->position.y < ceiling) {
-        vertical = (object->position.y - object->sock_midpoint.y) /
-                   (ceiling - object->sock_midpoint.y);
+        ratio = (object->position.y - object->sock_midpoint.y) /
+                (ceiling - object->sock_midpoint.y);
       } else {
-        vertical = 1.0f;
+        ratio = 1.0f;
       }
-      object->target_velocity.y -= vertical * data->game_character->run_speed;
+      object->target_velocity.y -= ratio * data->game_character->run_speed;
     }
   }
+done:
   return amount;
 }
 
