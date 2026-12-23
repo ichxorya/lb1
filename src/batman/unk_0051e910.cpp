@@ -951,6 +951,26 @@ extern "C" f32 NuMouseSmoothAxis(i32 axis) {
   return value;
 }
 
+// from saga-pc nu2api/PCInput.cpp
+// FUNCTION: LEGOBATMAN 0x0051edb0
+extern "C" f32 NuMouseReadXRel(void) { return NuMouseSmoothAxis(0); }
+
+// from saga-pc nu2api/PCInput.cpp
+// FUNCTION: LEGOBATMAN 0x0051edc0
+extern "C" f32 NuMouseReadYRel(void) { return NuMouseSmoothAxis(1); }
+
+// from saga-pc nu2api/PCInput.cpp
+// FUNCTION: LEGOBATMAN 0x0051edf0
+extern "C" f32 NuMouseReadXVel(void) {
+  return (f32)(((MouseSmoothView *)g_inputRemap)->delta[0] * -4.0);
+}
+
+// from saga-pc nu2api/PCInput.cpp
+// FUNCTION: LEGOBATMAN 0x0051ee10
+extern "C" f32 NuMouseReadYVel(void) {
+  return (f32)(((MouseSmoothView *)g_inputRemap)->delta[1] * -4.0);
+}
+
 // FUNCTION: LEGOBATMAN 0x0051ee50
 extern "C" f32 PcInputMouseX(void) {
   return ((Unk0051ee50MouseRuntime *)g_inputRemap)->position_x;
