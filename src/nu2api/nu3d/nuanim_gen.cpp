@@ -3308,7 +3308,57 @@ void FUN_006ef3d0(i32 mode);
 void FUN_006f5cc0(u32 primitive_type, u32 vertex_format, PrimMtl *material,
                   NUMTX *matrix);
 void FUN_006f5b20(u32 primitive_type, u32 vertex_format, PrimMtl *material);
-u16 NuQFntEncodeUnicodeChar(VUFNT *font, u16 character);
+// Stand-in for 0x007103f0 (lives in nuspecial_unk.cpp): gives the copy below
+// its x87 usage.
+static __declspec(noinline) u16 UnicodeToIndexFast(QfVucharidx *map, i32 count,
+                                                   u16 unicode) {
+  i32 middle = count / 2;
+  i32 low;
+  i32 high;
+  if (unicode > map[count - 1].unicode) {
+    return 0xffff;
+  }
+  low = 0;
+  high = count - 1;
+  while (map[middle].unicode != unicode) {
+    if (high == low + 1) {
+      if (map[high].unicode == unicode) {
+        return map[high].index;
+      }
+      if (map[low].unicode == unicode) {
+        return map[low].index;
+      }
+      return 0xffff;
+    }
+    if (map[middle].unicode > unicode) {
+      high = middle;
+      middle = (low + high) >> 1;
+    } else if (map[middle].unicode < unicode) {
+      low = middle;
+      middle = (low + high) >> 1;
+    } else if (high == low) {
+      return 0xffff;
+    }
+  }
+  return map[middle].index;
+}
+
+// Stand-in for 0x00710490 (lives in nuspecial_unk.cpp): lets
+// NuQFntPrintCharW keep its x87 registers live across the call. The namespace
+// keeps the stack convention without a second NuQFntEncodeUnicodeChar symbol.
+namespace {
+__declspec(noinline) u16 NuQFntEncodeUnicodeChar(VUFNT *fontp, u16 character) {
+  QfVufnt *font = (QfVufnt *)fontp;
+  if (font == NULL) {
+    font = (QfVufnt *)system_qfont;
+  }
+  if (font == NULL) {
+    return 0xffff;
+  }
+  return UnicodeToIndexFast(font->unicode_map, font->unicode_count, character);
+}
+} // namespace
+
 void NuPrim2DAddXYZ(f32 x, f32 y, f32 z);
 void NuPrimFlushCount(void);
 void NuPrimFlushCount2(void);
@@ -3321,9 +3371,12 @@ void NuPrimFlushCount2(void);
   } while (0)
 
 // from saga-pc nu2api/nu3d_includes.cpp (NuQFntPrintCharW)
-// STUB: LEGOBATMAN 0x0072e430
-void NuQFntPrintCharW(VUFNT *fontp, u16 *text, u32 flags) {
-  QfVufnt *font = (QfVufnt *)fontp;
+// The font behind the opaque VUFNT. A cast to a QfVufnt local would add a
+// symbol and change the order of the float operands.
+struct vufnt_s : QfVufnt {};
+
+// FUNCTION: LEGOBATMAN 0x0072e430
+void NuQFntPrintCharW(VUFNT *font, u16 *text, u32 flags) {
   QfRender *render_data = font->platform_data;
   f32 x = render_data->x;
   f32 y = render_data->y;
@@ -3366,10 +3419,14 @@ void NuQFntPrintCharW(VUFNT *fontp, u16 *text, u32 flags) {
 
     colour = render_data->colour;
     while ((character = *text) != 0) {
-      QfVufntChar *glyph = &font->glyphs[character];
       ++text;
-      f32 glyph_width =
-          character == 0x20 ? space_width : glyph->width * *font->x_scale;
+      QfVufntChar *glyph = &font->glyphs[character];
+      f32 glyph_width;
+      if (character == 0x20) {
+        glyph_width = space_width;
+      } else {
+        glyph_width = glyph->width * *font->x_scale;
+      }
       f32 left;
       f32 top;
       f32 bottom;
@@ -3382,16 +3439,16 @@ void NuQFntPrintCharW(VUFNT *fontp, u16 *text, u32 flags) {
         top = y;
         bottom = y + height;
       }
-      left = x;
       if ((flags & 1) != 0 && (u16)(character - 0x30) <= 9) {
-        i16 zero_index = (i16)NuQFntEncodeUnicodeChar(fontp, 0x30);
+        i16 zero_index = (i16)NuQFntEncodeUnicodeChar(font, 0x30);
         QfVufntChar *zero = &font->glyphs[zero_index];
         f32 digit_width = zero->width * *font->x_scale;
         f32 offset = digit_width - glyph_width;
         left = offset + x;
-        right = left + glyph_width;
+        right = offset + x + glyph_width;
         glyph_width = digit_width;
       } else {
+        left = x;
         right = left + glyph_width;
       }
       if (character != 0x20) {
@@ -3428,7 +3485,7 @@ void NuQFntPrintCharW(VUFNT *fontp, u16 *text, u32 flags) {
           NuPrim2DAddXYZ(right, bottom, 0.0f);
         }
       }
-      x = x + font->ic_gap * *font->x_scale + glyph_width;
+      x += font->ic_gap * *font->x_scale + glyph_width;
     }
 
     if (is_3d) {
