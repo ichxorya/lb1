@@ -1019,17 +1019,21 @@ static __forceinline f32 getFinishedStatusAlpha(STATUSPACKET_s *packet) {
   return 1.0f;
 }
 
-// STUB: LEGOBATMAN 0x004811a0
+// FUNCTION: LEGOBATMAN 0x004811a0
 void FUN_004811a0(STATUS_STAGE_s *stage, STATUSPACKET_s *packet, i32 current) {
+  f32 alpha;
   if (current != 0) {
     if (stage->state > 0) {
       f32 time = 0.0f;
-      f32 alpha;
       if (stage->timer < 0.5f) {
         alpha = (f64)stage->timer + (f64)stage->timer;
       } else {
         alpha = 1.0f;
-        time = stage->timer < 3.0f ? 0.0f : (f64)stage->timer - 3.0;
+        if (stage->timer < 3.0f) {
+          time = 0.0f;
+        } else {
+          time = (f64)stage->timer - 3.0;
+        }
       }
       {
         i32 opacity = (i32)((f64)alpha * 128.0);
@@ -1039,7 +1043,8 @@ void FUN_004811a0(STATUS_STAGE_s *stage, STATUSPACKET_s *packet, i32 current) {
       }
     }
   } else if (stage->shown != 0) {
-    i32 opacity = (i32)((f64)getFinishedStatusAlpha(packet) * 128.0);
+    alpha = getFinishedStatusAlpha(packet);
+    i32 opacity = (i32)((f64)alpha * 128.0);
     FUN_0064fa60((StatusPacket64 *)packet, 1.0f, opacity);
   }
 }

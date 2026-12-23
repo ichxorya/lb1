@@ -808,20 +808,21 @@ void Unk5348d0Obj::FUN_005348d0(int i) {
   memset(pa, 0, 0x34);
 }
 
-// Entries of 0x34 bytes; the fields are written relative to this + i * 0x34,
-// past the object's 0xc byte head.
-struct Unk534940Ent {
-  char pad0[0x20];
-  int f20;
-  char f24;
-  char pad25[0x28 - 0x25];
-  float f28;
-  float f2c;
-  int f30;
-  int f34;
-  int f38;
+// The voices, entries of 0x34 bytes, start 0x20 bytes into the manager.
+struct Unk534940Voice {
+  int f0;
+  char f4;
+  char pad5[3];
+  float f8;
+  float fc;
+  int f10;
+  int f14;
+  int f18;
+  char pad1c[0x34 - 0x1c];
 };
 struct Unk534940Obj {
+  char pad0[0x20];
+  Unk534940Voice voices[64];
   void FUN_00534940(int i, int a, int unused, float b, float c, int d);
 };
 // Static: no store through an entry pointer can change them, so VC8 loads them
@@ -834,14 +835,13 @@ static int g_unk0094ead8 = 133;
 // FUNCTION: LEGOBATMAN 0x00534940
 void Unk534940Obj::FUN_00534940(int i, int a, int unused, float b, float c,
                                 int d) {
-  Unk534940Ent *e = (Unk534940Ent *)((char *)this + i * 0x34);
-  e->f28 = b;
-  e->f2c = c;
-  e->f20 = a;
-  e->f30 = d;
-  e->f24 = 1;
-  e->f34 = g_unk009e6e00;
-  e->f38 = g_unk0094ead8;
+  voices[i].f8 = b;
+  voices[i].fc = c;
+  voices[i].f0 = a;
+  voices[i].f4 = 1;
+  voices[i].f10 = d;
+  voices[i].f14 = g_unk009e6e00;
+  voices[i].f18 = g_unk0094ead8;
 }
 
 // FUNCTION: LEGOBATMAN 0x00534980
@@ -1021,9 +1021,13 @@ extern int g_nuSoundUnk009e6de4;
 extern HANDLE g_nuSoundThreadEvent;
 extern int g_nuSoundThreadRunning;
 
-// Stand-in for the empty 0x00533c60: a known body that clobbers nothing lets
-// FUN_00534c90 keep its record count across the call.
-static __declspec(noinline) void FUN_00533c60(void) {}
+// The sound error report (0x00533c60), as in saga-pc: its print is compiled out
+// and what is left emits nothing but keeps every call.
+static void PCSoundFailure(...) {
+  int length;
+  int *out = &length;
+  *out = 0;
+}
 void FUN_00534c90(int a, int b, int c);
 DWORD WINAPI FUN_00534e00(LPVOID p);
 
@@ -1291,7 +1295,7 @@ extern int g_unk0094eab8;
 // GLOBAL: LEGOBATMAN 0x0094eac0
 extern int g_unk0094eac0;
 // GLOBAL: LEGOBATMAN 0x009e6db0
-Unk009e6db0Record *g_nuSoundUnk009e6db0;
+static Unk009e6db0Record *g_nuSoundUnk009e6db0;
 
 // FUNCTION: LEGOBATMAN 0x00535780
 void NuSoundUnk00535780(UnkNuSoundRequest *req) {
@@ -1413,43 +1417,53 @@ extern int g_unk009e6df8;
 extern int g_unk009e6dfc;
 extern int g_unk0094ead8;
 
-// STUB: LEGOBATMAN 0x005354c0
+static inline unsigned char Unk_00534e00Active(int i) {
+  if (g_nuSoundChannels != 0)
+    return g_nuSoundChannels[i].active;
+  return 0;
+}
+
+// FUNCTION: LEGOBATMAN 0x005354c0
 void NuSoundPlay3dLoopSfx(const float *pos, int chan, int vol, int p4, int p5,
                           float p6, int p7, float p8, float p9) {
   NUVEC local;
+  int scaled_volume;
   int v;
+  int table_index;
   int h;
-  if (g_nuSoundChannels && g_nuSoundChannels[chan].active &&
-      (pos < g_nuSoundUnk009e7be4 || pos > g_nuSoundUnk009e7be4 + 9 ||
-       pos[0] != g_nuSoundListenerPos[0] || pos[1] != g_nuSoundListenerPos[1] ||
-       pos[2] != g_nuSoundListenerPos[2])) {
-    if (g_nuSoundVolumeScale != 0x4000)
-      vol = g_nuSoundVolumeScale * vol >> 15;
-    v = FUN_005349f0(&local, (NUVEC *)pos, vol);
-    if (v) {
-      bool r =
-          ((Unk534980Obj *)&g_nuSoundMgr)->FUN_00534980((int)pos, chan, &h);
-      if (h > -1) {
-        g_unk009e6e50[h].f14 = g_unk009e6e00;
-        g_unk009e6e50[h].f8 = g_unk0094eaac;
-        g_unk009e6e50[h].pos = pos;
-        g_unk009e6e50[h].fc = g_unk0094eaa8;
-        g_unk009e6e50[h].active = true;
-        g_unk009e6e50[h].vol = vol;
-        g_unk009e6e50[h].f18 = g_unk0094ead8;
-        if (!r) {
-          ((Unk534ac0Mgr *)&g_nuSoundMgr)->FUN_00534ac0(h, (float *)&local, 1);
-          ((Unk5347c0Obj *)&g_nuSoundMgr)
-              ->FUN_005347c0(h, 1, NuSoundVolume(v), p5);
-          g_unk009e6df8++;
-        } else {
-          ((Unk534ac0Mgr *)&g_nuSoundMgr)->FUN_00534ac0(h, (float *)&local, 0);
-          ((Unk534b60Mgr *)&g_nuSoundMgr)->FUN_00534b60(h, v);
-          ((Unk534bd0Mgr *)&g_nuSoundMgr)->FUN_00534bd0(h, p5);
-          g_unk009e6dfc++;
-        }
-      }
-    }
+  bool r;
+  if (!Unk_00534e00Active(chan))
+    return;
+  if (pos >= g_nuSoundUnk009e7be4 && pos <= g_nuSoundUnk009e7be4 + 9 &&
+      pos[0] == g_nuSoundListenerPos[0] && pos[1] == g_nuSoundListenerPos[1] &&
+      pos[2] == g_nuSoundListenerPos[2])
+    return;
+  if (g_nuSoundVolumeScale != 0x4000)
+    scaled_volume = g_nuSoundVolumeScale * vol >> 15;
+  else
+    scaled_volume = vol;
+  v = FUN_005349f0(&local, (NUVEC *)pos, scaled_volume);
+  if (v == 0)
+    return;
+  r = ((Unk534980Obj *)&g_nuSoundMgr)->FUN_00534980((int)pos, chan, &h);
+  if (h <= -1)
+    return;
+  ((Unk534940Obj *)&g_nuSoundMgr)
+      ->FUN_00534940(h, (int)pos, chan, g_unk0094eaac, g_unk0094eaa8,
+                     scaled_volume);
+  if (!r) {
+    ((Unk534ac0Mgr *)&g_nuSoundMgr)->FUN_00534ac0(h, (float *)&local, 1);
+    table_index = v;
+    if (table_index > 0x3fff)
+      table_index = 0;
+    ((Unk5347c0Obj *)&g_nuSoundMgr)
+        ->FUN_005347c0(h, 1, g_nuSoundVolumeTable[table_index], p5);
+    g_unk009e6df8++;
+  } else {
+    ((Unk534ac0Mgr *)&g_nuSoundMgr)->FUN_00534ac0(h, (float *)&local, 0);
+    ((Unk534b60Mgr *)&g_nuSoundMgr)->FUN_00534b60(h, v);
+    ((Unk534bd0Mgr *)&g_nuSoundMgr)->FUN_00534bd0(h, p5);
+    g_unk009e6dfc++;
   }
 }
 
@@ -1641,42 +1655,33 @@ struct Unk534c90Rec {
   int f0c;
   char pad10[0x1c - 0x10];
 };
-extern int g_nuSoundUnk009e6dcc;
+static int g_nuSoundUnk009e6dcc;
 extern "C" void NuFileGetAppDirectory(char *dest);
 
-// STUB: LEGOBATMAN 0x00534c90
+// FUNCTION: LEGOBATMAN 0x00534c90
 void FUN_00534c90(int a, int b, int c) {
-  Unk534c90Rec *rec = (Unk534c90Rec *)a;
-  char path[0x800];
   char appdir[0x800];
-  int n;
+  char path[0x800];
   int i;
+  float f;
   if (g_nuSoundUnk009e6db0 == 0)
     ((Unk533eb0Mgr *)&g_nuSoundMgr)->FUN_00533eb0(0, 0, 1);
   else
     ((Unk534600Obj *)&g_nuSoundMgr)->FUN_00534600();
-  g_nuSoundUnk009e6db0 = (Unk009e6db0Record *)rec;
-  g_nuSoundUnk009e6dcc = 0;
-  if (rec->f0c != -1) {
-    Unk534c90Rec *p = rec;
-    n = 0;
-    do {
-      if (n >= g_nuSoundUnk009e6de4) {
-        g_nuSoundUnk009e6dcc = n;
-        FUN_00533c60();
-        goto done;
-      }
-      p++;
-      n++;
-    } while (p->f0c != -1);
-    g_nuSoundUnk009e6dcc = n;
+  g_nuSoundUnk009e6db0 = (Unk009e6db0Record *)a;
+  for (g_nuSoundUnk009e6dcc = 0;
+       ((Unk534c90Rec *)a)[g_nuSoundUnk009e6dcc].f0c != -1;
+       g_nuSoundUnk009e6dcc++) {
+    if (g_nuSoundUnk009e6dcc >= g_nuSoundUnk009e6de4) {
+      PCSoundFailure();
+      break;
+    }
   }
-done:
   for (i = 0; i <= 0x3fff; i++) {
     if (i == 0) {
-      g_nuSoundVolumeTable[0] = -10000.0f;
+      g_nuSoundVolumeTable[i] = -10000.0f;
     } else {
-      float f = (float)i / 16383.0;
+      f = (float)(i / 16383.0);
       f = (float)log10(f);
       g_nuSoundVolumeTable[i] = f * 2000.0;
     }
@@ -1689,10 +1694,6 @@ done:
     if (((Unk534c90Rec *)g_nuSoundUnk009e6db0)[i].f0c < 0x1000)
       ((Unk5340f0Obj *)&g_nuSoundMgr)->FUN_005340f0(path, i);
   }
-}
-
-static inline unsigned char Unk_00534e00Active(int i) {
-  return g_nuSoundChannels ? g_nuSoundChannels[i].active : 0;
 }
 
 // Sound loader thread: brings the channels in line with the wanted bit mask.

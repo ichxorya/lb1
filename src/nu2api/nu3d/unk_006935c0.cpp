@@ -20,13 +20,33 @@ struct PC_SHADER_KEY_VERTEX {
 
 class PC_SHADER_MATERIAL_FILTER {
 public:
+  // The vertex format word; the bit names follow saga-pc's getters.
+  struct VertexBits {
+    u32 unk0 : 8;
+    u32 has_diffuse : 1;
+    u32 tex_coord_sets : 2;
+    u32 unk11 : 5;
+    u32 skin_a : 1;
+    u32 skin_b : 1;
+    u32 raw : 1;
+    u32 group : 1;
+    u32 unk20 : 2;
+    u32 skin_alt : 1;
+    u32 unk23 : 1;
+    u32 water : 1;
+    u32 plant : 1;
+    u32 unk26 : 6;
+  };
   struct Desc {
     u8 pad0[0x38];
     i32 unk38;
     u8 pad3c[0xc];
     i32 unk48;
     u8 pad4c[0xf0];
-    u32 flags13c;
+    union {
+      u32 flags13c;
+      VertexBits vertex;
+    };
     u8 pad140[0x74];
     u8 flags1b4;
     u8 pad1b5[3];
@@ -82,6 +102,21 @@ public:
     if ((filtered && (desc->flags1b4 & 0xf) == 0) || layer != 0)
       return false;
     return (desc->flags13c >> 8) & 1 ? true : false;
+  }
+  bool HasVertexRaw() { return desc->vertex.raw; }
+  bool HasVertexSkin() {
+    return (desc->vertex.skin_a || desc->vertex.skin_b) &&
+           !desc->vertex.skin_alt;
+  }
+  bool HasVertexSkinAlt() {
+    return (desc->vertex.skin_a || desc->vertex.skin_b) &&
+           desc->vertex.skin_alt;
+  }
+  bool HasVertexGroup() { return desc->vertex.group; }
+  bool HasWaterCoefAmplitude() { return desc->vertex.water; }
+  bool HasVertexPlant() { return desc->vertex.plant; }
+  u8 HasPrelightFx() {
+    return filtered || flag16 ? 0 : (u8)(desc->flags1b8 >> 31);
   }
   u32 GetVertexFlags();
   bool HasLayerVertexFlag8(i32 layer);
@@ -144,14 +179,12 @@ i32 PC_SHADER_MATERIAL_FILTER::HasEnoughLayers(i32 layer) {
   return 0;
 }
 
-// STUB: LEGOBATMAN 0x006936b0
+// FUNCTION: LEGOBATMAN 0x006936b0
 u32 PC_SHADER_MATERIAL_FILTER::GetVertexFlags() {
-  u32 v = desc->flags13c;
   u32 result = 0;
-  if ((u8)(v >> 18) & 1)
-    result = 1;
-  u32 colour0 = (v >> 16) & 1;
-  if ((colour0 || (v & 0x20000)) && !(v & 0x400000))
+  if (HasVertexRaw())
+    result |= 1;
+  if (HasVertexSkin())
     result |= 2;
   if (EnoughLayers(1))
     result |= 4;
@@ -159,15 +192,15 @@ u32 PC_SHADER_MATERIAL_FILTER::GetVertexFlags() {
     result |= 8;
   if (EnoughLayers(3))
     result |= 0x10;
-  if ((colour0 || (v & 0x20000)) && (v & 0x400000))
+  if (HasVertexSkinAlt())
     result |= 0x40;
-  if ((u8)(v >> 19) & 1)
+  if (HasVertexGroup())
     result |= 0x80;
-  if ((u8)(v >> 24) & 1)
+  if (HasWaterCoefAmplitude())
     result |= 0x100;
-  if ((u8)(v >> 25) & 1)
+  if (HasVertexPlant())
     result |= 0x400;
-  if (!filtered && !flag16 && (u8)(desc->flags1b8 >> 31))
+  if (HasPrelightFx())
     result |= 0x800;
   if (LayerVertexFlag8(0))
     result |= 0x1000;

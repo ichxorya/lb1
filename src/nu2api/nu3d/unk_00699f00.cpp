@@ -608,15 +608,14 @@ struct Unk69a6b0Obj {
   SCPNode *Run(const char *src, i32 len, SCPAlloc *buf, i32 off, SCPArena *mem);
 };
 
-// STUB: LEGOBATMAN 0x0069a6b0
+// FUNCTION: LEGOBATMAN 0x0069a6b0
 SCPNode *Unk69a6b0Obj::Run(const char *src, i32 len, SCPAlloc *buf, i32 off,
                            SCPArena *mem) {
-  if (len < 0) {
-    len = (i32)strlen(src);
-  }
+  i32 length = len < 0 ? (i32)strlen(src) : len;
+  i32 size = off + length;
   buf->Clear();
-  buf->SetLength(off + len);
-  strncpy(buf->GetData() + off, src, len);
+  buf->SetLength(size);
+  strncpy(buf->GetData() + off, src, length);
   memset(buf->GetData(), 0x20, off);
   for (i32 i = 0; i < off; i += 100) {
     buf->GetData()[i] = 10;

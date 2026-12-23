@@ -2812,7 +2812,14 @@ extern "C" void NuQuatNeg2(NUQUAT *out, NUQUAT *in) {
 }
 
 // from saga-pc nu2api/numath_includes.cpp
-// STUB: LEGOBATMAN 0x0068a430
+// The lerp that writes through its result pointer (NuVec4SseLerp returns it).
+static inline void NuVec4SseLerpTo(NuVec4Sse *out, const __m128 *left,
+                                   const __m128 *right, f32 factor) {
+  out->v = _mm_add_ps(
+      _mm_mul_ps(_mm_sub_ps(*right, *left), _mm_set1_ps(factor)), *left);
+}
+
+// FUNCTION: LEGOBATMAN 0x0068a430
 void VuQuatSlerpFast(NUQUAT *out, NUQUAT *from, NUQUAT *to, f32 t) {
   __m128 source = _mm_load_ps(&from->x);
   __m128 target = _mm_load_ps(&to->x);
@@ -2827,8 +2834,7 @@ void VuQuatSlerpFast(NUQUAT *out, NUQUAT *from, NUQUAT *to, f32 t) {
   }
 
   if (dot > 0.85f) {
-    ((NuVec4Sse *)out)->v =
-        _mm_add_ps(_mm_mul_ps(_mm_sub_ps(end, source), _mm_set1_ps(t)), source);
+    NuVec4SseLerpTo((NuVec4Sse *)out, &source, &end, t);
     NuVec4SseNormalise((NuVec4Sse *)out, (NuVec4Sse *)out);
   } else {
     f32 a;
@@ -2866,10 +2872,9 @@ void VuQuatSlerpFast(NUQUAT *out, NUQUAT *from, NUQUAT *to, f32 t) {
                 v;
     from_factor = sin_u * inverse_sine;
     to_factor = sin_v * inverse_sine;
-    source = _mm_load_ps(&from->x);
-    ((NuVec4Sse *)out)->v =
-        _mm_add_ps(_mm_mul_ps(_mm_load1_ps(&from_factor), source),
-                   _mm_mul_ps(_mm_load1_ps(&to_factor), end));
+    __declspec(align(16)) NUQUAT result =
+        Unk_006843c0((const __m128 *)from, &end, from_factor, to_factor);
+    _mm_store_ps(&out->x, _mm_load_ps(&result.x));
   }
 }
 
