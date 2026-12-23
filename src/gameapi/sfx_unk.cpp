@@ -17,7 +17,9 @@ typedef struct WORLDINFO_s {
   variptr_u bufEnd108;    // 0x108
   unsigned char pad10c[0x140 - 0x10c];
   struct nugscn_s *scn140; // 0x140
-  unsigned char pad144[0x52fc - 0x144];
+  unsigned char pad144[0x2af4 - 0x144];
+  void *rtl_set; // 0x2af4
+  unsigned char pad2af8[0x52fc - 0x2af8];
   struct PUZZLE_s *puzzle; // 0x52fc
 } WORLDINFO;
 
@@ -3469,6 +3471,336 @@ void FUN_00676fc0(char *obj, i32 hold) {
         GameCam_Blend(GameCam, 1.0f, 0.0f, 1);
       } else {
         SF_AT(obj, 0x1310, u32) |= 0x100;
+      }
+    }
+  }
+}
+
+struct PuzzleItem {
+  char pad0[0x10];
+  nuvec_s pos; // 0x10
+  char pad1c[0x34 - 0x1c];
+  nuvec_s target; // 0x34
+  char pad40[0x50 - 0x40];
+  f32 timer;       // 0x50
+  u16 active : 1;  // 0x54
+  u16 visible : 1; // 0x54 bit 1
+  u16 solved : 1;  // 0x54 bit 2
+  u16 b3 : 1;      // 0x54 bit 3
+  u16 failed : 1;  // 0x54 bit 4
+  u16 showing : 1; // 0x54 bit 5
+  u16 type : 4;    // 0x54 bits 6-9
+  u16 length : 4;  // 0x54 bits 10-13
+  u16 fade_in : 1; // 0x54 bit 14
+  u16 finish : 1;  // 0x54 bit 15
+  u16 pressed;     // 0x56, one bit per cell
+  u16 lit;         // 0x58, one bit per cell
+  u16 x_rotation;  // 0x5a
+  u16 y_rotation;  // 0x5c
+  u16 target_xrot; // 0x5e
+  u16 target_zrot; // 0x60
+  i8 grid[9];      // 0x62
+  char pad6b[0x86 - 0x6b];
+  i8 sequence[4];  // 0x86
+  i8 empty_cell;   // 0x8a
+  i8 step;         // 0x8b
+  i8 column;       // 0x8c
+  i8 row;          // 0x8d
+  i8 old_column;   // 0x8e
+  i8 old_row;      // 0x8f
+  i8 old_cell;     // 0x90
+  i8 moving_piece; // 0x91
+  char pad92[2];
+};
+struct PuzzleSys {
+  PuzzleItem *items;
+  i32 count;
+  nuhspecial_s pieces[9]; // 0x08
+};
+
+extern nuvec_s v001;
+extern f32 g_unk00a96020;
+void NuMtxSetRotationX(numtx_s *m, i32 a);
+void NuMtxRotateY(numtx_s *m, i32 a);
+void NuMtxTranslate(numtx_s *m, nuvec_s *v);
+void NuMtxPreTranslate(numtx_s *m, nuvec_s *t);
+void FUN_00691da0(numtx_s *m, nuvec_s *s);
+void NuMtxPreScaleU(numtx_s *m, f32 s);
+extern "C" void NuSpecialGetBounds(nuhspecial_s *special, nuvec_s *min,
+                                   nuvec_s *max);
+int NuSpecialDrawAt(nuhspecial_s *sp, numtx_s *mtx);
+i32 NuSpecialDrawAtAlpha(nuhspecial_s *handle, numtx_s *matrix, f32 alpha);
+void NuRndrBoundingBox(NUVEC *minimum, NUVEC *maximum, NUMTX *matrix,
+                       u32 colour);
+void SetLevelLights(void *set, f32 scale);
+void FloorTarget_Draw(WORLDINFO_s *world, nuvec_s *position, u16 x_rotation,
+                      u16 z_rotation, f32 alpha, f32 scale, i32 object0,
+                      i32 object1);
+
+// Draws the puzzles: type 1 is the "repeat the sequence" board (cells glow),
+// the others are the sliding puzzle (the empty cell is outlined).
+// FUNCTION: LEGOBATMAN 0x006774c0
+void Puzzles_Draw(void *world_ptr, void *unused, f32 dt) {
+  WORLDINFO *world = (WORLDINFO *)world_ptr;
+  nuvec_s min = v000;
+  nuvec_s max = v000;
+  nuvec_s pos = v000;
+  nuvec_s piece_pos = v000;
+  nuvec_s dest_pos = v000;
+  nuvec_s offset = v000;
+  nuvec_s scale = v001;
+  PuzzleSys *sys = (PuzzleSys *)world->puzzle;
+  PuzzleItem *item = sys->items;
+  numtx_s mtx;
+  numtx_s box_mtx;
+  numtx_s glow_mtx;
+  nuhspecial_s *special;
+  f32 width;
+  f32 height;
+  f32 left;
+  f32 drop;
+  f32 size;
+  f32 blend;
+  f32 pulse;
+  f32 alpha;
+  i16 cell;
+  i32 row;
+  i32 column;
+  i32 i;
+  NuFmod(g_unk00a96020, 5.0f);
+  for (i = 0; i < sys->count; i++, item++) {
+    if (item->visible) {
+      NuSpecialGetBounds(sys->pieces, &min, &max);
+      width = max.x - min.x;
+      height = max.y - min.y;
+      pos = v000;
+      left = 0.0f - width;
+      pos.y += height;
+      size = width * 6.56168f;
+      switch (item->type) {
+      default:
+        cell = 0;
+        offset.x = width;
+        drop = -height;
+        offset.y = drop;
+        for (row = 0; row < 3; row++) {
+          pos.x = left;
+          for (column = 0; column < 3; column++) {
+            special = &sys->pieces[item->grid[cell]];
+            if (item->moving_piece != -1 &&
+                item->grid[cell] == item->moving_piece) {
+              piece_pos.x = (item->old_column - 1) * width;
+              piece_pos.y = item->old_row * drop + height;
+              blend = 1.0 -
+                      (NuCosApprox(-(
+                           i32)((1.0f - item->timer * (1.0f / g_unk00968a6c)) *
+                                -32768.0)) +
+                       1.0) *
+                          0.5;
+              NuVecSub(&piece_pos, &piece_pos, &pos);
+              dest_pos = piece_pos;
+              NuVecScale(&piece_pos, &piece_pos, blend);
+              NuVecSub(&dest_pos, &dest_pos, &piece_pos);
+              NuVecAdd(&piece_pos, &piece_pos, &pos);
+              NuVecAdd(&dest_pos, &dest_pos, &pos);
+            } else {
+              dest_pos = pos;
+              piece_pos = pos;
+            }
+            NuMtxSetRotationX(&mtx, item->x_rotation);
+            NuMtxRotateY(&mtx, item->y_rotation);
+            NuMtxTranslate(&mtx, &item->pos);
+            if (item->moving_piece != -1) {
+              if (item->grid[cell] == item->moving_piece) {
+                if (!item->solved && item->active) {
+                  box_mtx = mtx;
+                  NuMtxPreTranslate(&box_mtx, &dest_pos);
+                  NuRndrBoundingBox(&min, &max, &box_mtx, 0xff10cfcf);
+                }
+                box_mtx = mtx;
+                NuMtxPreTranslate(&mtx, &piece_pos);
+                NuSpecialDrawAt(special, &mtx);
+              } else if (cell != item->empty_cell) {
+                box_mtx = mtx;
+                NuMtxPreTranslate(&mtx, &piece_pos);
+                NuSpecialDrawAt(special, &mtx);
+              }
+            } else if (cell == item->empty_cell) {
+              if (!item->solved && item->active) {
+                box_mtx = mtx;
+                NuMtxPreTranslate(&box_mtx, &dest_pos);
+                NuRndrBoundingBox(&min, &max, &box_mtx, 0xff10cfcf);
+              }
+            } else {
+              NuMtxPreTranslate(&mtx, &piece_pos);
+              NuSpecialDrawAt(special, &mtx);
+            }
+            if (cell == 8) {
+              special = &sys->pieces[8];
+              NuMtxSetRotationX(&mtx, item->x_rotation);
+              NuMtxRotateY(&mtx, item->y_rotation);
+              NuMtxTranslate(&mtx, &item->pos);
+              if (item->solved && item->active) {
+                blend =
+                    1.0 -
+                    (NuCosApprox(-(i32)(item->timer * (1.0f / g_unk00968a6c) *
+                                        -32768.0)) +
+                     1.0) *
+                        0.5;
+                offset.z = (max.z - min.z) * blend + 0.0;
+              } else if (item->solved && !item->active) {
+                offset.z = 0.0f;
+              } else {
+                offset.z += (max.z - min.z) * 0.5;
+              }
+              NuMtxPreTranslate(&mtx, &offset);
+              NuSpecialDrawAt(special, &mtx);
+            }
+            pos.x += width;
+            cell++;
+          }
+          pos.y -= height;
+        }
+        break;
+      case 1:
+        cell = 0;
+        for (row = 0; row < 3; row++) {
+          pos.x = left;
+          for (column = 0; column < 3; column++) {
+            special = &sys->pieces[cell];
+            NuMtxSetRotationX(&mtx, item->x_rotation);
+            NuMtxRotateY(&mtx, item->y_rotation);
+            NuMtxTranslate(&mtx, &item->pos);
+            NuMtxPreTranslate(&mtx, &pos);
+            alpha = 0.0f;
+            if (item->showing) {
+              if (item->step != -1 && cell == item->sequence[item->step]) {
+                f32 magnitude;
+                alpha = NuCosApprox(
+                    -(i32)(item->timer * (1.0f / g_unk00968a78) * -32768.0));
+                *(i32 *)&magnitude = *(i32 *)&alpha & 0x7fffffff; // NuFabs
+                alpha = (1.0f - magnitude) * 0.75 + 0.0;
+              }
+            } else if (item->pressed & (1 << cell)) {
+              if (item->failed) {
+                if (item->timer > 0.0f) {
+                  f32 magnitude;
+                  alpha = NuCosApprox(
+                      -(i32)(item->timer * (1.0f / g_unk00968a70) * -32768.0));
+                  *(i32 *)&magnitude = *(i32 *)&alpha & 0x7fffffff; // NuFabs
+                  alpha = 1.0f - (1.0f - magnitude);
+                }
+              } else if (item->lit & (1 << cell)) {
+                if (item->finish) {
+                  if (item->timer > 0.0f) {
+                    alpha = (1.0 - (NuCosApprox(-(i32)(item->timer *
+                                                       (1.0f / g_unk00968a70) *
+                                                       -32768.0)) +
+                                    1.0) *
+                                       0.5) *
+                                0.75 +
+                            0.0;
+                  }
+                } else {
+                  alpha += 0.75;
+                }
+              } else if (item->timer > 0.0f) {
+                alpha =
+                    (1.0 - (1.0 - (NuCosApprox(-(i32)(item->timer *
+                                                      (1.0f / g_unk00968a74) *
+                                                      -32768.0)) +
+                                   1.0) *
+                                      0.5)) *
+                        0.75 +
+                    0.0;
+              } else {
+                alpha += 0.75;
+                item->lit |= 1 << cell;
+              }
+            } else if (item->failed) {
+              if (item->timer > 0.0f) {
+                f32 magnitude;
+                alpha = NuCosApprox(
+                    -(i32)(item->timer * (1.0f / g_unk00968a70) * -32768.0));
+                *(i32 *)&magnitude = *(i32 *)&alpha & 0x7fffffff; // NuFabs
+                alpha = 1.0f - (1.0f - magnitude);
+              }
+            }
+            if (item->failed) {
+              SetLevelLights(world->rtl_set, alpha);
+            }
+            NuSpecialDrawAt(special, &mtx);
+            if (alpha != 0.0f) {
+              scale.y = scale.x = scale.z = size;
+              glow_mtx = mtx;
+              FUN_00691da0(&glow_mtx, &scale);
+              scale.x = scale.y = 0.0f;
+              scale.z = -0.0005f;
+              NuMtxPreTranslate(&glow_mtx, &scale);
+              if (item->failed) {
+                if ((item->pressed & (1 << cell)) &&
+                    item->timer >= g_unk00968a70 * 0.5) {
+                  alpha *= 0.75;
+                  NuSpecialDrawAtAlpha(&g_puzzleGlow, &glow_mtx, alpha);
+                }
+              } else {
+                NuSpecialDrawAtAlpha(&g_puzzleGlow, &glow_mtx, alpha);
+              }
+            }
+            pos.x += width;
+            cell++;
+          }
+          pos.y -= height;
+        }
+        SetLevelLights(world->rtl_set, 1.0f);
+        if (item->active) {
+          pos = v000;
+          pos.x -= width;
+          pos.y += height;
+          pos.x += item->column * width;
+          pos.y -= item->row * height;
+          NuMtxSetRotationX(&mtx, item->x_rotation);
+          NuMtxRotateY(&mtx, item->y_rotation);
+          NuMtxTranslate(&mtx, &item->pos);
+          NuMtxPreTranslate(&mtx, &pos);
+          NuMtxPreScaleU(&mtx, size);
+          if (item->finish) {
+            if (item->timer > 0.0f) {
+              pulse = 1.0 -
+                      (NuCosApprox(-(i32)(item->timer * (1.0f / g_unk00968a70) *
+                                          -32768.0)) +
+                       1.0) *
+                          0.5;
+            } else {
+              pulse = 0.0f;
+            }
+          } else if (item->showing && !item->fade_in) {
+            pulse = 0.0f;
+          } else if (item->fade_in) {
+            pulse =
+                1.0 -
+                (NuCosApprox((i32)(item->timer * (1.0 / (g_unk00968a70 * 0.5)) *
+                                       16384.0 +
+                                   32768.0)) +
+                 1.0);
+          } else if (item->failed) {
+            pulse = NuCosApprox(
+                        (i32)(item->timer * (1.0f / g_unk00968a70) * 16384.0 +
+                              32768.0)) +
+                    1.0;
+          } else {
+            pulse = 1.0f;
+          }
+          if (NuSpecialExistsFn(&g_puzzleTarget)) {
+            NuMtxPreScaleU(&mtx, pulse);
+            NuSpecialDrawAt(&g_puzzleTarget, &mtx);
+          }
+        }
+        break;
+      }
+      if (item->active && !item->solved) {
+        FloorTarget_Draw(world, &item->target, item->target_xrot,
+                         item->target_zrot, 1.0f, 1.0f, -1, -1);
       }
     }
   }
