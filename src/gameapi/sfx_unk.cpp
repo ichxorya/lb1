@@ -2875,9 +2875,8 @@ PuzzleItemView0094 *FUN_00676580(PuzzleWorldInfoView *info, nuvec_s *pos,
   return found;
 }
 
-// STUB: LEGOBATMAN 0x00676650
-PuzzleItemView0094 *FUN_00676650(char *obj) {
-  i32 found = -1;
+// FUNCTION: LEGOBATMAN 0x00676650
+static PuzzleItemView0094 *FUN_00676650(char *obj) {
   PuzzleWorldInfoView *info =
       (PuzzleWorldInfoView *)WorldInfo_CurrentlyActive();
   if (info == 0 || info->puzzle == 0 || info->puzzle->items == 0) {
@@ -2889,6 +2888,7 @@ PuzzleItemView0094 *FUN_00676650(char *obj) {
   }
   f32 best = *(f32 *)(obj + 0xac) * 2.5;
   i32 i;
+  i32 found = -1;
   best = best * best;
   for (i = 0; i < WORLD->puzzle->count; i++) {
     if (!(it->flags54 & 4) && (it->flags54 & 1) && (it->flags54 & 2)) {

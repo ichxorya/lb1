@@ -29,6 +29,7 @@ struct NuProxyAttachment;
 // compiled out here.
 template <class T> class NuDataPort {
 public:
+  NuDataPort() : index(-1), manager(0) {}
   ~NuDataPort() {
     if (index >= 0)
       unregister();
@@ -53,15 +54,20 @@ public:
 extern NuDataPortManager g_unk029f82f0; // the data port manager
 
 struct NuMotionFilterGen {
+  NuMotionFilterGen();
   virtual ~NuMotionFilterGen();
   virtual void initResources();
   virtual void destroyResources();
 
-  u8 pad04[8 - 4];
+  bool enabled;                                    // 0x04
   NuDataPort<NuFramebuffer *> out_framebuffer;     // 0x08
   NuDataPort<NuProxyAttachment *> color_buffer;    // 0x10
   NuDataPort<NuProxyAttachment *> velocity_buffer; // 0x18
   NuDataPort<NuProxyAttachment *> depth_buffer;    // 0x20
+  u8 pad28[0xb0 - 0x28];
+  f32 fb0;
+  f32 fb4;
+  f32 fb8;
 };
 
 void NuVpSetPosition2(f32 x, f32 y);
@@ -1835,39 +1841,14 @@ void *Pool00734d00::Alloc() {
   return 0;
 }
 
-extern void *DAT_0089842c;
-
 struct PairUnk00734de0 {
   i32 id;
   i32 value;
 };
 
-struct Unk00734de0Obj {
-  void **vtbl;
-  u8 flag;
-  u8 pad5[3];
-  PairUnk00734de0 slots[4]; // 0x8
-  u8 pad28[0xb0 - 0x28];
-  f32 fb0;
-  f32 fb4;
-  f32 fb8;
-  Unk00734de0Obj();
-};
-
-// STUB: LEGOBATMAN 0x00734de0
-Unk00734de0Obj::Unk00734de0Obj() {
-  vtbl = (void **)&DAT_0089842c;
-  flag = 0;
-  slots[0].value = 0;
-  slots[0].id = -1;
-  for (i32 i = 1; i < 4; i++) {
-    slots[i].id = -1;
-    slots[i].value = 0;
-  }
-  fb0 = 0.0f;
-  fb4 = 0.0f;
-  fb8 = 1.0f;
-}
+// FUNCTION: LEGOBATMAN 0x00734de0
+NuMotionFilterGen::NuMotionFilterGen()
+    : enabled(false), fb0(0.0f), fb4(0.0f), fb8(1.0f) {}
 
 // FUNCTION: LEGOBATMAN 0x00734e20
 void Obj734e20::Release() {

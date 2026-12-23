@@ -413,13 +413,9 @@ void DebrisDraw(i32 unused, i32 pass) {
   NUVEC position;
   NUVEC minimum;
   NUVEC maximum;
-  volatile i32 pass_copy = pass;
   i32 drawn = 0;
   if (debris_suspended != 0) {
     return;
-  }
-  if (pass == 4) {
-    pass = pass_copy;
   }
   NuTimeBarSlotBegin(0, 12, "deb");
   DebMat[7]->texture_id = debris_rt;

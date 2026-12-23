@@ -1245,7 +1245,7 @@ void NuMtxTranslate(numtx_s *m, nuvec_s *v);
 // GLOBAL: LEGOBATMAN 0x029f3eec
 extern NUANGVEC g_unk029f3eec;
 
-// STUB: LEGOBATMAN 0x00713060
+// FUNCTION: LEGOBATMAN 0x00713060
 // from saga-pc nu2api/nu3d_includes.cpp (NuHGobjEval)
 void FUN_00713060(NUHGOBJ_EVAL *object, i32 override_count, void *override_data,
                   NUMTX *matrices) {
@@ -1269,15 +1269,18 @@ void FUN_00713060(NUHGOBJ_EVAL *object, i32 override_count, void *override_data,
     NUMTX *local;
     NUMTX transformed;
     NUMTX rotation;
-    if (override_count != 0 && override_by_joint[i] != NULL) {
-      NUHGOBJ_JOINT_OVERRIDE *item = override_by_joint[i];
+    NUHGOBJ_JOINT_OVERRIDE *item =
+        override_count != 0 ? override_by_joint[i] : NULL;
+    if (item != NULL) {
       NUANGVEC angles;
-      f64 rx = item->rotation.x * 10430.3779296875;
+      f64 angle = item->rotation.x * 10430.3779296875;
       transformed = object->bind_matrices[i];
       local = &transformed;
-      angles.x = (i32)rx;
-      angles.y = (i32)(item->rotation.y * 10430.3779296875);
-      angles.z = (i32)(item->rotation.z * 10430.3779296875);
+      angles.x = (i32)angle;
+      angle = item->rotation.y * 10430.3779296875;
+      angles.y = (i32)angle;
+      angle = item->rotation.z * 10430.3779296875;
+      angles.z = (i32)angle;
       NuMtxSetRotateXYZVU0(&rotation, &angles);
       NuMtxTranslate(&rotation, &item->translation);
       NuMtxMulVU0(local, &rotation, local);
