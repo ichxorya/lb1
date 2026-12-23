@@ -604,9 +604,11 @@ extern nuvec_s g_unkab056c;
 
 #define O66D(T, off) (*(T *)(o + (off)))
 
-// STUB: LEGOBATMAN 0x0066d190
+// FUNCTION: LEGOBATMAN 0x0066d190
 void FUN_0066d190(char *o, i32 arg2) {
   char *p;
+  i32 start, end;
+  f32 blend;
   if (!(*(u32 *)(O66D(char *, 0x54) + 4) & 0x40000)) {
     p = O66D(char *, 0x1144);
     if (p == 0 || !(*(u32 *)(p + 0x14) & 0x400)) {
@@ -619,17 +621,17 @@ void FUN_0066d190(char *o, i32 arg2) {
       u32 rot = (~(O66D(u32, 0x9e4) << 5) & 0x8000) | 0x4000;
       i32 i;
       for (i = 0; i < 2; i++) {
-        char *t = O66D(char *, 0x9bc);
-        if (NuSpecialExistsFn(t + (i * 3 + 0x33) * 4) != 0) {
-          f32 d = O66D(f32, 0x1a0) - *(f32 *)(t + i * 12 + 0x74);
-          if ((f64)NuFabs(d) < (f64)0.4f &&
-              (f64)NuVecXZDistSqr((nuvec_s *)(o + 0x80),
-                                  (nuvec_s *)(t + i * 12 + 0x70),
-                                  0) < (f64)(0.35f * 0.35f)) {
-            u16 a = (u16)rot;
-            if (i == 0)
-              a = (u16) - (i32)a;
-            *(u16 *)(O66D(char *, 0x9bc) + i * 2 + 0xe8) = a;
+        if (NuSpecialExistsFn(O66D(char *, 0x9bc) + (i * 3 + 0x33) * 4) != 0) {
+          f32 height =
+              O66D(f32, 0x1a0) - *(f32 *)(O66D(char *, 0x9bc) + i * 12 + 0x74);
+          f32 dy = NuFabs(height);
+          if ((f64)dy < (f64)0.4f &&
+              (f64)NuVecXZDistSqr(
+                  (nuvec_s *)(o + 0x80),
+                  (nuvec_s *)(O66D(char *, 0x9bc) + i * 12 + 0x70),
+                  0) < (f64)(0.35f * 0.35f)) {
+            *(u16 *)(O66D(char *, 0x9bc) + i * 2 + 0xe8) =
+                i == 0 ? -(u16)rot : (u16)rot;
             if (!(O66D(u16, 0x9c8) & (1 << i))) {
               O66D(u16, 0x9c8) |= (u16)(1 << i);
               GameAudio_PlaySfx(0x99, (nuvec_s *)(o + 0x80), 0, 0);
@@ -646,22 +648,21 @@ void FUN_0066d190(char *o, i32 arg2) {
     }
     switch (O66D(u8, 0x9d9)) {
     case 1: {
-      f32 blend = O66D(f32, 0x98c) - FRAMETIME;
+      blend = O66D(f32, 0x98c) - FRAMETIME;
       O66D(f32, 0x98c) = blend;
       if (blend <= 0.0f) {
-        i32 b, a;
         char *t;
         char *pa;
         char *pb;
         blend = 1.0f;
         O66D(u8, 0x9d9) = 0;
-        FUN_0066ce30((Obj0066ce30 *)o, &a, &b);
-        FUN_0066cec0(o, b, a);
+        FUN_0066ce30((Obj0066ce30 *)o, &start, &end);
+        FUN_0066cec0(o, start, end);
         O66D(f32, 0x98c) = O66D(f32, 0x998);
         t = O66D(char *, 0x9bc);
-        pa = t + a * 12 + 0x40;
-        pb = t + b * 12 + 0x40;
-        O66D(u16, 0x246) = O66D(u16, 0x58) = O66D(u16, 0x5a) = (u16)NuAtan2D(
+        pa = t + start * 12 + 0x40;
+        pb = t + end * 12 + 0x40;
+        O66D(u16, 0x5a) = O66D(u16, 0x58) = O66D(u16, 0x246) = (u16)NuAtan2D(
             *(f32 *)pb - *(f32 *)pa, *(f32 *)(pb + 8) - *(f32 *)(pa + 8));
       } else {
         blend = (f32)(1.0 - (f64)blend * 0.5);
@@ -689,8 +690,6 @@ void FUN_0066d190(char *o, i32 arg2) {
     }
     case 0: {
       i32 done = 0;
-      f32 blend;
-      i32 b, a;
       char *t;
       char *pa;
       char *pb;
@@ -699,41 +698,41 @@ void FUN_0066d190(char *o, i32 arg2) {
           CurrentAnim((ANIMPACKET_s *)(o + 8)) == O66D(i16, 0x9d0)) {
         blend = O66D(f32, 0x98c) - FRAMETIME;
         O66D(f32, 0x98c) = blend;
-        if (!(0.0f < blend)) {
+        if (blend <= 0.0f) {
           O66D(f32, 0x98c) = 0.0f;
           O66D(i8, 0x9db) = (i8)0xff;
-          FUN_004013ca(o, o + 0x80, 0);
           done = 1;
+          FUN_004013ca(o, o + 0x80, 0);
         }
       }
       blend = 1.0f - O66D(f32, 0x98c) / O66D(f32, 0x998);
-      FUN_0066ce30((Obj0066ce30 *)o, &a, &b);
+      FUN_0066ce30((Obj0066ce30 *)o, &start, &end);
       t = O66D(char *, 0x9bc);
-      pa = t + a * 12 + 0x40;
-      pb = t + b * 12 + 0x40;
+      pa = t + start * 12 + 0x40;
+      pb = t + end * 12 + 0x40;
       tgt.x = (*(f32 *)(pb) - *(f32 *)(pa)) * blend + *(f32 *)(pa);
       tgt.y = (*(f32 *)(pb + 4) - *(f32 *)(pa + 4)) * blend + *(f32 *)(pa + 4);
       tgt.z = (*(f32 *)(pb + 8) - *(f32 *)(pa + 8)) * blend + *(f32 *)(pa + 8);
       SeekVec((nuvec_s *)(o + 0x5c), (nuvec_s *)(o + 0x5c), &tgt, 10.0f);
-      O66D(f32, 0x60) = (f32)((f64)blend * (f64)0.0025f + O66D(f32, 0x60));
       *(nuvec_s *)(o + 0x68) = g_unkab056c;
+      O66D(f32, 0x60) += blend * 0.0025f;
       if (done) {
         t = O66D(char *, 0x9bc);
         if (!(*(u8 *)(t + 0xae) & 4) && O66D(u8, 0x9da) == 0) {
-          i32 idx = ((O66D(u32, 0x9e4) & 0x400) ? -1 : 0) + 2;
+          i32 idx = (O66D(u32, 0x9e4) & 0x400) ? 1 : 2;
           u32 m;
           O66D(u8, 0x9da) = 1;
-          O66D(f32, 0x98c) = 2.0f;
           O66D(i8, 0x9db) = (i8)g_unk00960544;
           O66D(u8, 0x9d9) = 1;
+          O66D(f32, 0x98c) = 2.0f;
           pa = t + idx * 12 + 0x40;
           *(nuvec_s *)(o + 0x8c) = *(nuvec_s *)pa;
           *(nuvec_s *)(o + 0x5c) = *(nuvec_s *)pa;
           GameCam_Blend(g_unk0095f624, 0.5f, 0.0f, 1);
-          m = 1 << (~(O66D(u32, 0x9e4) >> 10) & 1);
-          if (O66D(u16, 0x9cc) & m)
+          m = ~(O66D(u32, 0x9e4) >> 10) & 1;
+          if (O66D(u16, 0x9cc) & (1 << m))
             return;
-          O66D(u16, 0x9cc) |= (u16)m;
+          O66D(u16, 0x9cc) |= 1 << m;
         } else {
           O66D(u8, 0x24d) = 0;
           O66D(f32, 0x6c) = -0.1f;
@@ -760,8 +759,8 @@ void FUN_0066d190(char *o, i32 arg2) {
           return;
       }
     }
-    if (((bool (*)(Unk0062bf50 *, i32))IsUnk0062bf50Clear)((Unk0062bf50 *)o,
-                                                           0x23)) {
+    if (((i32 (*)(Unk0062bf50 *, i32))IsUnk0062bf50Clear)((Unk0062bf50 *)o,
+                                                          0x23)) {
       char *r = FUN_0066cc20(o, 0.0f, 0);
       if (r)
         FUN_0062c880(o, (i32)r, 0x23);
@@ -787,7 +786,6 @@ void FUN_0066d190(char *o, i32 arg2) {
       return;
     }
     {
-      i32 b, a;
       char *t;
       char *pa;
       char *pb;
@@ -808,12 +806,12 @@ void FUN_0066d190(char *o, i32 arg2) {
       O66D(i16, 0x9d0) = g_unk00961a48;
       O66D(u8, 0x9d9) = 0;
       O66D(u8, 0x9da) = 0;
-      FUN_0066ce30((Obj0066ce30 *)o, &a, &b);
-      FUN_0066cec0(o, b, a);
+      FUN_0066ce30((Obj0066ce30 *)o, &start, &end);
+      FUN_0066cec0(o, start, end);
       O66D(f32, 0x98c) = O66D(f32, 0x998);
       t = O66D(char *, 0x9bc);
-      pa = t + a * 12 + 0x40;
-      pb = t + b * 12 + 0x40;
+      pa = t + start * 12 + 0x40;
+      pb = t + end * 12 + 0x40;
       O66D(u16, 0x5a) = (u16)NuAtan2D(*(f32 *)pb - *(f32 *)pa,
                                       *(f32 *)(pb + 8) - *(f32 *)(pa + 8));
       *(nuvec_s *)(o + 0x68) = g_unkab056c;

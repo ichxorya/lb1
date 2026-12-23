@@ -1743,13 +1743,14 @@ static __forceinline void UgoRidePosition(UgoObj *object, nuvec_s *position) {
     *position = object->upper_position;
 }
 
-// STUB: LEGOBATMAN 0x00441740
+// FUNCTION: LEGOBATMAN 0x00441740
 void UpdateGameObjects(WORLDINFO_s *world) {
   nuvec_s position;
   nuvec_s delta;
   ADDGAMEMSG message;
   char text[128];
   UgoObj *object;
+  f32 frame_time;
   i32 i;
   i32 first = 0;
   i32 second = 0;
@@ -1815,47 +1816,39 @@ void UpdateGameObjects(WORLDINFO_s *world) {
     u32 interval = 1;
     if (g_unk0093ae58 != 0 && object->b1f8_10) {
       if (object->b140c_31 || object->b1414_8 ||
-          (CInfo[object->context].flags & 0x200) || object->platform != -1 ||
-          (object->p1158 != 0 && object->context == 0x3b)) {
-        object->b1414_7 = 1;
+          (CInfo[object->context].flags & 0x200) || object->platform != -1) {
+        interval = 1;
+      } else if (object->p1158 != 0 && object->context == 0x3b) {
         interval = 1;
       } else if (Technos_FindControllingTechno(UGO_GAME(object)) != 0) {
-        object->b1414_7 = 1;
         interval = 1;
       } else if (object->trigger_set != 0 && (object->trigger_set[0x250] & 2)) {
-        object->b1414_7 = 1;
         interval = 1;
       } else if (object->group != 0 && (object->group->flags & 8)) {
-        object->b1414_7 = 1;
         interval = 1;
       } else if (world->p2ad8[object->room] == 0 || object->drawn == 0) {
         interval = 10;
-        object->b1414_7 = 0;
       } else if (object->b24d == 0) {
-        object->b1414_7 = 1;
         interval = 1;
       } else {
         f32 distance = NuVecDistSqr(&object->v80,
                                     (nuvec_s *)((u8 *)GameCam + 0x11c), &delta);
-        UgoCharData *cd = object->cd;
-        UgoCfg *cfg = cd->cfg;
         for (i32 tier = 0; tier < 4; ++tier) {
-          if (cfg->update_interval[tier] == 0)
+          if (object->cd->cfg->update_interval[tier] == 0)
             break;
-          if (cd->cfg->update_distance[tier] * cd->cfg->update_distance[tier] <
+          if (object->cd->cfg->update_distance[tier] *
+                  object->cd->cfg->update_distance[tier] <
               distance) {
-            interval = cfg->update_interval[tier];
+            interval = object->cd->cfg->update_interval[tier];
             break;
           }
         }
-        if (interval == 1)
-          object->b1414_7 = 1;
-        else
-          object->b1414_7 = 0;
       }
-    } else {
-      object->b1414_7 = 1;
     }
+    if (interval == 1)
+      object->b1414_7 = 1;
+    else
+      object->b1414_7 = 0;
     if ((object->index + PickupFlickerFrame) % interval == 0) {
       object->b1414_6 = 1;
       if (object->b1f8_10 && !object->b1f8_18)
@@ -1873,16 +1866,15 @@ void UpdateGameObjects(WORLDINFO_s *world) {
     if (!object->b1fc_0 || !object->b1fc_12 || !object->b1f8_10)
       continue;
     object->jumping = object->context == 0;
-    f32 flicker = object->flicker_time - FRAMETIME;
-    object->flicker_time = flicker;
-    if (flicker < -1.0f)
+    object->flicker_time -= FRAMETIME;
+    if (object->flicker_time < -1.0f)
       SetFlicker(UGO_GAME(object), 0.0f);
     UgoTickTimers(object);
     object->f133c = 1.0f;
     if (object->b1f8_18) {
       MovePlayer_NETWORK(UGO_GAME(object));
     } else if (object->b1414_6 != 0) {
-      f32 frame_time = FRAMETIME;
+      frame_time = FRAMETIME;
       FRAMETIME = object->ai_elapsed;
       object->b130c_5 = 0;
       if (object->f1534 > 0.0f)
@@ -1937,9 +1929,8 @@ void UpdateGameObjects(WORLDINFO_s *world) {
       else if (setting == -1)
         decay = 0.5f;
     }
-    f32 flicker = object->flicker_time - FRAMETIME * decay;
-    object->flicker_time = flicker;
-    if (flicker < -1.0f)
+    object->flicker_time -= FRAMETIME * decay;
+    if (object->flicker_time < -1.0f)
       SetFlicker(UGO_GAME(object), 0.0f);
     UgoTickTimers(object);
     object->jumping = object->context == 0;
@@ -1966,7 +1957,7 @@ void UpdateGameObjects(WORLDINFO_s *world) {
     if (object->b1fc_0 && object->b1fc_12 && object->b1f8_10) {
       if (!object->b1418_16) {
         if (object->b1414_6 != 0) {
-          f32 frame_time = FRAMETIME;
+          frame_time = FRAMETIME;
           FRAMETIME = object->ai_elapsed;
           UgoTerrain(object);
           FRAMETIME = frame_time;
@@ -2099,27 +2090,27 @@ void UpdateGameObjects(WORLDINFO_s *world) {
       LightGameObject((LgoObj *)object, (void *)world->rtl_set);
     if (object->arrow_blend > 0.0f) {
       UgoRidePosition(object, &position);
-      f32 height = (f32)(object->height * 0.5);
-      if (height < (f64)0.21f)
-        height = 0.21f;
-      position.y += height;
+      f32 arrow_offset = (f32)(object->height * 0.5);
+      if (arrow_offset < (f64)0.21f)
+        arrow_offset = 0.21f;
+      position.y += arrow_offset;
       u8 id = object->index & 7;
       u16 phase_base = (u16)(id << 13);
-      f32 amplitude = (f32)(object->radius * (f64)0.05f);
+      arrow_offset = (f32)(object->radius * (f64)0.05f);
       position.x =
           NuSinApprox((u16)(i32)(NuFmod(g_unk00a96020, 1.5f) / 1.5 * 65536.0) +
                       phase_base) *
-              amplitude +
+              arrow_offset +
           position.x;
       position.y = NuSinApprox((u16)(i32)(NuFmod(g_unk00a96020, 1.174f) /
                                           (f64)1.174f * 65536.0) +
                                phase_base) *
-                       (amplitude * 0.75) +
+                       (arrow_offset * 0.75) +
                    position.y;
       position.z = NuSinApprox((u16)(i32)(NuFmod(g_unk00a96020, 1.259f) /
                                           (f64)1.259f * 65536.0) +
                                phase_base) *
-                       amplitude +
+                       arrow_offset +
                    position.z;
       NuStrCpy(text, g_unk00936e70);
       message = AddGameMsg_Default;
@@ -2182,8 +2173,7 @@ void UpdateGameObjects(WORLDINFO_s *world) {
   }
 
   i32 show[2];
-  show[0] = 0;
-  show[1] = 0;
+  show[0] = show[1] = 0;
   if ((g_unk00ab0938 != 0 ||
        (WORLD->area != 0 &&
         ((*(u32 *)((u8 *)WORLD->area + 0x7c) & 4) | 0x100) == 4)) &&
@@ -5908,225 +5898,165 @@ struct IDM16 {
   f32 m[16];
 };
 
-// STUB: LEGOBATMAN 0x005c7490
+// Mac: class VuVec (16 bytes, 16-aligned) and its inline operators, as far as
+// they are used here.
+struct __declspec(align(16)) VuVec {
+  f32 x, y, z, w;
+  VuVec() {}
+  VuVec(f32 x, f32 y, f32 z, f32 w) { NuVec4Set(&this->x, x, y, z, w); }
+  VuVec &operator=(const VuVec &v) {
+    NuVec4Copy(&x, (f32 *)&v.x);
+    return *this;
+  }
+  VuVec operator+(const VuVec &v) const {
+    VuVec r;
+    NuVecAddInline(&r.x, (f32 *)&x, (f32 *)&v.x);
+    return r;
+  }
+  VuVec operator-(const VuVec &v) const {
+    VuVec r;
+    NuVecSubInline(&r.x, (f32 *)&x, (f32 *)&v.x);
+    return r;
+  }
+  VuVec operator*(f32 s) const {
+    VuVec r;
+    NuVecScaleInline(&r.x, (f32 *)&x, s);
+    return r;
+  }
+  VuVec operator^(const VuVec &v) const {
+    VuVec r;
+    NuVecCrossInline(&r.x, (f32 *)&x, (f32 *)&v.x);
+    return r;
+  }
+  VuVec operator*(const numtx_s &m) const {
+    VuVec r;
+    NuVecMtxTransformInline(&r.x, (f32 *)&x, (f32 *)&m);
+    return r;
+  }
+  VuVec &operator*=(f32 s) {
+    NuVecScaleInline(&x, &x, s);
+    return *this;
+  }
+  f32 Dot(const VuVec &v) const {
+    return NuVecDotInline((f32 *)&x, (f32 *)&v.x);
+  }
+  f32 LengthSq() const { return NuVecMagSqrInline((f32 *)&x); }
+  f32 Length() const { return NuFsqrt(LengthSq()); }
+  void Normalise() { NuVec4NormInline(&x, &x); }
+};
+struct __declspec(align(16)) VuMtx {
+  f32 m[16];
+  VuMtx() {}
+  VuMtx(const f32 *s) { NuMtxCopyInline(m, (f32 *)s); }
+  VuMtx operator*(const VuMtx &b) const {
+    VuMtx r;
+    MtxMulAffineUnk005c3b60(r.m, (f32 *)m, (f32 *)b.m);
+    return r;
+  }
+  VuMtx &operator=(const VuMtx &s) {
+    NuMtxCopyInline(m, (f32 *)s.m);
+    return *this;
+  }
+  void SetRotX(i32 angle) {
+    f32 c = NuSinApprox(angle + 0x4000);
+    f32 s = NuSinApprox(angle);
+    m[0] = 1.0f;
+    m[1] = 0.0f;
+    m[2] = 0.0f;
+    NuVec4Set(m + 4, 0.0f, c, s, m[7]);
+    NuVec4Set(m + 8, 0.0f, -s, c, m[11]);
+  }
+  void SetRotY(i32 angle) {
+    f32 c = NuSinApprox(angle + 0x4000);
+    f32 s = NuSinApprox(angle);
+    m[0] = c;
+    m[1] = 0.0f;
+    m[2] = -s;
+    NuVec4Set(m + 4, 0.0f, 1.0f, 0.0f, m[7]);
+    NuVec4Set(m + 8, s, 0.0f, c, m[11]);
+  }
+};
+// NuACos of nutrig, inlined.
+static inline i16 NuACosInline(f32 cos) { return 0x4000 - NuASin(cos); }
+
+// A 16-byte vector member viewed as the class.
+#define IDV(v) (*(VuVec *)(v))
+
+// FUNCTION: LEGOBATMAN 0x005c7490
 // Rebuilds the in-game screen quad: transforms the four corners of the
 // special's bounds, derives the edge/normal vectors, the camera facing flag
 // and the yaw/pitch matrix that places the surface in view space.
 void InteractiveDisplay::UpdateInGameSurfaceData() {
-  f32 d[4];
-  f32 t[4];
-  f32 P[4][4];
-  f32 n[4];
-  f32 dy;
-  __declspec(align(16)) f32 Q[16];
-  __declspec(align(16)) f32 M1[16];
-  __declspec(align(16)) f32 M2[16];
-  __declspec(align(16)) f32 L[16];
-  __declspec(align(16)) f32 T[16];
-  f32 c[4];
-  f32 cam[4];
-  f32 corner[4];
-  f32 *vd0 = (f32 *)&sub0d0;
-  f32 *sel;
-  f32 dot;
+  VuVec P[4];
+  VuVec Q[4];
   i32 i;
-  i32 a;
   if (i228 != 0) {
-    NuSpecialGetBounds(&special90, P[3], P[1]);
-    P[2][0] = P[1][0];
-    P[2][2] = P[1][2];
-    P[2][3] = P[1][3];
-    P[2][1] = P[3][1];
-    P[0][0] = P[3][0];
-    P[0][2] = P[3][2];
-    P[0][3] = P[3][3];
-    P[0][1] = P[1][1];
+    NuSpecialGetBounds(&special90, &P[3].x, &P[1].x);
+    P[2] = P[1];
+    P[2].y = P[3].y;
+    P[0] = P[3];
+    P[0].y = P[1].y;
     *(IDM16 *)m160 = *(IDM16 *)NuSpecialGetDrawMtx(&special90);
   } else {
-    FUN_005c63c0(&P[0][0], m160);
+    FUN_005c63c0(&P[0].x, m160);
   }
   for (i = 0; i < 4; i++) {
-    P[i][3] = 1.0f;
-    NuVecMtxTransform((nuvec_s *)t, (nuvec_s *)P[i], (numtx_s *)m160);
-    Q[i * 4 + 0] = t[0];
-    Q[i * 4 + 1] = t[1];
-    Q[i * 4 + 2] = t[2];
-    Q[i * 4 + 3] = t[3];
+    P[i].w = 1.0f;
+    Q[i] = P[i] * *(numtx_s *)m160;
   }
-  sel = i230 != 0 ? P[1] : P[0];
-  v1b0[0] = sel[0];
-  v1b0[1] = sel[1];
-  v1b0[2] = sel[2];
-  v1b0[3] = sel[3];
-  d[0] = P[1][0] - P[0][0];
-  d[1] = P[1][1] - P[0][1];
-  d[2] = P[1][2] - P[0][2];
-  v1c0[0] = d[0];
-  v1c0[1] = d[1];
-  v1c0[2] = d[2];
-  v1c0[3] = d[3];
-  d[0] = P[3][0] - P[0][0];
-  d[1] = P[3][1] - P[0][1];
-  d[2] = P[3][2] - P[0][2];
-  v1d0[0] = d[0];
-  v1d0[1] = d[1];
-  v1d0[2] = d[2];
-  v1d0[3] = d[3];
-  sel = i230 != 0 ? &Q[4] : &Q[0];
-  vb0[0] = sel[0];
-  vb0[1] = sel[1];
-  vb0[2] = sel[2];
-  vb0[3] = sel[3];
-  d[0] = Q[4] - Q[0];
-  d[1] = Q[5] - Q[1];
-  d[2] = Q[6] - Q[2];
-  vc0[0] = d[0];
-  vc0[1] = d[1];
-  vc0[2] = d[2];
-  vc0[3] = d[3];
-  d[0] = Q[12] - Q[0];
-  d[1] = Q[13] - Q[1];
-  d[2] = Q[14] - Q[2];
-  vd0[0] = d[0];
-  vd0[1] = d[1];
-  vd0[2] = d[2];
-  vd0[3] = d[3];
+  IDV(v1b0) = i230 != 0 ? P[1] : P[0];
+  IDV(v1c0) = P[1] - P[0];
+  IDV(v1d0) = P[3] - P[0];
+  IDV(vb0) = i230 != 0 ? Q[1] : Q[0];
+  IDV(vc0) = Q[1] - Q[0];
+  IDV(&sub0d0) = Q[3] - Q[0];
   if (i230 != 0) {
-    v1c0[0] = v1c0[0] * (-1.0);
-    v1c0[1] = v1c0[1] * (-1.0);
-    v1c0[2] = v1c0[2] * (-1.0);
-    vc0[0] = vc0[0] * (-1.0);
-    vc0[1] = vc0[1] * (-1.0);
-    vc0[2] = vc0[2] * (-1.0);
+    IDV(v1c0) *= -1.0f;
+    IDV(vc0) *= -1.0f;
   }
-  d[0] = vd0[0] + vc0[0];
-  d[1] = vd0[1] + vc0[1];
-  d[2] = vd0[2] + vc0[2];
-  t[0] = d[0] * 0.5;
-  t[1] = d[1] * 0.5;
-  t[2] = d[2] * 0.5;
-  c[0] = vb0[0] + t[0];
-  c[1] = vb0[1] + t[1];
-  c[2] = vb0[2] + t[2];
-  f0[0] = c[0];
-  f0[1] = c[1];
-  f0[2] = c[2];
-  f0[3] = c[3];
-  v100.x = f0[0];
-  v100.y = f0[1];
-  v100.z = f0[2];
-  v100.w = f0[3];
-  GetUnk716ae0((nuvec_s *)cam);
-  NuVecCross((nuvec_s *)t, (nuvec_s *)v1c0, (nuvec_s *)v1d0);
-  v1e0[0] = t[0];
-  v1e0[1] = t[1];
-  v1e0[2] = t[2];
-  v1e0[3] = t[3];
-  NuVecNorm(v1e0, v1e0);
-  v1e0[3] = 1.0f;
-  d[0] = cam[0] - vb0[0];
-  d[1] = cam[1] - vb0[1];
-  d[2] = cam[2] - vb0[2];
-  v110[0] = d[0];
-  v110[1] = d[1];
-  v110[2] = d[2];
-  v110[3] = d[3];
+  IDV(f0) = IDV(vb0) + (IDV(vc0) + IDV(&sub0d0)) * 0.5f;
+  IDV(&v100) = IDV(f0);
+  VuVec cam;
+  GetUnk716ae0((nuvec_s *)&cam);
+  IDV(v1e0) = IDV(v1c0) ^ IDV(v1d0);
+  IDV(v1e0).Normalise();
+  IDV(v110) = cam - IDV(vb0);
   v110[3] = 1.0f;
-  NuVecCross((nuvec_s *)t, (nuvec_s *)vc0, (nuvec_s *)vd0);
-  e0[0] = t[0];
-  e0[1] = t[1];
-  e0[2] = t[2];
-  e0[3] = t[3];
-  NuVecNorm(e0, e0);
-  e0[3] = 1.0f;
-  dot = v110[1] * e0[1] + v110[0] * e0[0] + v110[2] * e0[2];
-  i224 = dot > 0.0f ? 1 : 0;
-  d[0] = vc0[0] + vb0[0];
-  d[1] = vc0[1] + vb0[1];
-  d[2] = vc0[2] + vb0[2];
+  IDV(e0) = IDV(vc0) ^ IDV(&sub0d0);
+  IDV(e0).Normalise();
+  i224 = IDV(e0).Dot(IDV(v110)) > 0.0f ? 1 : 0;
+  VuVec corner = IDV(&sub0d0) + (IDV(vb0) + IDV(vc0));
   NuCameraTransformScreenClip(&v200.x, vb0, 1, 0);
-  corner[0] = vd0[0] + d[0];
-  corner[1] = vd0[1] + d[1];
-  corner[2] = vd0[2] + d[2];
-  NuCameraTransformScreenClip(&v210.x, corner, 1, 0);
-  f1a0 = NuFsqrt(v1d0[0] * v1d0[0] + v1d0[1] * v1d0[1] + v1d0[2] * v1d0[2]);
-  fa0 = NuFsqrt(vd0[0] * vd0[0] + vd0[1] * vd0[1] + vd0[2] * vd0[2]);
-  f9c = NuFsqrt(vc0[0] * vc0[0] + vc0[1] * vc0[1] + vc0[2] * vc0[2]);
-  n[0] = e0[0];
-  n[1] = 0.0f;
-  n[2] = e0[2];
-  n[3] = 1.0f;
-  NuVecNorm(n, n);
-  n[3] = 1.0f;
-  dot = n[1] * g_unk009607d0[1] + n[0] * g_unk009607d0[0] +
-        n[2] * g_unk009607d0[2];
-  a = (i16)(0x4000 - NuASin(dot));
-  a = (0.0f > e0[2] ? 1 : -1) * a - 0x4000;
-  M1[0] = NuSinApprox(a + 0x4000);
-  M1[1] = 0.0f;
-  M1[2] = -NuSinApprox(a);
-  M1[4] = 0.0f;
-  M1[5] = 1.0f;
-  M1[6] = 0.0f;
-  M1[9] = 0.0f;
-  M1[8] = NuSinApprox(a);
-  M1[10] = M1[0];
-  M1[3] = g_unk00969630[3];
-  M1[7] = g_unk00969630[7];
-  M1[11] = g_unk00969630[11];
-  M1[12] = g_unk00969630[12];
-  M1[13] = g_unk00969630[13];
-  M1[14] = g_unk00969630[14];
-  M1[15] = g_unk00969630[15];
-  dot = e0[1] * n[1] + e0[0] * n[0] + e0[2] * n[2];
-  a = (i16)(0x4000 - NuASin(dot));
-  a = (e0[1] > 0.0f ? 1 : -1) * a - 0x4000;
-  M2[3] = g_unk00969630[3];
-  M2[7] = g_unk00969630[7];
-  M2[11] = g_unk00969630[11];
-  M2[12] = g_unk00969630[12];
-  M2[13] = g_unk00969630[13];
-  M2[14] = g_unk00969630[14];
-  M2[15] = g_unk00969630[15];
-  M2[5] = NuSinApprox(a + 0x4000);
-  M2[6] = NuSinApprox(a);
-  M2[0] = 1.0f;
-  M2[1] = 0.0f;
-  M2[2] = 0.0f;
-  M2[4] = 0.0f;
-  M2[8] = 0.0f;
-  M2[9] = -M2[6];
-  M2[10] = M2[5];
-  MtxMulAffineUnk005c3b60(Q, M1, M2);
-  for (i = 0; i < 16; i++) {
-    m120[i] = Q[i];
-  }
-  L[0] = m160[0];
-  L[1] = m160[1];
-  L[2] = m160[2];
-  L[3] = m160[3];
-  L[4] = m160[4];
-  L[5] = m160[5];
-  L[6] = m160[6];
-  L[7] = m160[7];
-  L[8] = m160[8];
-  L[9] = m160[9];
-  L[10] = m160[10];
-  L[11] = m160[11];
-  *(IDU4 *)&L[12] = *(IDU4 *)g_unk00960820;
-  L[15] = 1.0f;
-  NuMtxTranspose((numtx_s *)T, (numtx_s *)L);
-  NuVecMtxTransform((nuvec_s *)t, (nuvec_s *)v110, (numtx_s *)T);
-  v1f0[0] = t[0];
-  v1f0[1] = t[1];
-  v1f0[2] = t[2];
-  v1f0[3] = t[3];
+  NuCameraTransformScreenClip(&v210.x, &corner.x, 1, 0);
+  f1a0 = IDV(v1d0).Length();
+  fa0 = IDV(&sub0d0).Length();
+  f9c = IDV(vc0).Length();
+  VuVec n(e0[0], 0.0f, e0[2], 1.0f);
+  n.Normalise();
+  i32 yaw = NuACosInline(n.Dot(IDV(g_unk009607d0)));
+  yaw = (e0[2] < 0.0f ? 1 : -1) * yaw - 0x4000;
+  VuMtx yaw_mtx(g_unk00969630);
+  yaw_mtx.SetRotY(yaw);
+  f32 cos_pitch = IDV(e0).Dot(n);
+  i32 pitch = NuACosInline(cos_pitch);
+  pitch = (e0[1] > 0.0f ? 1 : -1) * pitch;
+  VuMtx pitch_mtx(g_unk00969630);
+  pitch_mtx.SetRotX(pitch);
+  *(VuMtx *)m120 = pitch_mtx * yaw_mtx;
+  VuMtx local, inverse;
+  NuMtxCopyInline(local.m, m160);
+  *(IDU4 *)&local.m[12] = *(IDU4 *)g_unk00960820;
+  local.m[15] = 1.0f;
+  NuMtxTranspose((numtx_s *)inverse.m, (numtx_s *)local.m);
+  IDV(v1f0) = IDV(v110) * *(numtx_s *)inverse.m;
   if (IsInteractiveMode() != 0 ||
       (IsCameraTarget() != 0 && IsCameraTransitioning() == 0)) {
-    d[0] = m160[13];
-    NuVecMtxTransform((nuvec_s *)t, (nuvec_s *)v1f0, (numtx_s *)m160);
-    dy = t[1] - d[0];
-    v1f0[1] = v1f0[1] + (v110[1] - dy);
+    VuVec origin;
+    origin = IDV(m160 + 12);
+    VuVec world;
+    world = IDV(v1f0) * *(numtx_s *)m160;
+    f32 dy = world.y - origin.y;
+    v1f0[1] += v110[1] - dy;
   }
 }
 

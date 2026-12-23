@@ -910,12 +910,12 @@ void *FUN_0065f4b0(void *ctx, nuvec_s *pos, f32 *dist, nuvec_s *pt, i32 mode,
                    void **entry);
 i32 ClimbType_Allowed(void *obj, u32 type);
 
-// STUB: LEGOBATMAN 0x005e3850
+// FUNCTION: LEGOBATMAN 0x005e3850
 void FUN_005e3850(Unk5e3850Obj *o) {
   i32 ok;
   i32 type;
   u16 ang;
-  f32 zero = 0.0f;
+  void *entry = NULL;
   if (g_unk00960494 == -1) {
     return;
   }
@@ -953,8 +953,8 @@ void FUN_005e3850(Unk5e3850Obj *o) {
     ang = GamePad_InputAngle((GameObject_s *)o, o->info);
     if ((o->b24d & 2) && o->b251 == o->b9dd) {
       o->b9db = -1;
-    } else if ((o->b24d & 2) && o->b251 != o->b9dd && zero < o->info->f28 &&
-               PushingTowardsAngle(ang, o->angle) < zero) {
+    } else if ((o->b24d & 2) && o->b251 != o->b9dd && o->info->f28 > 0.0f &&
+               PushingTowardsAngle(ang, o->angle) < 0.0f) {
       o->b9db = -1;
     } else {
       if (o->b15c0 && o->b8c0 == o->b9dd) {
@@ -964,8 +964,8 @@ void FUN_005e3850(Unk5e3850Obj *o) {
         o->v958 = o->v8a8;
         FindAnglesXY(&o->v94c, &o->a9c8, 0);
       } else {
-        o->f998 = o->f998 - g_unk00a95fe0;
-        if (o->f998 <= zero) {
+        o->f998 -= g_unk00a95fe0;
+        if (o->f998 <= 0.0f) {
           o->b9db = -1;
         }
       }
@@ -979,48 +979,47 @@ void FUN_005e3850(Unk5e3850Obj *o) {
       ClimbObj_SelectAnim((ClimbObj_s *)o);
       Unk_AdjustVec_005e3770((char *)o, &o->v964);
       o->f1310 |= 0x10000;
-      if (zero < o->info->f28) {
-        i32 r;
+      if (o->info->f28 > 0.0f) {
         if (o->b1fc & 0x80) {
-          r = RotDiff(o->angle, ang);
+          u16 r = RotDiff(o->angle, ang);
+          o->a1308 = SeekRot(o->a1308, r, 9.0f);
         } else {
           nuvec_s t;
           NuVecSub(&t, &o->pos3a4, &o->v958);
           i32 a = NuAtan2D(-o->v94c.x, -o->v94c.z);
           NuVecRotateY(&t, &t, -a);
-          r = NuAtan2D(t.x, t.z);
+          u16 r = NuAtan2D(t.x, t.y);
+          o->a1308 = SeekRot(o->a1308, r, 9.0f);
         }
-        o->a1308 = SeekRot(o->a1308, (u16)r, 9.0f);
       } else {
         o->pos = o->pos8c;
       }
       return;
     }
-    if (!(zero < o->info->f28)) {
-      o->s9d0 = g_unk00961910;
-      return;
-    }
-    if (o->surf != 0) {
-      f32 pa = PushingTowardsAngle(
-          GamePad_InputAngle((GameObject_s *)o, o->info), o->angle);
-      f32 s = NuSinApprox(0x6aaa);
-      if (pa < s) {
-        o->s9d0 = g_unk00961914;
-      } else if (-pa <= s) {
+    if (o->info->f28 > 0.0f) {
+      if (o->surf != 0) {
+        f32 pa = PushingTowardsAngle(
+            GamePad_InputAngle((GameObject_s *)o, o->info), o->angle);
+        f32 s = NuSinApprox(0x6aaa);
+        if (pa > s) {
+          o->s9d0 = g_unk00961914;
+        } else if (pa < -s) {
+          o->s9d0 = g_unk00961918;
+        } else {
+          o->s9d0 = g_unk00961910;
+        }
+      } else {
+        i32 d = abs(
+            RotDiff(o->angle, GamePad_InputAngle((GameObject_s *)o, o->info)));
+        if (d <= 0x4000) {
+          o->s9d0 = g_unk00961914;
+        } else {
+          o->s9d0 = g_unk00961918;
+        }
+      }
+      if (o->model->slots[o->s9d0] == 0) {
         o->s9d0 = g_unk00961910;
-      } else {
-        o->s9d0 = g_unk00961918;
       }
-    } else {
-      i32 d = abs(
-          RotDiff(o->angle, GamePad_InputAngle((GameObject_s *)o, o->info)));
-      if (d > 0x4000) {
-        o->s9d0 = g_unk00961918;
-      } else {
-        o->s9d0 = g_unk00961914;
-      }
-    }
-    if (o->model->slots[o->s9d0] != 0) {
       return;
     }
     o->s9d0 = g_unk00961910;
@@ -1033,7 +1032,7 @@ void FUN_005e3850(Unk5e3850Obj *o) {
       return;
     }
     if ((c->f13c & 0x80000000) || (c->f14c & 0x200000)) {
-      if ((u16)g_unk00961910 == 0xffff) {
+      if (g_unk00961910 == -1) {
         return;
       }
       if (o->model->slots[(i16)g_unk00961910] == 0) {
@@ -1044,14 +1043,11 @@ void FUN_005e3850(Unk5e3850Obj *o) {
     if (o->b9db != -1) {
       if (g_unk009604a4 == -1 || cur != g_unk009604a4) {
         if (g_unk00960574 != -1 && cur == g_unk00960574 &&
-            o->f220 != 2000000.0 && !(o->f220 > o->f188 - (f64)0.05f)) {
+            o->f220 != 2000000.0 && o->f188 - (f64)0.05f >= o->f220) {
           goto try_enter;
         }
         if (g_unk0096049c != -1 && cur == g_unk0096049c) {
-          if (1.0f <= o->f98c) {
-            goto try_enter;
-          }
-          if (!(o->f98c < (f64)0.1f) && !(o->f98c < o->f6c)) {
+          if (o->f98c >= 1.0f || (o->f98c >= (f64)0.1f && o->f6c <= 0.0f)) {
             goto try_enter;
           }
         }
@@ -1068,45 +1064,45 @@ void FUN_005e3850(Unk5e3850Obj *o) {
     }
   }
 try_enter:
-  if (!(zero < o->info->f28)) {
+  if (!(o->info->f28 > 0.0f)) {
     return;
   }
   if (!o->b15c0) {
     return;
   }
   {
-    f32 absy = o->v8b4.y;
-    absy = NuFabs(absy);
-    if (NuSinApprox(0x6000) <= absy) {
+    f32 y = o->v8b4.y;
+    if (!(NuFabs(y) < NuSinApprox(0x6000))) {
       return;
     }
   }
   if (!ClimbType_Allowed(o, o->b8c0)) {
     return;
   }
-  type = o->b8c0;
   {
     nuvec_s saved = o->v8b4;
-    nuvec_s t, d;
+    type = o->b8c0;
+    nuvec_s t;
+    f32 x;
+    f32 z;
     f32 dist;
-    nuvec_s hitv;
     u16 newang;
     NuVecRotateY(&t, &v001, o->angle);
-    d.x = o->v8a8.x - o->pos.x;
-    d.z = o->v8a8.z - o->pos.z;
-    if (t.z * d.z + t.x * d.x <= 0.0) {
+    x = o->v8a8.x - o->pos.x;
+    z = o->v8a8.z - o->pos.z;
+    if (!(t.x * x + t.z * z > 0.0)) {
       return;
     }
-    newang = NuAtan2D(d.x, d.z);
+    newang = NuAtan2D(x, z);
     if (!Climb_RayCheck_005e37b0((char *)o, type)) {
       return;
     }
-    o->f6c = zero;
+    o->f6c = 0.0f;
     o->angle = newang;
-    o->f998 = 0.25f;
     o->b9db = g_unk00960494;
+    o->f998 = 0.25f;
     o->b9dd = type;
-    if (type == 5) {
+    if (o->b9dd == 5) {
       ClimbObj_SelectAnim((ClimbObj_s *)o);
       Unk_AdjustVec_005e3770((char *)o, &o->v964);
     } else {
@@ -1115,8 +1111,7 @@ try_enter:
     o->v94c = saved;
     o->v958 = o->v8a8;
     FindAnglesXY(&o->v94c, &o->a9c8, 0);
-    o->f68 = o->f70 = zero;
-    void *entry;
+    o->f68 = o->f70 = 0.0f;
     if (FUN_0065f4b0(WORLD, &o->pos80, &dist, 0, g_unk00ad1fdc, &entry) &&
         dist < (f64)0.2f) {
       o->surf = entry;
