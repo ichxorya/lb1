@@ -6439,7 +6439,7 @@ i32 NewRayCastHitWallSpline(void) { return TerI->shape_adjusted; }
 
 i32 HitTerrain(void);
 
-// STUB: LEGOBATMAN 0x00572be0
+// FUNCTION: LEGOBATMAN 0x00572be0
 i32 NewRayCast(NUVEC *position, NUVEC *movement, f32 radius, i32 scan_flags) {
   plathitid = -1;
   TerrPolyObj = -1;
@@ -6471,7 +6471,11 @@ i32 NewRayCast(NUVEC *position, NUVEC *movement, f32 radius, i32 scan_flags) {
   TerI->scan_result = 1;
   TerI->separation_epsilon = 0.01f;
   TerI->compare_epsilon = 0.00001f;
-  ScanTerrain(1, 0, scan_flags ? 0x40 : 0);
+  if (scan_flags != 0)
+    scan_flags = 0x40;
+  else
+    scan_flags = 0;
+  ScanTerrain(1, 0, scan_flags);
   DerotateMovementVector();
   HitTerrain();
   if (TerI->hit_type != 0) {
@@ -6533,6 +6537,105 @@ i32 NewRayCastScaleYMask(NUVEC *position, NUVEC *movement, f32 radius,
     TerrainImpactNorm();
     ShadNorm = TerI->movement_normal;
     movement->y *= TerI->object_scale;
+  }
+  NuScratchRelease();
+  return TerI->hit_type;
+}
+
+// FUNCTION: LEGOBATMAN 0x005734a0
+i32 NewRayCastSet(NUVEC *position, NUVEC *movement, f32 radius,
+                  f32 separation_epsilon, f32 compare_epsilon, i32 scan_type,
+                  i32 scan_flags) {
+  plathitid = -1;
+  TerrPolyObj = -1;
+  TerrPoly = NULL;
+  TerrWallInfo = 0;
+  castnum = -1;
+  if (CurTerr == NULL)
+    return 0;
+  TerI = NuScratchAlloc32(sizeof(TerrainQuery_s));
+  TerI->object_scale = 1.0f;
+  TerI->object_scale_sq = 1.0f;
+  TerI->inverse_object_scale = 1.0f;
+  TerI->inverse_object_scale_sq = 1.0f;
+  TerrOverRideScan = NULL;
+  TerI->collision_radius = radius;
+  if (radius == 0.0f) {
+    TerI->inverse_collision_radius = 0.0f;
+  } else {
+    TerI->inverse_collision_radius = NuFdiv(1.0f, radius);
+  }
+  TerI->collision_radius_sq = radius * radius;
+  TerI->start_position.x = TerI->position.x = position->x;
+  TerI->start_position.y = TerI->position.y = position->y;
+  TerI->start_position.z = TerI->position.z = position->z;
+  TerI->movement = *movement;
+  TerI->start_movement = *movement;
+  TerI->object_index = -1;
+  TerI->hit_flags = NULL;
+  TerI->scan_result = 1;
+  TerI->separation_epsilon = separation_epsilon;
+  TerI->compare_epsilon = compare_epsilon;
+  if (scan_flags != 0)
+    scan_flags = 0x40;
+  else
+    scan_flags = 0;
+  ScanTerrain(scan_type, 0, scan_flags);
+  DerotateMovementVector();
+  HitTerrain();
+  if (TerI->hit_type != 0) {
+    RayImpact(movement);
+    TerrainImpactNorm();
+    ShadNorm = TerI->movement_normal;
+  }
+  NuScratchRelease();
+  return TerI->hit_type;
+}
+
+// FUNCTION: LEGOBATMAN 0x00573630
+i32 NewRayCastSetMask(NUVEC *position, NUVEC *movement, f32 radius,
+                      f32 separation_epsilon, f32 compare_epsilon,
+                      i32 scan_type, i32 terrain_mask, i32 scan_flags) {
+  plathitid = -1;
+  TerrPolyObj = -1;
+  TerrPoly = NULL;
+  TerrWallInfo = 0;
+  castnum = -1;
+  if (CurTerr == NULL)
+    return 0;
+  TerI = NuScratchAlloc32(sizeof(TerrainQuery_s));
+  TerI->object_scale = 1.0f;
+  TerI->object_scale_sq = 1.0f;
+  TerI->inverse_object_scale = 1.0f;
+  TerI->inverse_object_scale_sq = 1.0f;
+  TerI->collision_radius = radius;
+  if (radius == 0.0f) {
+    TerI->inverse_collision_radius = 0.0f;
+  } else {
+    TerI->inverse_collision_radius = NuFdiv(1.0f, radius);
+  }
+  TerI->collision_radius_sq = radius * radius;
+  TerI->start_position.x = TerI->position.x = position->x;
+  TerI->start_position.y = TerI->position.y = position->y;
+  TerI->start_position.z = TerI->position.z = position->z;
+  TerI->movement = *movement;
+  TerI->start_movement = *movement;
+  TerI->object_index = -1;
+  TerI->hit_flags = NULL;
+  TerI->scan_result = 1;
+  TerI->separation_epsilon = separation_epsilon;
+  TerI->compare_epsilon = compare_epsilon;
+  if (scan_flags != 0)
+    scan_flags = 0x40;
+  else
+    scan_flags = 0;
+  ScanTerrain(scan_type, terrain_mask, scan_flags);
+  DerotateMovementVector();
+  HitTerrain();
+  if (TerI->hit_type != 0) {
+    RayImpact(movement);
+    TerrainImpactNorm();
+    ShadNorm = TerI->movement_normal;
   }
   NuScratchRelease();
   return TerI->hit_type;
