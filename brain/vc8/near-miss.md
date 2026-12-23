@@ -444,3 +444,9 @@ the diff shows. Right: what the source was. All seen on the address given.
   - reload order wrong after an inner loop: the variable is declared inside the loop (0x0070c860).
   - argument pushes out of order around a ternary argument: `if`/`else` before the call
     (0x00572d90).
+- [confirmed] **`add esp,4` where ours has `add esp,0xc; sub esp,8`** (2026-12-23): the statement after
+  the call belongs in both arms (0x006a9e20).
+- [confirmed] **A shared `return 0` in the middle**: an inline `bool` helper for the range test, with
+  the success path nested (0x005f9000).
+- [confirmed] **`mov cx,[m]; mov dx,cx` before two stores**: store one field in the `if`/`else`, then
+  copy it to the second field after it (0x0062f070).

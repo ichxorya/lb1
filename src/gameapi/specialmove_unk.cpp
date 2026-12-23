@@ -586,13 +586,7 @@ f32 *__fastcall FUN_0062ef90(SMObj0062ef90 *obj) {
   return 0;
 }
 
-static inline void SetAnim_0062f070(SMObj0062f070 *obj, i16 anim, i16 other) {
-  u16 *p = &obj->w42;
-  *p = anim;
-  obj->w9d0 = other;
-}
-
-// STUB: LEGOBATMAN 0x0062f070
+// FUNCTION: LEGOBATMAN 0x0062f070
 void SpecialMove_PickAnim_0062f070(SMObj0062f070 *obj) {
   if (obj != 0 && g_unk00960528 != -1) {
     if (g_unk0096052c != -1) {
@@ -607,15 +601,12 @@ void SpecialMove_PickAnim_0062f070(SMObj0062f070 *obj) {
       } else if (obj->b9db == g_unk0096052c) {
         SMMove0062f070 *m =
             (SMMove0062f070 *)((char *)SpecialMoves + obj->b9de * 0x9c);
-        if (obj->p9a8->f9e4 & 0x400) {
-          u16 v = m->w6;
-          if ((i16)v != -1) {
-            obj->w42 = v;
-            obj->w9d0 = v;
-            return;
-          }
+        if ((obj->p9a8->f9e4 & 0x400) && (i16)m->w6 != -1) {
+          obj->w42 = m->w6;
+        } else {
+          obj->w42 = m->w2;
         }
-        SetAnim_0062f070(obj, m->w2, m->w2);
+        obj->w9d0 = obj->w42;
       }
     }
   }

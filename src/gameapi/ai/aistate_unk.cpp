@@ -2732,7 +2732,7 @@ struct AINodeAnimView {
 };
 f32 NuVecXZDist(NUVEC *v0, NUVEC *v1, NUVEC *d);
 
-// STUB: LEGOBATMAN 0x006a9e20
+// FUNCTION: LEGOBATMAN 0x006a9e20
 void AIPathNodeBeenMoved(void *context, AIPATH *path, AIPATHNODE *node) {
   i32 node_index;
   i32 index;
@@ -2749,13 +2749,13 @@ void AIPathNodeBeenMoved(void *context, AIPATH *path, AIPATHNODE *node) {
       other = &path->nodes[connection->node_indices[1]];
       connection->horizontal_distance =
           NuVecXZDist(&other->position, &node->position, &delta);
+      connection->rotation = (i16)(i32)(NuAtan2(delta.x, delta.z) * 10430.378f);
     } else {
       other = &path->nodes[connection->node_indices[0]];
       connection->horizontal_distance =
           NuVecXZDist(&node->position, &other->position, &delta);
+      connection->rotation = (i16)(i32)(NuAtan2(delta.x, delta.z) * 10430.378f);
     }
-    i32 angle = (i32)(NuAtan2(delta.x, delta.z) * 10430.378f);
-    connection->rotation = (i16)angle;
     if (connection->max_horizontal_distance != 0.0f) {
       if (connection->horizontal_distance >
           node->radius + connection->max_horizontal_distance + other->radius) {
