@@ -412,12 +412,15 @@ struct Unk6e5060Src {
 struct NuTexUnk006e6880Tex;
 NuTexUnk006e6880Tex *NuTextureGetDimensions(i32 tex_id);
 
-struct Unk6e4eb0Backend {
-  u32 GetMultisampleType();
-};
-extern Unk6e4eb0Backend g_d3dCoreGrab;
 extern i32 g_menuMultisampleMode;
 extern i32 g_menuMultisampleLevels[5];
+struct Unk6e4eb0Backend {
+  u32 GetMultisampleType();
+  u32 GetMultisampleQuality() {
+    return g_menuMultisampleLevels[g_menuMultisampleMode];
+  }
+};
+extern Unk6e4eb0Backend g_d3dCoreGrab;
 extern "C" void PCDeviceCreateDepthSurface(u32 width, u32 height, i32 format,
                                            i32 multisample, u32 quality,
                                            BOOL discard, void **surface,
@@ -426,54 +429,59 @@ extern "C" void PCDeviceCreateTexture(u32 width, u32 height, u32 levels,
                                       u32 usage, i32 format, i32 pool,
                                       void **texture);
 
-// STUB: LEGOBATMAN 0x006e4eb0
-void FUN_006e4eb0(Unk6e4dd0Tex *t, i32 w, i32 h, i32 levels, i32 a, i32 b,
-                  i32 format) {
+static inline void SamplerReset_006e5060(void **tuple) {
+  *(i32 *)(tuple + 1) = 0;
+  *tuple = g_unk012449d0;
+}
+
+static u32 PCGraphicsUsageToD3d(i32 format, i32 usage) {
+  u32 d3d_usage = 0;
+  if (usage == 1) {
+    d3d_usage = format == 4 || format == 5 || format == 6 || format == 7 ||
+                        format == 13 || format == 15
+                    ? 2
+                    : 1;
+  }
+  return d3d_usage;
+}
+
+// FUNCTION: LEGOBATMAN 0x006e4eb0
+void FUN_006e4eb0(Unk6e4dd0Tex *t, i32 w, i32 h, i32 levels, i32 usage,
+                  i32 pool, i32 format) {
+  u32 d3d_usage;
+  i32 memory_delta;
+  f32 multiplier;
   t->w = (u16)w;
   t->h = (u16)h;
   t->fmt = (u16)levels;
   t->fc = (u16)levels;
-  t->f1c = b;
-  t->f18 = a;
   t->f8 = 0;
   t->f10 = 1;
   t->f14 = format;
+  t->f18 = usage;
+  t->f1c = pool;
   t->f2c = -1;
-  void **surface = (void **)&t->b;
-  *surface = NULL;
+  t->b = NULL;
   t->f30 = 0;
   t->f34 = 0;
-  t->f24 = 0;
-  t->f20 = g_unk012449d0;
-  i32 fmt = PCGraphicsFormatToD3d(format);
-  if (fmt == 0x4b) {
+  SamplerReset_006e5060(&t->f20);
+  if (PCGraphicsFormatToD3d(format) == D3DFMT_D24S8) {
     t->f1c = 0;
     t->fmt = 1;
     PCDeviceCreateDepthSurface(t->w, t->h, PCGraphicsFormatToD3d(format),
                                g_d3dCoreGrab.GetMultisampleType(),
-                               g_menuMultisampleLevels[g_menuMultisampleMode],
-                               1, surface, 0);
-    g_unk029dcbb8 += t->h * t->w * 4;
+                               g_d3dCoreGrab.GetMultisampleQuality(), TRUE,
+                               (void **)&t->b, NULL);
+    g_unk029dcbb8 += (i32)((u32)t->w * t->h * 4u);
     return;
   }
-  i32 usage = 0;
-  if (*(volatile i32 *)&t->f18 == 1) {
-    usage = 1;
-    if (format == 4 || format == 5 || format == 6 || format == 7 ||
-        format == 13 || format == 15) {
-      usage = 2;
-    }
-  }
-  PCDeviceCreateTexture(t->w, t->h, t->fmt, usage, fmt, t->f1c, (void **)t);
+  d3d_usage = PCGraphicsUsageToD3d(format, t->f18);
+  PCDeviceCreateTexture(t->w, t->h, t->fmt, d3d_usage,
+                        PCGraphicsFormatToD3d(format), t->f1c, (void **)&t->a);
   t->fmt = (u16)((IDirect3DTexture9 *)t->a)->GetLevelCount();
-  f32 m = t->fmt != 1 ? 1.5f : 1.0f;
-  i32 sz = t->h * t->w * 4;
-  g_unk029dcbb8 += (u32)(sz * m);
-}
-
-static inline void SamplerReset_006e5060(void **tuple) {
-  *(i32 *)(tuple + 1) = 0;
-  *tuple = g_unk012449d0;
+  multiplier = t->fmt != 1 ? 1.5f : 1.0f;
+  memory_delta = (i32)((u32)t->w * t->h * 4u);
+  g_unk029dcbb8 += (u32)(memory_delta * multiplier);
 }
 
 // FUNCTION: LEGOBATMAN 0x006e5060

@@ -12,6 +12,7 @@
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <string.h>
 
 float NuVecMag(nuvec_s *v);
 extern int special_debug;
@@ -983,6 +984,8 @@ void NuQFntPopPrintMode(void) {
 // TCS layout, from saga-pc nu2api/nu3d/nuqfnt.h
 
 // TCS layout, from saga-pc nu2api/nu3d/nuqfnt.h
+int NuFileWrite(int file, void *data, int size);
+
 struct vufnt_s {                              // size 0x4c
   u8 unknown_0000[6];                         // 0x00
   u16 flags;                                  // 0x06
@@ -1508,6 +1511,54 @@ struct TEXTURE_ANIM_PROGRAM {     // size 0x1bc
 // FUNCTION: LEGOBATMAN 0x00710a90
 void NuAccumulateDifference(i32 a, i32 b, i32 *total) { *total += a - b; }
 
+// from saga-pc nu2api/nu3d_includes.cpp
+// FUNCTION: LEGOBATMAN 0x00710aa0
+void NuQFntWrite(char *path, VUFNT *font) {
+  char text[256];
+  i32 i;
+  int file;
+  sprintf(text, "%s.qfn", path);
+  file = NuFileOpen(text, 1);
+  if (file != 0) {
+    VUFNTCHAR **glyphs = &font->glyphs;
+    VUCHARIDX **unicode_map = &font->unicode_map;
+    *glyphs = (VUFNTCHAR *)((u32)*glyphs - (u32)font);
+    *unicode_map = (VUCHARIDX *)((u32)*unicode_map - (u32)font);
+    NuFileWrite(file, font, font->size);
+    *glyphs = (VUFNTCHAR *)((u32)*glyphs + (u32)font);
+    *unicode_map = (VUCHARIDX *)((u32)*unicode_map + (u32)font);
+    NuFileClose(file);
+  }
+
+  sprintf(text, "%s.htm", path);
+  file = NuFileOpen(text, 1);
+  if (file != 0) {
+    sprintf(text, "<HTML><BODY><font face = courier><H2>Font name: %s</H2>\n",
+            path);
+    NuFileWrite(file, text, strlen(text));
+    sprintf(text, "<P>Internal char list: (%d entries)\n<P>\n",
+            font->glyph_count);
+    NuFileWrite(file, text, strlen(text));
+    for (i = 0; i < font->glyph_count; i++) {
+      sprintf(text, "%.3d ('%c'): u=%.3d v=%.3d w=%.3d<BR>\n", i,
+              (u8)(i < 32 ? 1 : i), (i32)(font->glyphs[i].x),
+              (i32)(font->glyphs[i].y), (i32)(font->glyphs[i].width));
+      NuFileWrite(file, text, strlen(text));
+    }
+    sprintf(text, "<P>Lookup table:\n<P>\n");
+    NuFileWrite(file, text, strlen(text));
+    for (i = 0; i < font->unicode_count; i++) {
+      sprintf(text, "%.4d ('%c'): char=%.3d<BR>\n",
+              font->unicode_map[i].unicode, (u8)font->unicode_map[i].unicode,
+              font->unicode_map[i].index);
+      NuFileWrite(file, text, strlen(text));
+    }
+    sprintf(text, "<P></BODY></HTML>");
+    NuFileWrite(file, text, strlen(text));
+    NuFileClose(file);
+  }
+}
+
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc nu2api/nu3d_includes.cpp
 // FUNCTION: LEGOBATMAN 0x00710e10
@@ -1651,8 +1702,6 @@ static i32 TextureAnimationLabelOffsetsPrivate[64] = {0};
 
 // TCS layout, from saga-pc nu2api/nufile/nufile.h
 typedef i32 NUFILE;
-
-int NuFileWrite(int file, void *data, int size);
 
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc nu2api/nu3d_includes.cpp

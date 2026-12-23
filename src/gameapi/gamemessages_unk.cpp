@@ -70,6 +70,12 @@ void ClearUnk5d31f0Slots(void) {
   }
 }
 
+struct AGMSpecial {
+  void *scene;
+  void *special;
+  void *display_special;
+};
+
 typedef struct AGMSlot {
   char *text;
   char text_buffer[0x78];
@@ -92,7 +98,7 @@ typedef struct AGMSlot {
   u32 score;
   u16 e0, e2, e4;
   u16 icon;
-  u32 special[3];
+  AGMSpecial special;
   u8 red, green, blue, alpha, f8, pad_f9;
   u16 pfa;
   u8 active, has_start, expired, pff, b100, player_index, b102, b103;
@@ -105,11 +111,10 @@ extern GAMEMESSAGE_s GameMsgs[];
 extern i32 GameMessageIndex;
 int NuSpecialExistsFn(void *sp);
 
-// STUB: LEGOBATMAN 0x005d3210
+// FUNCTION: LEGOBATMAN 0x005d3210
 void *AddGameMsg(ADDGAMEMSG *message) {
   AGMSlot *slot;
   AGMSlot fallback;
-  AGMSlot *GameMessage = (AGMSlot *)GameMsgs;
   i32 temporary = 0;
   f32 best = 1000000.0f;
   f32 value;
@@ -119,7 +124,7 @@ void *AddGameMsg(ADDGAMEMSG *message) {
   i32 text_index;
   i32 length;
   for (count = 0; count < 128; ++count) {
-    slot = &GameMessage[index];
+    slot = &((AGMSlot *)GameMsgs)[index];
     if (slot->active == 0) {
       GameMessageIndex = index;
       goto found;
@@ -148,7 +153,7 @@ void *AddGameMsg(ADDGAMEMSG *message) {
     if (slot_index != -1) {
       GameMessageIndex = slot_index;
     }
-    slot = &GameMessage[GameMessageIndex];
+    slot = &((AGMSlot *)GameMsgs)[GameMessageIndex];
   }
 found:
   if (slot->active != 0 && slot->score > 0 &&
@@ -162,10 +167,7 @@ found:
     if (!NuSpecialExistsFn(message->special)) {
       return NULL;
     }
-  } else {
-    if (message->text == NULL) {
-      return NULL;
-    }
+  } else if (message->text != NULL) {
     length = NuStrLen(message->text);
     if (message->flags & 0x2000) {
       if (length < 1) {
@@ -180,6 +182,8 @@ found:
         return NULL;
       }
     }
+  } else {
+    return NULL;
   }
   slot->text_buffer[text_index] = 0;
   slot->parameter_d4 = 0.0f;
@@ -215,18 +219,11 @@ found:
   slot->active = 1;
   slot->b100 = message->b4f;
   slot->icon = message->icon;
-  u32 sp2;
-  u32 *sp = message->special;
-  if (sp != NULL) {
-    slot->special[0] = sp[0];
-    slot->special[1] = sp[1];
-    sp2 = sp[2];
+  if (message->special != NULL) {
+    slot->special = *(AGMSpecial *)message->special;
   } else {
-    sp2 = 0;
-    slot->special[0] = sp2;
-    slot->special[1] = sp2;
+    memset(&slot->special, 0, sizeof(slot->special));
   }
-  slot->special[2] = sp2;
   slot->player_index = message->player;
   slot->score = message->score;
   slot->c4 = message->c4;
@@ -576,19 +573,19 @@ void DrawGameMessages(void) {
       continue;
     }
 
-    if (NuSpecialExistsFn(message->special) != 0) {
+    if (NuSpecialExistsFn(&message->special) != 0) {
       u32 draw_flags = message->flags;
       if ((draw_flags & 0x20000) != 0) {
         DrawPanel3DObjectNoAlpha(position.x, position.y, position.z, scale,
                                  scale, scale, message->e0, message->e2,
-                                 message->e4, (nuhspecial_s *)message->special,
+                                 message->e4, (nuhspecial_s *)&message->special,
                                  2);
       } else {
         f32 alpha =
             (draw_flags & 0x10000) != 0 ? message->alpha * 0.0078125 : 1.0f;
         DrawPanel3DObject(position.x, position.y, position.z, scale, scale,
                           scale, message->e0, message->e2, message->e4,
-                          (nuhspecial_s *)message->special, 2, alpha);
+                          (nuhspecial_s *)&message->special, 2, alpha);
       }
       if (g_unk00ac6efc != NULL) {
         nuhspecial_s *extra = g_unk00ac6efc(message);
