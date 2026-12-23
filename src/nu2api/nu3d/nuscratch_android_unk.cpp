@@ -72,6 +72,36 @@ i32 NuDebugPadRead(FRAME_PAD *pad) { return GamePadReadBackend(pad, -1); }
 // FUNCTION: LEGOBATMAN 0x00528a10
 void Unk_00528a10(void) {}
 
+// One half of a 16-byte PS2 DMA tag: the transfer words, then the two VIF
+// codes.
+struct DmaTagHalfPc {
+  u32 word0;
+  u32 word1;
+};
+
+struct DmaTagPc {
+  DmaTagHalfPc transfer;
+  DmaTagHalfPc vif_codes;
+};
+
+// GLOBAL: LEGOBATMAN 0x0094d5a0
+extern DmaTagPc g_dmaTag0094d5a0;
+
+// GLOBAL: LEGOBATMAN 0x009d57b0
+extern u32 *g_dmaPacket009d57b0;
+
+// from saga-pc nu2api/nuwin32/Stubs.cpp
+// FUNCTION: LEGOBATMAN 0x00528a70
+u32 *FUN_00528a70(u32 *packet, u32 vif_code0, u32 vif_code1) {
+  DmaTagPc *tag = (DmaTagPc *)packet;
+  DmaTagHalfPc vif_codes = {vif_code0, vif_code1};
+  g_dmaPacket009d57b0 = packet;
+  tag->transfer = g_dmaTag0094d5a0.transfer;
+  tag->vif_codes = vif_codes;
+  g_dmaTag0094d5a0.vif_codes = vif_codes;
+  return packet + 4;
+}
+
 // from saga-pc nu2api/nuwin32/Stubs.cpp
 // FUNCTION: LEGOBATMAN 0x00528bc0
 i32 NuPs2ApplyDeadZone(i32 v, i32 deadrng) {

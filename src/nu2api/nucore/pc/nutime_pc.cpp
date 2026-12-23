@@ -24,22 +24,18 @@ extern LARGE_INTEGER g_nuTimeStart;
 // GLOBAL: LEGOBATMAN 0x00b039b0
 extern LARGE_INTEGER g_nuTimeFrequency;
 
-static inline i64 NuTimeElapsed(i64 now, i64 start) {
-  if (now > start)
-    return now - start;
-  return 0x7fffffffffffffff - start + now;
-}
-
 // Ticks since NuTimeInitPS, wrapping past the 63-bit limit.
-// STUB: LEGOBATMAN 0x006e3b80
-// close: ours folds MAX - start + now into now - start + MAX on the wrap
-// path; tried a separate local and both operand orders
+// FUNCTION: LEGOBATMAN 0x006e3b80
 void NuTimeGetTicksPS(u32 *low, u32 *high) {
-  LARGE_INTEGER now;
-  QueryPerformanceCounter(&now);
-  i64 ticks = NuTimeElapsed(now.QuadPart, g_nuTimeStart.QuadPart);
-  *low = (u32)ticks;
-  *high = (u32)(ticks >> 32);
+  LARGE_INTEGER counter;
+  QueryPerformanceCounter(&counter);
+  if (counter.QuadPart > g_nuTimeStart.QuadPart) {
+    counter.QuadPart -= g_nuTimeStart.QuadPart;
+  } else {
+    counter.QuadPart += 0x7fffffffffffffffLL - g_nuTimeStart.QuadPart;
+  }
+  *low = (u32)counter.QuadPart;
+  *high = (u32)(counter.QuadPart >> 32);
 }
 
 // FUNCTION: LEGOBATMAN 0x006e3bf0

@@ -533,17 +533,21 @@ struct CharClassBits {
 };
 extern CharClassBits g_charClassTable[];
 
-// STUB: LEGOBATMAN 0x006980a0
-u8 __stdcall Unk_IsAllClassChars(const u8 *s) {
-  if (!g_charClassTable[*s].b1) {
-    return 0;
+static inline bool IsDigitChar(char c) {
+  return (((char *)g_charClassTable)[(u8)c] & 2) != 0;
+}
+
+// FUNCTION: LEGOBATMAN 0x006980a0
+bool __stdcall Unk_IsAllClassChars(const char *text) {
+  if (!IsDigitChar(*text)) {
+    return false;
   }
-  for (s++; *s != 0; s++) {
-    if (!g_charClassTable[*s].b1) {
-      return 0;
+  while (*++text != 0) {
+    if (!IsDigitChar(*text)) {
+      return false;
     }
   }
-  return 1;
+  return true;
 }
 
 // name is a pairing hint (saga-pc-guess): verify

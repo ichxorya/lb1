@@ -4395,27 +4395,25 @@ void NuVec4MtxRotateVU0(NUVEC4 *out, NUVEC4 *input, NUMTX *matrix);
 f32 NuVecNorm(NUVEC *out, NUVEC *v);
 void NuMtlUpdate(NUMTL *mtl);
 
-// STUB: LEGOBATMAN 0x006cfdf0
-static void CutSceneLocatorLookAtUpdate(CUT_LOAD_LOCATOR *locator,
-                                        CUT_LOAD_LOCATOR_INSTANCE *instance,
-                                        f32 frame, NUMTX *parent,
-                                        INSTNUGCUTSCENE *owner) {
+// FUNCTION: LEGOBATMAN 0x006cfdf0
+static void CutSceneLocatorLookAtUpdate(CUT_LOAD_LOCATOR_INSTANCE *instance,
+                                        CUT_LOAD_LOCATOR *locator, f32 frame,
+                                        NUMTX *parent, INSTNUGCUTSCENE *owner) {
   CUT_LOOKAT_STATE *state;
   NUHGOBJ_EVAL *hierarchy;
   NUMTL *eye_material;
   CUT_LOAD_CHARACTER *character;
   CUT_LOAD_CHARACTER_INSTANCE *character_instance;
-  CUT_HGOBJ_TEXTURE_ANIM *texture;
   NUMTL *material;
-  NUMTX locator_matrix;
   NUMTX character_matrix;
   NUMTX joint_offset;
   NUMTX joint_world;
   NUMTX inverse;
-  NUMTX joints[256];
+  NUMTX matrices[256];
   NUVEC4 direction;
   NUVEC4 local_direction;
   f32 *values;
+  NUVEC4 position;
   f32 x = 0.0f;
   f32 y = 0.0f;
   f32 amount;
@@ -4432,8 +4430,7 @@ static void CutSceneLocatorLookAtUpdate(CUT_LOAD_LOCATOR *locator,
   f32 blend;
   f32 start;
   i32 layers;
-  i32 magic = locator->animation->prefix.header.magic;
-  if ((magic & 0xffffff00) != 0x414e4900) {
+  if ((locator->animation->prefix.header.magic & 0xffffff00) != 0x414e4900) {
     return;
   }
   state = (CUT_LOOKAT_STATE *)instance->effect.index;
@@ -4442,16 +4439,22 @@ static void CutSceneLocatorLookAtUpdate(CUT_LOAD_LOCATOR *locator,
     return;
   }
   hierarchy = state->hierarchy;
-  values = NuGCutLocatorCalcMtx(locator, frame, &locator_matrix, NULL);
+  values = NuGCutLocatorCalcMtx(locator, frame, matrices, NULL);
   if ((locator->flags & CUTLOC_PIVOT) != 0) {
-    NuMtxPreTranslate(&locator_matrix, &locator->pivot);
+    NuMtxPreTranslate(matrices, &locator->pivot);
   }
   if (parent != NULL) {
-    NuMtxMul(&locator_matrix, &locator_matrix, parent);
+    NuMtxMul(matrices, matrices, parent);
   }
-  first = (i32)(values[3] < 0.0f ? (f64)values[3] - 0.5 : (f64)values[3] + 0.5);
-  second =
-      (i32)(values[4] < 0.0f ? (f64)values[4] - 0.5 : (f64)values[4] + 0.5);
+  position.x = matrices[0].m30;
+  position.y = matrices[0].m31;
+  position.z = matrices[0].m32;
+  // NOLINTNEXTLINE(bugprone-incorrect-roundings): rounds half away from zero.
+  first = values[3] < 0.0f ? (i32)((f64)values[3] - 0.5)
+                           : (i32)((f64)values[3] + 0.5);
+  // NOLINTNEXTLINE(bugprone-incorrect-roundings): rounds half away from zero.
+  second = values[4] < 0.0f ? (i32)((f64)values[4] - 0.5)
+                            : (i32)((f64)values[4] + 0.5);
   if (state->secondary_material != 0) {
     if (first != 0) {
       character =
@@ -4465,14 +4468,14 @@ static void CutSceneLocatorLookAtUpdate(CUT_LOAD_LOCATOR *locator,
         return;
       }
       NuHGobjEvalAnim2(hierarchy, character->face_animation,
-                       character_instance->frame_a, 0, NULL, joints);
+                       character_instance->frame_a, 0, NULL, matrices);
       CutGetJointOverrideMatrix((HgObjView *)hierarchy, state->joint - 1,
                                 &joint_offset);
-      NuMtxMulVU0(&joint_world, &joint_offset, &joints[state->joint - 1]);
+      NuMtxMulVU0(&joint_world, &joint_offset, &matrices[state->joint - 1]);
       NuMtxMulVU0(&joint_world, &joint_world, &character_matrix);
-      direction.x = joint_world.m30 - locator_matrix.m30;
-      direction.y = joint_world.m31 - locator_matrix.m31;
-      direction.z = joint_world.m32 - locator_matrix.m32;
+      direction.x = joint_world.m30 - position.x;
+      direction.y = joint_world.m31 - position.y;
+      direction.z = joint_world.m32 - position.z;
       direction.w = 0.0f;
       NuMtxTranspose(&inverse, &joint_world);
       NuVec4MtxRotateVU0(&local_direction, &direction, &inverse);
@@ -4480,6 +4483,9 @@ static void CutSceneLocatorLookAtUpdate(CUT_LOAD_LOCATOR *locator,
       if ((f64)local_direction.z > 0.10000000149011612) {
         x = local_direction.x * 0.5;
         y = local_direction.y * 0.5;
+      } else {
+        y = 0.0f;
+        x = 0.0f;
       }
     }
     eye_material = hierarchy->materials[state->secondary_material - 1];
@@ -4489,10 +4495,18 @@ static void CutSceneLocatorLookAtUpdate(CUT_LOAD_LOCATOR *locator,
     if ((f64)x < -0.23999999463558197) {
       x = -0.24f;
     }
-    {
-      u32 abs_bits = *(u32 *)&x & 0x7fffffff;
-      amount = *(f32 *)&abs_bits;
-    }
+    do {
+      union {
+        f32 value;
+        u32 bits;
+      } storage;
+      u32 bits;
+      storage.value = x;
+      bits = storage.bits;
+      bits &= 0x7fffffff;
+      storage.bits = bits;
+      amount = storage.value;
+    } while (0);
     selected_frame = (i32)(((f64)amount / -0.23999999463558197) * 8192.0);
     limit =
         (f32)(((f64)NuSinApprox(0x4000 - selected_frame) - 0.699999988079071) *
@@ -4532,9 +4546,9 @@ static void CutSceneLocatorLookAtUpdate(CUT_LOAD_LOCATOR *locator,
     selected_frame = minimum_frame;
   }
   material = hierarchy->materials[state->material - 1];
-  texture = &hierarchy->textures[state->texture - 1];
-  if (selected_frame < texture->frame_count) {
-    material->texture_id = texture->frames[selected_frame];
+  if (selected_frame < hierarchy->textures[state->texture - 1].frame_count) {
+    material->texture_id =
+        hierarchy->textures[state->texture - 1].frames[selected_frame];
     NuMtlUpdate(material);
   }
 }
@@ -4543,7 +4557,7 @@ void Unk_KeepCutSceneLocatorLookAtUpdate(CUT_LOAD_LOCATOR_INSTANCE *instance,
                                          CUT_LOAD_LOCATOR *locator, f32 frame,
                                          NUMTX *parent,
                                          INSTNUGCUTSCENE *owner) {
-  CutSceneLocatorLookAtUpdate(locator, instance, frame, parent, owner);
+  CutSceneLocatorLookAtUpdate(instance, locator, frame, parent, owner);
 }
 
 // FUNCTION: LEGOBATMAN 0x006d0330
