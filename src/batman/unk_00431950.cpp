@@ -1138,7 +1138,7 @@ i32 Cheat_PowerUpActive(i32 index);
 GameObject_s *FindNearestBoss(nuvec_s *position, f32 range,
                               GameObject_s *exclude);
 
-// STUB: LEGOBATMAN 0x00433150
+// FUNCTION: LEGOBATMAN 0x00433150
 i32 FUN_00433150(void) {
   Unk432eb0World *w = WorldInfo_CurrentlyActive();
   if (g_unk009c5a14 > 0.0f) {
@@ -1168,7 +1168,7 @@ i32 FUN_00433150(void) {
       p = *(i32 **)(obj + 0x374);
       if ((p != 0 && *p != 0) ||
           ((p = *(i32 **)(obj + 0x364)) != 0 && *((u8 *)p + 0x257) == 0 &&
-           g_unk00851400 > *(f32 *)(obj + 0x368) && *p != 0)) {
+           *(f32 *)(obj + 0x368) < 3.0f && *p != 0)) {
         g_unk009c5a14 = 1.0f;
         return 1;
       }

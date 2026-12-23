@@ -221,7 +221,7 @@ extern "C" int oaGetNextCommand(struct oaCommand *command) {
 // Replaces every find in str with repl, into a new malloc'd string. The
 // search restarts repl's length past each hit, and strcpy_s gets the whole
 // buffer size: both as shipped.
-// STUB: LEGOBATMAN 0x00533710
+// FUNCTION: LEGOBATMAN 0x00533710
 static char *ReplaceAllUnk00533710(const char *find, const char *repl,
                                    const char *str) {
   size_t str_len = strlen(str);
@@ -234,14 +234,16 @@ static char *ReplaceAllUnk00533710(const char *find, const char *repl,
   size_t size = (repl_len - find_len) * count + str_len;
   char *buf = (char *)malloc(size + 1);
   char *out = buf;
-  for (p = strstr(str, find); p != NULL; p = strstr(str, find)) {
-    size_t n = p - str;
-    memcpy(out, str, n);
-    str = p + find_len;
-    memcpy(out + n, repl, repl_len);
-    out += n + repl_len;
+  const char *cur = str;
+  for (p = strstr(cur, find); p != NULL; p = strstr(cur, find)) {
+    size_t n = p - cur;
+    memcpy(out, cur, n);
+    cur = p + find_len;
+    out += n;
+    memcpy(out, repl, repl_len);
+    out += repl_len;
   }
-  strcpy_s(out, size + 1, str);
+  strcpy_s(out, size + 1, cur);
   return buf;
 }
 
