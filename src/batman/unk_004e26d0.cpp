@@ -191,7 +191,7 @@ extern i32 g_unk009c5a00;
 extern void (*g_unk00aca004)(Unk_004e29d0_Info *, Unk_004e29d0_Obj *,
                              AiAlertObj *);
 
-// STUB: LEGOBATMAN 0x004e29d0
+// FUNCTION: LEGOBATMAN 0x004e29d0
 void FUN_004e29d0(Unk_004e29d0_Obj *obj) {
   if (obj == NULL) {
     return;
@@ -208,9 +208,9 @@ void FUN_004e29d0(Unk_004e29d0_Obj *obj) {
             (Unk_004e29d0_Blowup *)GizmoBlowUp_FindFromPlatID(
                 (WORLDINFO_s *)g_unk00960894, obj->platform_id);
         if (blowup != NULL) {
-          if ((((g_unk009c5a00 != 0 && (blowup->flags & 0x42)) ||
-                (g_unk009c5a00 == 0 && (blowup->flags & 2))) &&
-               (info->flags & 0x800000)) ||
+          i32 blowable = (g_unk009c5a00 != 0 && (blowup->flags & 0x42)) ||
+                         (g_unk009c5a00 == 0 && (blowup->flags & 2));
+          if ((blowable && (info->flags & 0x800000)) ||
               (!(g_unk009c5a00 != 0 && (blowup->flags & 0x42)) &&
                (blowup->type->flags & 0x8080) && (info->flags & 2))) {
             GizmoBlowupBlowup((GIZMOBLOWUP_s *)blowup, 1, -1, 0, NULL, 0);

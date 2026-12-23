@@ -7363,7 +7363,7 @@ i32 NewRayCastEx(NUVEC *position, NUVEC *movement, f32 radius, i32 scan_flags) {
   return NewRayCast(position, movement, radius, scan_flags);
 }
 
-// STUB: LEGOBATMAN 0x00572d90
+// FUNCTION: LEGOBATMAN 0x00572d90
 i32 NewRayCastScaleYMask(NUVEC *position, NUVEC *movement, f32 radius,
                          f32 scale_y, i32 scan_flags, u32 terrain_mask) {
   f32 movement_y;
@@ -7378,7 +7378,7 @@ i32 NewRayCastScaleYMask(NUVEC *position, NUVEC *movement, f32 radius,
   TerI->object_scale = scale_y;
   TerI->object_scale_sq = scale_y * scale_y;
   TerrOverRideScan = NULL;
-  TerI->inverse_object_scale = scale_y != 0.0f ? NuFdiv(1.0f, scale_y) : 0.0f;
+  TerI->inverse_object_scale = NuFdiv(1.0f, scale_y);
   TerI->inverse_object_scale_sq =
       TerI->inverse_object_scale * TerI->inverse_object_scale;
   TerI->collision_radius = radius;
@@ -7397,7 +7397,11 @@ i32 NewRayCastScaleYMask(NUVEC *position, NUVEC *movement, f32 radius,
   TerI->scan_result = 1;
   TerI->separation_epsilon = 0.01f;
   TerI->compare_epsilon = 0.00001f;
-  ScanTerrain(1, terrain_mask, scan_flags != 0 ? 0x40 : 0);
+  if (scan_flags != 0)
+    scan_flags = 0x40;
+  else
+    scan_flags = 0;
+  ScanTerrain(1, terrain_mask, scan_flags);
   TerI->position.y *= TerI->inverse_object_scale;
   movement_y = TerI->movement.y;
   TerI->movement.y = movement_y * TerI->inverse_object_scale;

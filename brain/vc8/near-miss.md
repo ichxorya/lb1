@@ -435,3 +435,12 @@ the diff shows. Right: what the source was. All seen on the address given.
   the file, not `extern` (0x005e5570).
 - [confirmed] **Control word and int temporaries in the dead parameter's slot**: declare the parameter
   with its real type, not `void *` plus a cast local (0x0065bed0).
+- [confirmed] **Five small shapes** (2026-12-23):
+  - a parameter loaded at entry where ours loads it before the loop: the function is `static`
+    (no jmp thunk, one caller in the file; 0x00485540).
+  - a spilled register reloaded too late inside a mixed `&&`/`||` test: the inner condition is a
+    local (0x004e29d0).
+  - `fld`/`fmul` order wrong far below a flags clear: two clears, not one mask (0x006050c0).
+  - reload order wrong after an inner loop: the variable is declared inside the loop (0x0070c860).
+  - argument pushes out of order around a ternary argument: `if`/`else` before the call
+    (0x00572d90).

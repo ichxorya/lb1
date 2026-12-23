@@ -314,23 +314,21 @@ float NuVecXZDistSqr(nuvec_s *a, nuvec_s *b, nuvec_s *d);
 extern "C" void NuSpecialSetVisibility(nuhspecial_s *sp, i32 visible);
 
 static __forceinline i32 Unk_DragBombModel() {
-  i16 *ids = apicharsys->playermodelids;
-  i32 ground = id_DRAGBOMBGROUND;
-  if (ids[ground] != -1)
-    return ground;
-  if (ids[id_DRAGBOMBAIR] != -1)
+  if (apicharsys->playermodelids[id_DRAGBOMBGROUND] != -1)
+    return id_DRAGBOMBGROUND;
+  if (apicharsys->playermodelids[id_DRAGBOMBAIR] != -1)
     return id_DRAGBOMBAIR;
-  if (ids[id_DRAGBOMBWATER] != -1)
+  if (apicharsys->playermodelids[id_DRAGBOMBWATER] != -1)
     return id_DRAGBOMBWATER;
-  if (ids[id_DRAGBOMBLAND] != -1)
+  if (apicharsys->playermodelids[id_DRAGBOMBLAND] != -1)
     return id_DRAGBOMBLAND;
-  if (ids[id_DRAGBOMBSPACE] != -1)
+  if (apicharsys->playermodelids[id_DRAGBOMBSPACE] != -1)
     return id_DRAGBOMBSPACE;
-  return ground;
+  return id_DRAGBOMBGROUND;
 }
 
-// STUB: LEGOBATMAN 0x00485540
-void FUN_00485540(GIZBOMBGENSYS *system, GIZBOMBGENPROGRESS *progress) {
+// FUNCTION: LEGOBATMAN 0x00485540
+static void FUN_00485540(GIZBOMBGENSYS *system, GIZBOMBGENPROGRESS *progress) {
   GIZBOMBGEN *generator = system->bomb_generators;
   i32 index;
   i32 shared_bomb;

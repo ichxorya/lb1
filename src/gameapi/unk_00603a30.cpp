@@ -1030,7 +1030,7 @@ void GameAnimSet_DrawReflection(GAMEANIMSET *set, i32 axis, f32 offset,
   NuRndrEndReflectionRender();
 }
 
-// STUB: LEGOBATMAN 0x006050c0
+// FUNCTION: LEGOBATMAN 0x006050c0
 void GameAnimSys_Update(GAMEANIMSYS *system) {
   GAMEANIMSET *set;
   GAMEANIMSET *next_set;
@@ -1051,7 +1051,8 @@ void GameAnimSys_Update(GAMEANIMSYS *system) {
   while (set != NULL) {
     next_set = (GAMEANIMSET *)NuListGetNext(&system->active, &set->links);
     i32 was_playing = set->flags & 1;
-    set->flags &= ~3;
+    set->flags &= ~1;
+    set->flags &= ~2;
     set->state = 0;
     i32 any_no_visi_test = 0;
     i32 all_forward = 1;
@@ -1063,8 +1064,7 @@ void GameAnimSys_Update(GAMEANIMSYS *system) {
       if (NuSpecialGetNoVisiTestFn(&obj->special))
         any_no_visi_test = 1;
       if (obj->instance_anim != NULL) {
-        f32 start = obj->start_frame;
-        direction = start > obj->end_frame ? -1.0f : 1.0f;
+        direction = obj->start_frame > obj->end_frame ? -1.0f : 1.0f;
         previous = obj->instance_anim->ltime;
         if (obj->instance_anim->ltime * direction >=
             obj->end_frame * direction) {

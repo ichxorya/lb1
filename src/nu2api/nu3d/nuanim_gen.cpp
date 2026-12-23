@@ -1057,7 +1057,7 @@ i32 FUN_0070c240(ANI3_PLAYHEADER *anim, f32 frame, ANI3_BUFFER *buffer,
   return 0;
 }
 
-// STUB: LEGOBATMAN 0x0070c860
+// FUNCTION: LEGOBATMAN 0x0070c860
 i32 FUN_0070c860(ANI3_PLAYHEADER *anim, f32 frame, ANI3_BUFFER *buffer,
                  i32 joint_count, i32 first_joint, void *object) {
   i32 whole;
@@ -1075,7 +1075,6 @@ i32 FUN_0070c860(ANI3_PLAYHEADER *anim, f32 frame, ANI3_BUFFER *buffer,
   u8 *node_flags;
   u8 *end_flags;
   u8 *joint_flags;
-  u8 flags;
   u16 type;
 
   if (ForceEulerToQuat != 0) {
@@ -1113,7 +1112,7 @@ i32 FUN_0070c860(ANI3_PLAYHEADER *anim, f32 frame, ANI3_BUFFER *buffer,
   end_flags = node_flags + first_joint;
   joint_flags = buffer->joint_flags + first_joint;
   for (; node_flags < end_flags; ++node_flags) {
-    flags = *node_flags;
+    u8 flags = *node_flags;
     for (group = 0; group < 3; ++group) {
       if ((flags & CurveGroupMasks[group]) == 0) {
         out += 4;
@@ -1132,7 +1131,7 @@ i32 FUN_0070c860(ANI3_PLAYHEADER *anim, f32 frame, ANI3_BUFFER *buffer,
   }
   end_flags += count;
   for (; node_flags < end_flags; ++node_flags) {
-    flags = *node_flags;
+    u8 flags = *node_flags;
     *joint_flags++ = flags;
     for (group = 0; group < 3; ++group) {
       if ((flags & CurveGroupMasks[group]) == 0) {
