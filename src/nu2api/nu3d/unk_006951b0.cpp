@@ -518,22 +518,22 @@ NUNATIVETEX *NuTextureGetDimensions(i32 tex_id);
 
 struct Unk00695c40Obj {
   u8 pad0[0x74];
-  u16 tex74; // 0x74
+  i16 tex74; // 0x74
   u8 pad76[0xb8 - 0x76];
   i32 tex[1]; // 0xb8
 };
 
-// STUB: LEGOBATMAN 0x00695c40
+// FUNCTION: LEGOBATMAN 0x00695c40
 i32 __fastcall FUN_00695c40(Unk00695c40Obj *obj, u8 layer) {
-  i32 tex;
+  NUNATIVETEX *tex;
   if (layer == 0 && obj->tex74 != 0) {
-    tex = (i16)obj->tex74;
+    tex = NuTextureGetDimensions(obj->tex74);
   } else {
-    tex = obj->tex[layer];
-    if (tex == 0)
-      return tex;
+    if (obj->tex[layer] == 0)
+      return 0;
+    tex = NuTextureGetDimensions(obj->tex[layer]);
   }
-  return NuTextureGetDimensions(tex)->value;
+  return tex->value;
 }
 
 // name is a pairing hint (saga-pc-guess): verify

@@ -1994,19 +1994,18 @@ CopyMtl *Unk_InlineUser_0055d0c0(char *path, VARIPTR *buffer,
   return FUN_0055d0c0(path, buffer, buffer_end, a, b, c, d);
 }
 
-// STUB: LEGOBATMAN 0x0055d150
-// close: all bytes but esi/edi swapped (orig: chunk priority in esi)
+// FUNCTION: LEGOBATMAN 0x0055d150
 void AddChunkToRenderStack(DEBRIS_RENDER_CHUNK *chunk,
                            DEBRIS_RENDER_CHUNK **stack) {
   DEBRIS_RENDER_CHUNK *current;
   DEBRIS_RENDER_CHUNK *next;
   chunk->next = NULL;
   chunk->previous = NULL;
-  current = *stack;
-  if (current == NULL) {
+  if (*stack == NULL) {
     *stack = chunk;
     return;
   }
+  current = *stack;
   next = current->next;
   if (chunk->render_priority > current->render_priority) {
     chunk->next = current;

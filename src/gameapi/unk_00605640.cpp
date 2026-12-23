@@ -566,7 +566,6 @@ struct WhipperObstacleData {
 struct WhipperView {
   char pad0[0x9bc];
   WhipperObstacleData *data;
-  void PlayObstacle();
 };
 
 extern f32 g_unk008514d0;
@@ -587,14 +586,14 @@ static void Whipper_CheckSmash(char *s) {
   }
 }
 
-// STUB: LEGOBATMAN 0x006063b0
-void WhipperView::PlayObstacle() {
-  if (data->obstacle) {
-    GizObstacle_PlayForwards(data->obstacle);
+// FUNCTION: LEGOBATMAN 0x006063b0
+static void Whipper_PlayObstacle(WhipperView *w) {
+  if (w->data->obstacle) {
+    GizObstacle_PlayForwards(w->data->obstacle);
     return;
   }
-  data->flags |= 4;
-  data->f78 = data->f74;
+  w->data->flags |= 4;
+  w->data->f78 = w->data->f74;
 }
 
 extern i32 (*g_unk00aca6bc)(i32, i32);
@@ -633,8 +632,8 @@ static void FUN_006063f0(HitObjView *a, HitObjView *b) {
   b->flags140c |= 4;
 }
 
-// Keeps Whipper_CheckSmash and FUN_006063f0 alive and static until their caller
-// (0x006073a0) is in this file.
+// Keeps Whipper_CheckSmash, Whipper_PlayObstacle and FUN_006063f0 alive and
+// static until their caller (0x006073a0) is in this file.
 void Unk_InlineUser_006073a0(char *obj, i32 mode) {
   if (mode == 1) {
     Whipper_CheckSmash(obj);
@@ -648,6 +647,8 @@ void Unk_InlineUser_006073a0(char *obj, i32 mode) {
     HitObjView *t = *(HitObjView **)(obj + 0x9a8);
     if (t != 0)
       FUN_006063f0((HitObjView *)obj, t);
+  } else if (mode == 5) {
+    Whipper_PlayObstacle((WhipperView *)obj);
   } else {
     Whipper_CheckSmash(obj);
   }
