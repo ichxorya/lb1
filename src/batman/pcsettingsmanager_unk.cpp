@@ -525,10 +525,13 @@ static inline i32 PcInput_PortIsKeyboard(i32 port) {
   return port >= 10 && port < 14;
 }
 
-// STUB: LEGOBATMAN 0x00523c30
+// __restrict: the original tests nu_keyboard_device_flags before the *buttons
+// store, so it knew the store cannot reach that global.
+// FUNCTION: LEGOBATMAN 0x00523c30
 i32 InputRemapClass::FUN_00523c30(i32 port, u8 *lx, u8 *ly, u8 *rx, u8 *ry,
-                                  u8 *l1, u8 *l2, u8 *r1, u8 *r2, u32 *buttons,
-                                  u8 *unknown, i32 *flags) {
+                                  u8 *l1, u8 *l2, u8 *r1, u8 *r2,
+                                  u32 *__restrict buttons, u8 *unknown,
+                                  i32 *flags) {
   pcfull::PC_INPUT_RUNTIME *runtime = (pcfull::PC_INPUT_RUNTIME *)this;
   i32 valid = 0;
   if (PcInput_PortIsKeyboard(port) &&

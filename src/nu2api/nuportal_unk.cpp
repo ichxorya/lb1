@@ -626,26 +626,27 @@ void NuPortalInit(void) {
   fstack_limit.void_ptr = fstackmem + 0x3000;
 }
 
-struct PortalEntryView {
-  char pad0[0x1a];
-  i8 id;
-  char pad1b;
-  volatile u32 flags;
-};
-struct PortalSceneView {
-  char pad0[0x6c];
-  u32 count;
-  PortalEntryView *entries;
+#include "nu3d/nugscn_unk.h"
+
+// The portal fields of NUGSCN (0x6c), the nugscn_s::portal_info of saga-pc.
+struct NUPORTALINFO {
+  i32 max_portals;
+  NUPORTAL *portals;
+  i32 num_rooms;
+  struct NUGSCNROOM_s *rooms;
 };
 
-// STUB: LEGOBATMAN 0x00718490
-void NuPortalSetEntryFlag(PortalSceneView *scene, i32 id, i32 set) {
-  for (u32 i = 0; i < scene->count; ++i) {
-    if (scene->entries[i].id == id) {
-      if (set != 0) {
-        scene->entries[i].flags |= 1;
+// from saga-pc nu2api/nu3d_includes.cpp
+// FUNCTION: LEGOBATMAN 0x00718490
+void NuPortalSetActive(NUGSCN *scene, i32 portal_id, i32 active) {
+  NUPORTALINFO *info = (NUPORTALINFO *)&scene->max_portals;
+  u32 index;
+  for (index = 0; index < (u32)info->max_portals; ++index) {
+    if (info->portals[index].id == portal_id) {
+      if (active != 0) {
+        info->portals[index].flags |= NUPORTAL_FLAG_ACTIVE;
       } else {
-        scene->entries[i].flags = 0;
+        info->portals[index].flags &= 0;
       }
     }
   }
@@ -659,6 +660,21 @@ void NuPortalSetActiveDirect(NUPORTAL *portal, i32 active) {
       portal->flags |= NUPORTAL_FLAG_ACTIVE;
     } else {
       portal->flags = 0;
+    }
+  }
+}
+
+// from saga-pc nu2api/nu3d_includes.cpp
+// FUNCTION: LEGOBATMAN 0x00718510
+void NuPortalResetActive(NUGSCN *scene) {
+  NUPORTALINFO *info = (NUPORTALINFO *)&scene->max_portals;
+  u32 index;
+  for (index = 0; index < (u32)info->max_portals; ++index) {
+    info->portals[index].flags |= 2;
+    if (info->portals[index].flags != 0) {
+      info->portals[index].flags |= NUPORTAL_FLAG_ACTIVE;
+    } else {
+      info->portals[index].flags = 0;
     }
   }
 }
@@ -742,7 +758,7 @@ u16 NuPortalGetRoomCount(NUGSCN *scene) {
 struct NUGSCNROOM_s {
   i16 *instance_indices; // 0x00
   NUPLANE *planes;       // 0x04
-  u16 *portal_indices;   // 0x08
+  i16 *portal_indices;   // 0x08
   i16 instance_count;    // 0x0c
   u8 plane_count;        // 0x0e
   u8 portal_count;       // 0x0f
@@ -772,7 +788,7 @@ static i16 PortalPointInRoom(NUGSCNROOM *room, NUVEC *position) {
   return 0;
 }
 
-// STUB: LEGOBATMAN 0x007186e0
+// FUNCTION: LEGOBATMAN 0x007186e0
 // from saga-pc nu2api/nu3d_includes.cpp
 i16 NuPortalWhichRoom(NUGSCN *scene, NUVEC *position) {
   i16 candidates[2];
@@ -785,14 +801,15 @@ i16 NuPortalWhichRoom(NUGSCN *scene, NUVEC *position) {
     return -1;
   }
 
+  NUPORTALINFO *info = (NUPORTALINFO *)&scene->max_portals;
   candidates[0] = 0;
   candidates[1] = 0;
-  for (room_index = 0; room_index < scene->num_rooms; room_index++) {
-    if (!PortalPointInRoom(&scene->rooms[room_index], position)) {
+  for (room_index = 0; room_index < info->num_rooms; room_index++) {
+    if (!PortalPointInRoom(&info->rooms[room_index], position)) {
       continue;
     }
-    first = &scene->rooms[candidates[0]];
-    second = &scene->rooms[candidates[1]];
+    first = &info->rooms[candidates[0]];
+    second = &info->rooms[candidates[1]];
     if (candidate_count == 2) {
       if (first->priority == second->priority) {
         Hook_006fceb0();
@@ -827,19 +844,22 @@ i16 NuPortalWhichRoom(NUGSCN *scene, NUVEC *position) {
   {
     i16 first_portal;
 
-    first = &scene->rooms[candidates[0]];
-    second = &scene->rooms[candidates[1]];
-    for (first_portal = 0; first_portal < first->portal_count; first_portal++) {
-      u16 portal_index = first->portal_indices[first_portal];
+    for (first_portal = 0;
+         first_portal < info->rooms[candidates[0]].portal_count;
+         first_portal++) {
+      i16 portal_index =
+          info->rooms[candidates[0]].portal_indices[first_portal];
       i16 second_portal;
 
-      for (second_portal = 0; second_portal < second->portal_count;
+      for (second_portal = 0;
+           second_portal < info->rooms[candidates[1]].portal_count;
            second_portal++) {
-        if (portal_index == second->portal_indices[second_portal]) {
-          NUPORTAL *portal = &scene->portals[(i16)portal_index];
-          f32 side = portal->plane.a * position->x +
-                     portal->plane.b * position->y +
-                     portal->plane.c * position->z + portal->plane.d;
+        if (portal_index ==
+            info->rooms[candidates[1]].portal_indices[second_portal]) {
+          NUPLANE *plane = &info->portals[portal_index].plane;
+          NUPORTAL *portal = &info->portals[portal_index];
+          f32 side = plane->a * position->x + plane->b * position->y +
+                     plane->c * position->z + plane->d;
           if (side < 0.0f) {
             return portal->front_room;
           }
