@@ -21,7 +21,9 @@ typedef struct AREADATA_s {
   u8 level_count;           // 0x85
   u8 pad86[0x8c - 0x86];    // 0x86
   u16 challenge_trial_time; // 0x8c
-  u8 pad8e[0x92 - 0x8e];    // 0x8e
+  u8 episode_index;         // 0x8e, set by InitGameAfterConfig
+  u8 area_index;            // 0x8f, its place in that episode
+  u8 pad90[0x92 - 0x90];    // 0x90
   i16 minikit_id;           // 0x92
   u8 pad94[0x98 - 0x94];    // 0x94
   i32 true_hero_targets[2]; // 0x98, indexed by FreePlay (TrueHeroBarActive)
