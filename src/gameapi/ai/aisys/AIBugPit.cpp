@@ -1021,6 +1021,11 @@ void Unk_HookUser_006a10a0(void *p) {
 #define BEND (nodes[g->ents[cur->idx].ptrs[k]->b[sel]])
 #define BEEO (g->ents[g->ents[cur->idx].ptrs[k]->b[sel]])
 
+static __inline f32 BE0Cost(nuvec_s *a, nuvec_s *b, BE0Req *x) {
+  nuvec_s d;
+  return NuVecDist(a, b, &d) + x->f24;
+}
+
 // STUB: LEGOBATMAN 0x006acbe0
 __int64 FUN_006acbe0(Unk6ad660Dst *dst, Unk6ad900Buf *buf) {
   BE0Pair *p0 = (BE0Pair *)dst->p0;
@@ -1033,9 +1038,7 @@ __int64 FUN_006acbe0(Unk6ad660Dst *dst, Unk6ad900Buf *buf) {
   BE0Node *cur;
   BE0Node *h;
   BE0Node *n;
-  BE0Ent *ent;
   nuvec_s t1;
-  nuvec_s t2;
   f32 d;
   f32 corner;
   u32 e;
@@ -1052,8 +1055,7 @@ __int64 FUN_006acbe0(Unk6ad660Dst *dst, Unk6ad900Buf *buf) {
     BE0List *list;
     nodes[q->b[i]].g =
         NuVecDist((nuvec_s *)&dst->v8, &g->ents[q->b[i]].pos, &t1);
-    nodes[q->b[i]].h =
-        NuVecDist((nuvec_s *)&dst->v14, &g->ents[q->b[i]].pos, &t2) + x->f24;
+    nodes[q->b[i]].h = BE0Cost((nuvec_s *)&dst->v14, &g->ents[q->b[i]].pos, x);
     nodes[q->b[i]].prev = 0;
     nodes[q->b[i]].f14 = (nodes[q->b[i]].f14 & 0xfffffffd) | 1;
     nodes[q->b[i]].idx = q->b[i];
@@ -1085,23 +1087,24 @@ __int64 FUN_006acbe0(Unk6ad660Dst *dst, Unk6ad900Buf *buf) {
   if (cur == 0) {
     return *(__int64 *)&l1;
   }
-  if (&g->ents[cur->idx] != &g->ents[x->b[0]]) {
-    while (&g->ents[cur->idx] != &g->ents[x->b[1]]) {
-      ent = &g->ents[cur->idx];
-      for (k = 0; k < ent->count; k++) {
-        sel = &g->ents[ent->ptrs[k]->b[0]] == &g->ents[cur->idx];
-        m = (ent->ptrs[k]->m[1] | ent->ptrs[k]->m[0]) & 0xdfffffff;
+  {
+    while (&g->ents[cur->idx] != &g->ents[x->b[0]] &&
+           &g->ents[cur->idx] != &g->ents[x->b[1]]) {
+      for (k = 0; k < g->ents[cur->idx].count; k++) {
+        sel = &g->ents[g->ents[cur->idx].ptrs[k]->b[0]] == &g->ents[cur->idx];
+        m = (g->ents[cur->idx].ptrs[k]->m[1] |
+             g->ents[cur->idx].ptrs[k]->m[0]) &
+            0xdfffffff;
         if (m != 0 && (dst->i24 & m) == 0 &&
-            (dst->w20 & ent->ptrs[k]->w14) == 0) {
-          ent = &g->ents[cur->idx];
+            (dst->w20 & g->ents[cur->idx].ptrs[k]->w14) == 0) {
           continue;
         }
         if ((BEND.f14 & 3) == 0) {
-          BEND.h = NuVecDist((nuvec_s *)&dst->v14, &BEEO.pos, &t1) + x->f24;
+          BEND.h = BE0Cost((nuvec_s *)&dst->v14, &BEEO.pos, x);
           BEND.prev = cur;
-          BEND.g = NuVecDist(&BEEO.pos, &g->ents[cur->idx].pos, &t2) + cur->g;
+          BEND.g = NuVecDist(&BEEO.pos, &g->ents[cur->idx].pos, &t1) + cur->g;
           corner = FUN_006ac960((BPSrc *)&BEND, (BPCtx *)g);
-          if (BEND.g > corner) {
+          if (corner < BEND.g) {
             BEND.g += corner;
           } else {
             Unk_006a10b0();
@@ -1117,17 +1120,15 @@ __int64 FUN_006acbe0(Unk6ad660Dst *dst, Unk6ad900Buf *buf) {
           if (h == 0) {
             NuListInsert(BE0L(l1), BE0N(&BEND));
           } else {
-            for (;;) {
-              if (BEND.h + BEND.g < h->h + h->g) {
+            while (h != 0) {
+              if (h->h + h->g > BEND.h + BEND.g) {
                 NuListInsertBefore(BE0L(l1), BE0N(h), BE0N(&BEND));
                 break;
               }
               h = (BE0Node *)NuListGetNext(BE0L(l1), BE0N(h));
-              if (h == 0) {
-                NuListAppend(BE0L(l1), BE0N(&BEND));
-                break;
-              }
             }
+            if (h == 0)
+              NuListAppend(BE0L(l1), BE0N(&BEND));
           }
         } else {
           if (BEND.g > 100000000.0f) {
@@ -1138,18 +1139,18 @@ __int64 FUN_006acbe0(Unk6ad660Dst *dst, Unk6ad900Buf *buf) {
             Unk_006a10b0();
             return *(__int64 *)&l1;
           }
-          d = NuVecDist(&BEEO.pos, &ent->pos, &t1) + cur->g;
+          d = NuVecDist(&BEEO.pos, &g->ents[cur->idx].pos, &t1) + cur->g;
           corner = FUN_006ac960((BPSrc *)&BEND, (BPCtx *)g);
-          if (d > corner) {
+          if (corner < d) {
             BEND.g += corner;
           } else {
             Unk_006a10b0();
           }
-          if (BEND.h + BEND.g >
-              NuVecDist(&BEEO.pos, (nuvec_s *)&dst->v14, &t2) + x->f24 + d) {
+          d += BE0Cost(&BEEO.pos, (nuvec_s *)&dst->v14, x);
+          if (d < BEND.h + BEND.g) {
             BEND.g = NuVecDist(&BEEO.pos, &g->ents[cur->idx].pos, &t1) + cur->g;
             corner = FUN_006ac960((BPSrc *)&BEND, (BPCtx *)g);
-            if (BEND.g > corner) {
+            if (corner < BEND.g) {
               BEND.g += corner;
             } else {
               Unk_006a10b0();
@@ -1160,21 +1161,18 @@ __int64 FUN_006acbe0(Unk6ad660Dst *dst, Unk6ad900Buf *buf) {
             if (h == 0) {
               NuListInsert(BE0L(l1), BE0N(&BEND));
             } else {
-              for (;;) {
-                if (BEND.h + BEND.g < h->h + h->g) {
+              while (h != 0) {
+                if (h->h + h->g > BEND.h + BEND.g) {
                   NuListInsertBefore(BE0L(l1), BE0N(h), BE0N(&BEND));
                   break;
                 }
                 h = (BE0Node *)NuListGetNext(BE0L(l1), BE0N(h));
-                if (h == 0) {
-                  NuListAppend(BE0L(l1), BE0N(&BEND));
-                  break;
-                }
               }
+              if (h == 0)
+                NuListAppend(BE0L(l1), BE0N(&BEND));
             }
           }
         }
-        ent = &g->ents[cur->idx];
       }
       cur = BE0HEAD(l1);
       if (cur == 0) {
@@ -1182,9 +1180,6 @@ __int64 FUN_006acbe0(Unk6ad660Dst *dst, Unk6ad900Buf *buf) {
       }
       NuListRemove(BE0L(l1), BE0N(cur));
       NuListInsert(BE0L(l2), BE0N(cur));
-      if (&g->ents[cur->idx] == &g->ents[x->b[0]]) {
-        break;
-      }
     }
   }
   return *(__int64 *)&l2;

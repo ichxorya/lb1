@@ -17,7 +17,7 @@ static void NuVec4Set(f32 *v, f32 x, f32 y, f32 z, f32 w);
 void Unk_InlineUser_00524ff0(f32 *v, f32 a, i32 i) { NuVec4Set(v, a, a, a, a); }
 
 struct PcCfgView {
-  void FUN_00524d80(void *a, int b, u8 c);
+  void FUN_00524d80(void *a, bool b, u8 c);
 };
 struct PcCfgLoadView {
   void FUN_00524df0();
@@ -286,7 +286,7 @@ i32 Unk_005250e0(void) { return g_unk009d10c4; }
 // FUNCTION: LEGOBATMAN 0x005250f0
 i32 Unk_005250f0(void) { return 0; }
 
-// STUB: LEGOBATMAN 0x00525100
+// FUNCTION: LEGOBATMAN 0x00525100
 extern "C" i32 NuInitHardware(VARIPTR *buffer, VARIPTR *end, ...) {
   i32 flags = 0;
   i32 animation_count = 160;
@@ -309,6 +309,9 @@ extern "C" i32 NuInitHardware(VARIPTR *buffer, VARIPTR *end, ...) {
   i32 texture_count = 0x800;
   i32 eject = 0;
   i32 video_height = 0xe0;
+  i32 stream_types[8];
+  i32 *stream_pointers[8];
+  i32 stream_count = 0;
   i32 material_count = 0x400;
   i32 stream_channels = 3;
   i32 title = g_unk0094d3a4;
@@ -336,11 +339,12 @@ extern "C" i32 NuInitHardware(VARIPTR *buffer, VARIPTR *end, ...) {
   NuFileInitEarly();
   ((void (*)(f32, f32, i32))Unk_006f11e0)(1.0f, 0.5f, 0);
 
-  i32 skipped = 0;
   va_start(args, end);
   do {
     selector = va_arg(args, i32);
     switch (selector) {
+    case 0:
+      continue;
     case 0x46:
       animation_count = va_arg(args, i32);
       break;
@@ -354,19 +358,47 @@ extern "C" i32 NuInitHardware(VARIPTR *buffer, VARIPTR *end, ...) {
       hostfs = va_arg(args, i32);
       break;
     case 5:
+      va_arg(args, i32);
+      break;
     case 0x15:
+      va_arg(args, i32);
+      break;
     case 0x1b:
+      va_arg(args, i32);
+      break;
     case 0x1f:
+      va_arg(args, i32);
+      break;
     case 0x20:
+      va_arg(args, i32);
+      break;
     case 0x22:
+      va_arg(args, i32);
+      break;
     case 0x26:
+      va_arg(args, i32);
+      break;
     case 0x27:
+      va_arg(args, i32);
+      break;
     case 0x28:
+      va_arg(args, i32);
+      break;
     case 0x29:
+      va_arg(args, i32);
+      break;
     case 0x2a:
+      va_arg(args, i32);
+      break;
     case 0x38:
+      va_arg(args, i32);
+      break;
     case 0x3c:
+      va_arg(args, i32);
+      break;
     case 0x47:
+      va_arg(args, i32);
+      break;
     case 0x53:
       va_arg(args, i32);
       break;
@@ -387,17 +419,26 @@ extern "C" i32 NuInitHardware(VARIPTR *buffer, VARIPTR *end, ...) {
       stream_size = va_arg(args, i32);
       break;
     case 9:
+      va_arg(args, i32);
+      va_arg(args, i32);
+      break;
     case 0x14:
+      va_arg(args, i32);
+      va_arg(args, i32);
+      break;
     case 0x1e:
+      va_arg(args, i32);
+      va_arg(args, i32);
+      break;
     case 0x36:
       va_arg(args, i32);
       va_arg(args, i32);
       break;
     case 0xa:
+      sound_enabled = 1;
       sound_a = va_arg(args, i32);
       sound_b = va_arg(args, i32);
       sound_c = va_arg(args, i32);
-      sound_enabled = 1;
       sound_d = va_arg(args, i32);
       break;
     case 0x1c:
@@ -408,9 +449,9 @@ extern "C" i32 NuInitHardware(VARIPTR *buffer, VARIPTR *end, ...) {
       va_arg(args, i32);
       break;
     case 0x23:
-      va_arg(args, i32);
-      va_arg(args, i32);
-      skipped += 4;
+      stream_types[stream_count] = va_arg(args, i32);
+      stream_pointers[stream_count] = va_arg(args, i32 *);
+      stream_count++;
       break;
     case 0x24:
       stream_channels = va_arg(args, i32);
@@ -495,6 +536,11 @@ extern "C" i32 NuInitHardware(VARIPTR *buffer, VARIPTR *end, ...) {
     case 0x3d:
       window = va_arg(args, HWND);
       break;
+    case 0x39:
+    case 0x3a:
+    case 0x3b:
+      va_arg(args, i32);
+      break;
     case 0x48:
       flags |= va_arg(args, i32) ? 4 : 0;
       break;
@@ -548,11 +594,6 @@ extern "C" i32 NuInitHardware(VARIPTR *buffer, VARIPTR *end, ...) {
       break;
     case 0x5d:
       flag = va_arg(args, i32) == 1;
-      break;
-    case 0x39:
-    case 0x3a:
-    case 0x3b:
-      va_arg(args, i32);
       break;
     }
   } while (selector != 0);
@@ -651,7 +692,11 @@ extern "C" i32 NuInitHardware(VARIPTR *buffer, VARIPTR *end, ...) {
   ((void (*)(VARIPTR *, u32))FUN_006f3720)(buffer, end->addr);
   Unk_0068f4b0();
   NuKeyboardPlatformStartup();
-  g_unk00adf658 = g_unk0094c070 == 3 ? g_unk009d0efc : g_unk0094c070;
+  u32 mode = g_unk0094c070;
+  if (mode == 3) {
+    mode = g_unk009d0efc;
+  }
+  g_unk00adf658 = mode;
   NuVideoSetBrightness(1.0f);
   g_unk02a17bb4(NULL);
   if (!FUN_0052fee0()) {
@@ -663,7 +708,6 @@ extern "C" i32 NuInitHardware(VARIPTR *buffer, VARIPTR *end, ...) {
   FUN_006f1440((int)buffer, end->addr);
   FUN_00692c70((char **)buffer, end->char_ptr);
 
-  const char **names;
   if ((g_unk0094c274 != NULL && *g_unk0094c274 != 0) ||
       (g_unk0094c270 != NULL && *g_unk0094c270 != 0)) {
     if (g_unk0094c274 != NULL && *g_unk0094c274 != 0) {
@@ -672,15 +716,14 @@ extern "C" i32 NuInitHardware(VARIPTR *buffer, VARIPTR *end, ...) {
     if (g_unk0094c270 != NULL && *g_unk0094c270 != 0) {
       dat_count++;
     }
-    names = (const char **)NuMemAllocFn(dat_count * 4, ".\\pcapi.cpp", 0x34d);
+    dat_names =
+        (const char **)NuMemAllocFn(dat_count * 4, ".\\pcapi.cpp", 0x34d);
     if (g_unk0094c274 != NULL && *g_unk0094c274 != 0) {
-      NuMemCpy(names, &g_unk0094c274, 4);
+      NuMemCpy(dat_names, &g_unk0094c274, 4);
     }
     if (g_unk0094c270 != NULL && *g_unk0094c270 != 0) {
-      NuMemCpy(names + 1, &g_unk0094c270, 4);
+      NuMemCpy(dat_names + 1, &g_unk0094c270, 4);
     }
-  } else {
-    names = dat_names;
   }
 
   NuTexInitEx(buffer, texture_count);
@@ -688,7 +731,7 @@ extern "C" i32 NuInitHardware(VARIPTR *buffer, VARIPTR *end, ...) {
   NuTimeBarInit();
   NuTimeInitPS();
   NuTimeBarInit();
-  NuWin32InitDATFiles(names, dat_count, buffer);
+  NuWin32InitDATFiles(dat_names, dat_count, buffer);
   ((void (*)(i32, VARIPTR *, u32))FUN_006ed260)(stream_size, buffer, end->addr);
   NuRndrInitStartupMaterials();
   ((void (*)(VARIPTR *, u32))Unk_00710ff0)(buffer, end->addr);
