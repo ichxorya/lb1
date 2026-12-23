@@ -239,17 +239,18 @@ typedef struct FLOWBOX_CALLBACKS {
 // GLOBAL: LEGOBATMAN 0x00966e24
 extern const FLOWBOX_CALLBACKS flowbox_callbacks[3];
 
-// STUB: LEGOBATMAN 0x006537f0
+// FUNCTION: LEGOBATMAN 0x006537f0
 i32 ProcessConditionFlowBox(GIZFLOW *flow, FLOWBOX *box, u8 frame) {
   FLOWBOXCONDITION *condition = (FLOWBOXCONDITION *)box->data;
   i32 i;
   FLOWBOX **parents;
   u8 *outputs;
-  i32 required;
+  i32 satisfied = 1;
 
   if (condition != NULL) {
     i32 count = 0;
-    switch ((u32)condition->operation) {
+    i32 required = 0;
+    switch (condition->operation) {
     case 0:
       if (box->parent_count != 0) {
         parents = box->parents;
@@ -257,18 +258,20 @@ i32 ProcessConditionFlowBox(GIZFLOW *flow, FLOWBOX *box, u8 frame) {
         for (i = 0; i < box->parent_count; ++i, ++parents, ++outputs) {
           if (!flowbox_callbacks[(*parents)->type].check_output(flow, *parents,
                                                                 *outputs)) {
-            return 0;
+            satisfied = 0;
+            break;
           }
         }
       }
       break;
     case 1:
       required = 1;
-      goto count_parents;
+      // fall through
     case 3:
     case 5:
-      required = condition->threshold;
-    count_parents:
+      if (required == 0) {
+        required = condition->threshold;
+      }
       if (box->parent_count != 0) {
         parents = box->parents;
         outputs = box->output_indices;
@@ -278,9 +281,15 @@ i32 ProcessConditionFlowBox(GIZFLOW *flow, FLOWBOX *box, u8 frame) {
             ++count;
           }
         }
-      }
-      if (condition->operation == 5 ? count != required : count < required) {
-        return 0;
+        if (condition->operation == 5) {
+          if (count != required) {
+            satisfied = 0;
+          }
+        } else if (count < required) {
+          satisfied = 0;
+        }
+      } else if (required != 0) {
+        satisfied = 0;
       }
       break;
     case 2:
@@ -290,12 +299,13 @@ i32 ProcessConditionFlowBox(GIZFLOW *flow, FLOWBOX *box, u8 frame) {
         for (i = 0; i < box->parent_count; ++i, ++parents, ++outputs) {
           if (flowbox_callbacks[(*parents)->type].check_output(flow, *parents,
                                                                *outputs)) {
-            return 0;
+            satisfied = 0;
+            break;
           }
         }
       }
       break;
-    case 4: {
+    case 4:
       if (box->output_state) {
         required = box->parent_count - box->loop_parent_count;
       } else {
@@ -313,26 +323,27 @@ i32 ProcessConditionFlowBox(GIZFLOW *flow, FLOWBOX *box, u8 frame) {
             ++count;
           }
         }
-      }
-      if (count < required) {
-        return 0;
+        if (count < required) {
+          satisfied = 0;
+        }
       }
       break;
     }
-    }
-    return 1;
-  }
-  if (box->parent_count != 0) {
+  } else if (box->parent_count != 0) {
     parents = box->parents;
     outputs = box->output_indices;
     for (i = 0; i < box->parent_count; ++i, ++parents, ++outputs) {
       if (!flowbox_callbacks[(*parents)->type].check_output(flow, *parents,
                                                             *outputs)) {
-        return 0;
+        satisfied = 0;
+        break;
       }
     }
   }
-  return 1;
+  if (satisfied != 0) {
+    return 1;
+  }
+  return 0;
 }
 
 #define FLOWBOX_REVERSE 0x40
@@ -777,74 +788,90 @@ struct FLOWBOXACTION_s {
 // GLOBAL: LEGOBATMAN 0x00ad1bcc
 static GIZACTIONDEFN_s *gizactiondefs;
 
+static GIZACTIONDEFN_s *GizFlowFindActionDef(char *name) {
+  GIZACTIONDEFN_s *definition = gizactiondefs;
+  if (definition != NULL) {
+    for (; definition->name != NULL; ++definition) {
+      if (NuStrICmp(name, definition->name) == 0) {
+        return definition;
+      }
+    }
+  }
+  return NULL;
+}
+
+// A copy of text in the level buffer, NULL for an empty string.
+static char *GizFlowCopyString(char *text, VARIPTR *buffer, VARIPTR *end) {
+  char *copy = NULL;
+  if (text != NULL) {
+    i32 length = NuStrLen(text);
+    if (length != 0) {
+      copy = (char *)GizmoBufferAlloc(buffer, end, length + 1);
+      NuStrCpy(copy, text);
+    }
+  }
+  return copy;
+}
+
 // keyword "Action" in table 0x00966ec8
 // STUB: LEGOBATMAN 0x00654bc0
-// close: logic and layout line up; orig keeps previous in esi and the word
-// pointer in ebx, ours keeps a zero in edi and previous on the stack.
 void xAction(NUFPAR *parser) {
+  i32 i;
   FLOWBOXACTION_s *previous = NULL;
   char parameters[16][64];
-  if (load_flowbox == NULL)
+  GIZACTIONDEFN_s *definition;
+  FLOWBOXACTION_s *action;
+  i32 count;
+
+  if (load_flowbox == NULL) {
     return;
+  }
   load_flowbox->type = 2;
+
   while (NuFParGetLine(parser)) {
     NuFParGetWord(parser);
-    if (NuStrICmp(parser->word_buf, "}") == 0)
+    if (NuStrICmp(parser->word_buf, "}") == 0) {
       break;
-    GIZACTIONDEFN_s *definition = gizactiondefs;
-    char *word = parser->word_buf;
-    if (definition == NULL)
+    }
+    definition = GizFlowFindActionDef(parser->word_buf);
+    if (definition == NULL) {
       continue;
-    for (; definition->name != NULL; definition++) {
-      if (NuStrICmp(word, definition->name) != 0)
-        continue;
-      FLOWBOXACTION_s *action = (FLOWBOXACTION_s *)GizmoBufferAlloc(
-          load_buff, load_endbuff, sizeof(FLOWBOXACTION_s));
-      if (action == NULL)
-        break;
-      action->next = NULL;
-      action->parameters = NULL;
-      action->parameter_count = 0;
-      action->definition = NULL;
-      if (previous != NULL)
-        previous->next = action;
-      else
-        load_flowbox->actions = action;
-      action->definition = definition;
-      i32 count = 0;
-      while (NuFParGetWord(parser)) {
-        if (NuStrCmp(parser->word_buf, "\\") == 0)
-          NuFParGetLine(parser);
-        else
-          NuStrCpy(parameters[count++], parser->word_buf);
+    }
+    action = (FLOWBOXACTION_s *)GizmoBufferAlloc(load_buff, load_endbuff,
+                                                 sizeof(FLOWBOXACTION_s));
+    if (action == NULL) {
+      continue;
+    }
+    memset(action, 0, sizeof(*action));
+    if (previous != NULL) {
+      previous->next = action;
+    } else {
+      load_flowbox->actions = action;
+    }
+    action->definition = definition;
+    previous = action;
+    count = 0;
+    while (NuFParGetWord(parser)) {
+      if (NuStrCmp(parser->word_buf, "\\") == 0) {
+        NuFParGetLine(parser);
+      } else {
+        NuStrCpy(parameters[count++], parser->word_buf);
       }
-      if (count != 0) {
-        action->parameters = (char **)GizmoBufferAlloc(load_buff, load_endbuff,
-                                                       count * sizeof(char *));
-        if (action->parameters != NULL) {
-          action->parameter_count = count;
-          for (i32 i = 0; i < count; ++i) {
-            char **destination = &action->parameters[i];
-            VARIPTR *end = load_endbuff;
-            VARIPTR *buffer = load_buff;
-            char *str = parameters[i];
-            char *parameter = NULL;
-            if (str != NULL) {
-              i32 length = NuStrLen(str);
-              if (length != 0) {
-                parameter = (char *)GizmoBufferAlloc(buffer, end, length + 1);
-                NuStrCpy(parameter, str);
-              }
-            }
-            *destination = parameter;
-          }
+    }
+    if (count != 0) {
+      action->parameters = (char **)GizmoBufferAlloc(load_buff, load_endbuff,
+                                                     count * sizeof(char *));
+      if (action->parameters != NULL) {
+        action->parameter_count = count;
+        for (i = 0; i < count; ++i) {
+          action->parameters[i] =
+              GizFlowCopyString(parameters[i], load_buff, load_endbuff);
         }
-        if (definition->load != NULL)
-          definition->load(load_gizflow, load_flowbox, action->parameters,
-                           action->parameter_count);
       }
-      previous = action;
-      break;
+      if (definition->load != NULL) {
+        definition->load(load_gizflow, load_flowbox, action->parameters,
+                         action->parameter_count);
+      }
     }
   }
 }
