@@ -699,15 +699,15 @@ bool PCFrustumClipSet::TestBox(const NUVEC *minimum, const NUVEC *maximum,
   return true;
 }
 
-// STUB: LEGOBATMAN 0x00705850
+// FUNCTION: LEGOBATMAN 0x00705850
 i32 rawClip(const NUVEC4 *input, NUVEC4 *output, i32, const NUVEC4 *plane) {
   i32 count = 0;
   NUVEC4 *dst;
-  NUVEC4 point1;
-  __declspec(align(16)) NUVEC4 point2;
   for (i32 edge = 0; edge < 12; ++edge) {
     const NUVEC4 *a = &input[cubeEdgeIndices[edge][0]];
     const NUVEC4 *b = &input[cubeEdgeIndices[edge][1]];
+    NUVEC4 point1;
+    __declspec(align(16)) NUVEC4 point2;
     f32 dot_a = a->y * plane->y + a->x * plane->x + a->z * plane->z;
     f32 da = dot_a + plane->w;
     f32 py = plane->y;
