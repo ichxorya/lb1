@@ -5105,6 +5105,661 @@ void FUN_0042ab30(Unk42a990Obj *obj, Unk42a990Mtx *joints, i32 a3) {
                (i32)&packet, -1);
 }
 
+struct GAMECHARACTERDATA_s;
+void NuVecMtxRotate(nuvec_s *out, nuvec_s *v, Unk424a20Mtx *m);
+void NuMtxSetIdentity(Unk424a20Mtx *m);
+void FUN_00610df0(void *obj, void *matrices);
+void FUN_00401b9a(void *obj, void *joints);
+u32 FUN_00402969(u32 bits, void *obj);
+void CharMiniKit_Draw(i32 id, NUMTX *matrix, i32 reflection_axis,
+                      f32 reflection_plane, f32 reflection_height);
+void CharScene_Draw(void *world, i32 id, Unk424a20Mtx *mtx,
+                    Unk424a20Mtx *reflection_mtx);
+i16 Detonators_GetBombLight(i16 bomb);
+void GizDrawBuildItPiece(GameObject_s *object, i32 draw_reflection);
+i32 FUN_00401447(void *obj);
+void FUN_004010fa(i32 mode, i16 *a, i16 *b);
+void FUN_005aa370(void *obj, i32 b);
+void FUN_006071b0(void *obj);
+void FUN_006458d0(GameObject_s *obj);
+void FUN_00401d70(void *obj);
+void FUN_004013b1(i32 type, i32 flag, nuvec_s *pos, f32 a, f32 b);
+void FUN_004021ad(void *obj, nuvec_s *target);
+void FUN_0040247d(i32 slot, void *model, void *packet, i32 anim, u16 angle,
+                  nuvec_s *pos, u32 layers, void *obj, nuhspecial_s *special,
+                  f32 extra_scale);
+f32 AnimListFrame(CHARACTERMODEL_s *model, i32 animation, i32 frame);
+void DrawHose(GameObject_s *object);
+extern "C" int NuSPrintf(char *buf, char *fmt, ...);
+extern "C" void MatrixText(void *font, unsigned char *text, f32 x, f32 y, f32 z,
+                           f32 x_scale, f32 y_scale, u32 alignment, u32 colour,
+                           Unk424a20Mtx *matrix, i32 camera_relative);
+float SeekLinearF(float current, float target, float step);
+struct NURAND_s;
+struct GAMECHARACTERDATA_s;
+float NuFloatRand(NURAND_s *rand);
+void GameAudio_PlaySfx(i32 sfx, nuvec_s *position, i32 flags, i32 volume);
+void *AddGameMessage(char *text, nuvec_s *position, float scale,
+                     nuvec_s *target_position, float target_scale,
+                     unsigned char red, unsigned char green, unsigned char blue,
+                     u32 flags, float duration);
+void FUN_00401aeb(void *obj);
+i32 FUN_00401677(GAMECHARACTERDATA_s *data);
+i32 AvailableToPlayer(u32 character_flags, u32 ability_flags, u32 flags1144,
+                      i32 weapon, i32 (*fn)(GAMECHARACTERDATA_s *),
+                      i32 require_all);
+void FUN_005b1ec0(void *obj, char *text, i32 colour, u8 flag, f32 scale,
+                  f32 dz);
+void FUN_00401bae(void *position, f32 radius, i32 model, f32 alpha,
+                  void *object);
+i32 FUN_00401c58(void *model, void *anim, void *matrix, void *secondary,
+                 void *tertiary, void *locators, void *object, u32 mask,
+                 i32 extra);
+void EnableShadowMapRendering(i32 enable);
+void ResetShadowMapRendering(void);
+
+struct RemoteNumberText_unk {
+  i16 *character; // 0x00
+  f32 y;          // 0x04
+  f32 z;          // 0x08
+  f32 scale;      // 0x0c
+  f32 scale_add;  // 0x10
+};
+// GLOBAL: LEGOBATMAN 0x00935750
+extern RemoteNumberText_unk g_unk00935750[3];
+// GLOBAL: LEGOBATMAN 0x0093691c
+extern i32 g_unk0093691c;
+// GLOBAL: LEGOBATMAN 0x00936920
+extern u16 g_unk00936920[6];
+// GLOBAL: LEGOBATMAN 0x0093692c
+extern nuvec_s g_unk0093692c;
+// GLOBAL: LEGOBATMAN 0x00936f30
+extern CHEAT_s g_unk00936f30;
+// GLOBAL: LEGOBATMAN 0x009363b4
+extern i16 g_unk009363b4;
+// GLOBAL: LEGOBATMAN 0x009363b8
+extern i16 g_unk009363b8;
+// GLOBAL: LEGOBATMAN 0x00936408
+extern i16 g_unk00936408;
+// GLOBAL: LEGOBATMAN 0x009363e0
+extern i16 g_unk009363e0;
+// GLOBAL: LEGOBATMAN 0x00936498
+extern i16 g_unk00936498;
+// GLOBAL: LEGOBATMAN 0x00961974
+extern i16 g_unk00961974;
+// GLOBAL: LEGOBATMAN 0x00aca578
+extern i32 BonusArea;
+// GLOBAL: LEGOBATMAN 0x009652cc
+extern f32 AreaPickupScale;
+// GLOBAL: LEGOBATMAN 0x00ab0598
+extern i32 dco_locatorposonly;
+// GLOBAL: LEGOBATMAN 0x00ab0594
+extern u16 dco_prerotatez;
+// GLOBAL: LEGOBATMAN 0x00ab059c
+extern i32 dco_normalize;
+// GLOBAL: LEGOBATMAN 0x00961c5c
+extern f32 BoltShootParameter;
+// GLOBAL: LEGOBATMAN 0x00964bc4
+extern f32 ForceGlowTime;
+// GLOBAL: LEGOBATMAN 0x00a96028
+extern f32 g_unk00a96028;
+// GLOBAL: LEGOBATMAN 0x00a96078
+extern f32 g_unk00a96078;
+// GLOBAL: LEGOBATMAN 0x0095f730
+extern u32 g_unk0095f730;
+// GLOBAL: LEGOBATMAN 0x0095f72c
+extern u32 g_unk0095f72c;
+// GLOBAL: LEGOBATMAN 0x00ab39cc
+extern void *InteractiveDisplayQFont3DZ;
+// GLOBAL: LEGOBATMAN 0x0095fd58
+extern NURAND_s GAMERAND;
+
+static __forceinline i32 RemoteNumberText_Find(char *obj) {
+  for (i32 i = 0; i < 3; i++) {
+    if (g_unk00935750[i].character != 0 &&
+        OF(i16, obj, 0x15b0) == *g_unk00935750[i].character) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+// STUB: LEGOBATMAN 0x0042ad10
+void FUN_0042ad10(void *object) {
+  char *obj = (char *)object;
+  f32 fraction;
+  nuvec_s offset;
+  nuvec_s carried_pos;
+  nuvec_s pos;
+  nuvec_s scale;
+  nuvec_s ice_scale;
+  Unk424a20Mtx matrix;
+  Unk424a20Mtx matrix2;
+  Unk424a20Mtx reflected;
+  Unk42ab30Packet packet;
+  char text[8];
+  if (g_unk0093691c == 0) {
+    return;
+  }
+  char *carried = OF(char *, obj, 0x1158);
+  if (carried != 0 && OF(u8, obj, 0x9db) != 0x3b &&
+      (OF(u32, obj, 0x1418) & 0x800) == 0 && OF(u8, obj, 0x9db) != 0x6a &&
+      (OF(u32, OF(char *, OF(char *, obj, 0x54), 0x24), 0x148) & 0x80000) ==
+          0) {
+    OF(u8, carried, 0x15c4) = OF(u8, obj, 0x15c4);
+    OF(u8, carried, 0x15c3) = OF(u8, obj, 0x15c3);
+    OF(f32, carried, 0x1548) = OF(f32, obj, 0x1548);
+    i32 locator = OF(i8, OF(char *, OF(char *, obj, 0x54), 0x24), 0x21a);
+    if (locator != -1 &&
+        OF(i32, OF(char *, obj, 0x50) + locator * 4, 0x14) != 0) {
+      matrix = OF(Unk424a20Mtx, obj + locator * 0x40, 0xb98);
+    } else {
+      carried_pos.y = OF(f32, obj, 0x1e0);
+      carried_pos.x = 0.0f;
+      NuVecMtxRotate(&carried_pos, &carried_pos, (Unk424a20Mtx *)(obj + 0xb8));
+      NuVecAdd(&carried_pos, &carried_pos, (nuvec_s *)(obj + 0x80));
+      matrix = OF(Unk424a20Mtx, obj, 0xb8);
+      *(nuvec_s *)&matrix.m[12] = carried_pos;
+    }
+    Unk424a20Mtx *reflection;
+    if (OF(u8, carried, 0x15c3) != 0 && OF(f32, carried, 0x1548) != 2000000.0 &&
+        OF(f32, obj, 0x1550) < (f32)OF(u8, OF(char *, WORLD_, 0x12c), 0xdd) &&
+        MatrixReflection(
+            &matrix, OF(u8, carried, 0x15c3), OF(f32, carried, 0x1548),
+            OF(f32, OF(char *, WORLD_, 0x12c), 0xd0), &reflected) != 0) {
+      reflection = &reflected;
+    } else {
+      reflection = 0;
+    }
+    u32 layers = OF(u32, OF(char *, OF(char *, carried, 0x54), 0x24), 0x15c);
+    layers = FUN_00402969(layers, carried);
+    if (FUN_00401c58(OF(void *, carried, 0x50), carried + 8, &matrix, 0,
+                     reflection, (carried + 0xb98), carried, layers, 0) != 0) {
+      if (OF(char *, carried, 0x1574) != 0) {
+        i32 locator =
+            OF(i8, OF(char *, OF(char *, carried, 0x54), 0x24), 0x218);
+        if (locator == -1) {
+          locator = OF(i8, OF(char *, OF(char *, carried, 0x54), 0x24), 0x217);
+        }
+        DrawObjectOnCharacter(
+            (WORLDINFO_s *)WORLD_, (GameObject_s *)carried, -1,
+            (nuhspecial_s *)(OF(char *, OF(char *, carried, 0x1574), 0x24) +
+                             0x14),
+            locator, -1, (numtx_s *)(carried + 0xb98), OF(u8, carried, 0x15c4),
+            OF(u32, carried, 0x1584), 0, 0, 1.0f, 1.0f, 0, 0);
+      }
+      if (Cheat_IsOn(&g_unk00936f30)) {
+        i32 locator;
+        if ((g_unk009363b4 >= 0 && OF(i16, carried, 0x15b0) == g_unk009363b4) ||
+            (g_unk009363b8 >= 0 && OF(i16, carried, 0x15b0) == g_unk009363b8)) {
+          locator = 2;
+        } else {
+          locator = OF(i8, OF(char *, OF(char *, carried, 0x54), 0x24), 0x214);
+        }
+        DrawObjectOnCharacter(
+            (WORLDINFO_s *)WORLD_, (GameObject_s *)carried, 0xce, 0, locator,
+            -1, (numtx_s *)(carried + 0xb98), OF(u8, carried, 0x15c4), layers,
+            0, 0, 1.0f, 1.0f, 0, 0);
+      }
+
+      FUN_00401b9a(carried, carried + 0xb98);
+      if (OF(i16, carried, 0x15b0) == g_unk009363b4 ||
+          OF(i16, carried, 0x15b0) == g_unk009363b8) {
+        FUN_00610df0(carried, carried + 0xb98);
+      }
+      FUN_00424720(carried);
+    }
+  } else if ((OF(u8, obj, 0x1310) & 4) != 0) {
+    char *rider = OF(char *, obj, 0x9a8);
+    if (rider != 0) {
+      i32 locator = OF(i8, OF(char *, OF(char *, obj, 0x54), 0x24), 0x1ec);
+      if (locator != -1 &&
+          OF(i32, OF(char *, obj, 0x50) + locator * 4, 0x14) != 0) {
+        matrix = OF(Unk424a20Mtx, obj + locator * 0x40, 0xb98);
+      } else {
+        ((i32 *)&offset)[0] = -0x4000;
+        ((i32 *)&offset)[1] = OF(u16, obj, 0x246);
+        FUN_006921e0((NUMTX *)&matrix, (i32 *)&offset);
+        matrix.m[12] =
+            NuSinApprox(OF(u16, obj, 0x246)) * OF(f32, obj, 0x1dc) * 1.75f +
+            OF(f32, obj, 0x5c);
+        matrix.m[13] = (OF(f32, obj, 0x188) - OF(f32, obj, 0x17c)) * 0.6f +
+                       OF(f32, obj, 0x17c);
+        matrix.m[14] =
+            NuCosApprox(OF(u16, obj, 0x246)) * OF(f32, obj, 0x1dc) * 1.75f +
+            OF(f32, obj, 0x64);
+      }
+      FUN_00401c58(OF(void *, rider, 0x50), rider + 8, &matrix, 0, 0, 0, 0,
+                   OF(u32, OF(char *, OF(char *, rider, 0x54), 0x24), 0x15c),
+                   0);
+    }
+  }
+  if ((OF(u32, OF(char *, OF(char *, obj, 0x54), 0x24), 0x144) & 0x800) != 0) {
+    if (BonusArea != 0 && VehicleArea != 0) {
+      CharMiniKit_Draw(OF(i16, obj, 0x15b0), (NUMTX *)(obj + 0xb8),
+                       OF(u8, obj, 0x15c3), OF(f32, obj, 0x1548),
+                       OF(f32, OF(char *, WORLD_, 0x12c), 0xd0));
+    }
+  } else if ((OF(u32, OF(char *, OF(char *, obj, 0x54), 0x24), 0x144) &
+              0x400) != 0) {
+    i32 locator = OF(i8, OF(char *, OF(char *, obj, 0x54), 0x24), 0x216);
+    matrix = (locator != -1 &&
+              OF(i32, OF(char *, obj, 0x50) + locator * 4, 0x14) != 0) &&
+                     OF(u8, obj, 0x254) != 0
+                 ? OF(Unk424a20Mtx, obj + locator * 0x40, 0xb98)
+                 : OF(Unk424a20Mtx, obj, 0xb8);
+    reflected = OF(Unk424a20Mtx, obj, 0x138);
+    CharScene_Draw(WORLD_, OF(i16, obj, 0x15b0), &matrix,
+                   OF(u8, obj, 0x15c4) != 0 ? &reflected : 0);
+  }
+  if (OF(f32, obj, 0x11d8) > 0.0f) {
+    FUN_0042a440((Unk42a440Obj *)obj, OF(u8, obj, 0x15c4),
+                 OF(f32, obj, 0x11d8));
+  } else {
+    FUN_0042a440((Unk42a440Obj *)obj, OF(u8, obj, 0x15c4), 0.0f);
+  }
+  if (g_unk00962144 == 0) {
+    fraction = OF(char *, WORLD_, 0x130) != 0
+                   ? OF(f32, OF(char *, WORLD_, 0x130), 0xb8)
+                   : AreaPickupScale;
+    fraction += fraction;
+    for (i32 i = 0; i < 4; i++) {
+      if (OF(f32, obj + i * 4, 0x11f4) > 0.0f) {
+        i32 locator =
+            OF(i8, OF(char *, OF(char *, obj, 0x54), 0x24) + i, 0x1f0);
+        if (locator == -1 ||
+            OF(i32, OF(char *, obj, 0x50) + locator * 4, 0x14) == 0) {
+          locator = OF(i8, OF(char *, OF(char *, obj, 0x54), 0x24) + i, 0x1ec);
+        }
+        dco_locatorposonly = 1;
+        i32 id =
+            VehicleArea != 0 &&
+                    (OF(u32, OF(char *, OF(char *, obj, 0x54), 0x24), 0x14c) &
+                     0x400000) != 0
+                ? 0x24
+                : 0x23;
+        DrawObjectOnCharacter(
+            (WORLDINFO_s *)WORLD_, (GameObject_s *)obj, id, 0, locator, -1,
+            (numtx_s *)(obj + 0xb98), OF(u8, obj, 0x15c4), OF(u32, obj, 0x1584),
+            0, 0, 1.0f,
+            NuSinApprox(0x4000 - (i32)((1.0f - OF(f32, obj + i * 4, 0x11f4) /
+                                                   BoltShootParameter) *
+                                       -16384.0f)) *
+                fraction,
+            0, 0);
+      }
+    }
+  }
+  if ((OF(u32, obj, 0x130c) & 0x40000) != 0) {
+    i16 light = Detonators_GetBombLight(
+        OF(i8, OF(char *, OF(char *, obj, 0x54), 0x24), 0x236));
+    if (light != -1) {
+      nuhspecial_s *special =
+          (nuhspecial_s *)&((WORLDINFO_s *)WORLD_)->lev_objs[light];
+      if (((WORLDINFO_s *)WORLD_)->lev_objs[light].active != 0 &&
+          (OF(char *, obj, 0x1144) == 0 ||
+           (OF(u8, OF(char *, obj, 0x1144), 0x14) & 4) != 0) &&
+          special != 0 && NuSpecialExistsFn(special) != 0) {
+        NuMtxSetIdentity(&matrix);
+        if (OF(f32, obj, 0x11d4) > 0.0f) {
+          DrawObjectOnCharacter((WORLDINFO_s *)WORLD_, (GameObject_s *)obj, -1,
+                                special, 10, -1, (numtx_s *)(obj + 0xb98),
+                                OF(u8, obj, 0x15c4), OF(u32, obj, 0x1584),
+                                (numtx_s *)&matrix, 0, 1.0f, 1.0f, 0, 0);
+        }
+        DrawObjectOnCharacter((WORLDINFO_s *)WORLD_, (GameObject_s *)obj, -1,
+                              special, 11, -1, (numtx_s *)(obj + 0xb98),
+                              OF(u8, obj, 0x15c4), OF(u32, obj, 0x1584),
+                              (numtx_s *)&matrix, 0, 1.0f, 1.0f, 0, 0);
+      }
+    }
+    OF(u32, obj, 0x130c) &= ~0x40000;
+  }
+  FUN_00424720(obj);
+  if (OF(f32, obj, 0x11cc) > 0.0f || OF(f32, obj, 0x11d0) > 0.0f) {
+    ResetShadowMapRendering();
+    FUN_00424a20((Unk424a20Obj *)obj, OF(u8, obj, 0x15c4));
+    EnableShadowMapRendering(0);
+  }
+  if (OF(f32, obj, 0x11d4) > 0.0f) {
+    FUN_00424e90((GameObject_s *)obj, OF(u8, obj, 0x15c4));
+  }
+  if (OF(u8, obj, 0x9db) == 0x22) {
+    if (OF(char *, WORLD_, 0x130) != 0 &&
+        (OF(u8, OF(char *, WORLD_, 0x130), 0x7c) & 0x40) != 0) {
+      pos.x = OF(f32, obj, 0x80);
+      pos.y = OF(f32, obj, 0x1524) * OF(f32, obj, 0xa8) + OF(f32, obj, 0x60) +
+              (OF(f32, obj, 0x1528) - OF(f32, obj, 0x1524)) * 0.5f *
+                  OF(f32, obj, 0xa8);
+      pos.z = OF(f32, obj, 0x88);
+      fraction = OF(f32, obj, 0x1dc) > OF(f32, obj, 0x1e0)
+                     ? OF(f32, obj, 0x1dc)
+                     : OF(f32, obj, 0x1e0);
+      fraction *= 1.75f;
+      f32 alpha;
+      if (OF(f32, obj, 0x988) < 0.2f) {
+        alpha = OF(f32, obj, 0x988) / 0.2f;
+      } else if (OF(f32, obj, 0x98c) < 0.2f) {
+        alpha = OF(f32, obj, 0x98c) / 0.2f;
+      } else {
+        alpha = 1.0f;
+      }
+      FUN_00401bae(&pos, fraction, 0xc2, alpha, obj);
+    }
+  } else if (OF(f32, obj, 0xb6c) > 0.0f && OF(f32, obj, 0xb78) > 0.0f &&
+             ((WORLDINFO_s *)WORLD_)->lev_objs[OF(i16, obj, 0xb80)].active !=
+                 0 &&
+             (OF(u32, OF(char *, OF(char *, obj, 0x54), 0x24), 0x13c) &
+              0x400) == 0) {
+    FUN_00401bae(obj + 0xb58, OF(f32, obj, 0xb78), OF(i16, obj, 0xb80),
+                 OF(f32, obj, 0xb6c) / ForceGlowTime, obj);
+  }
+  if (Cheat_IsOn(&g_unk00936f30)) {
+    i32 locator;
+    if ((g_unk009363b4 >= 0 && OF(i16, obj, 0x15b0) == g_unk009363b4) ||
+        (g_unk009363b8 >= 0 && OF(i16, obj, 0x15b0) == g_unk009363b8)) {
+      locator = 2;
+    } else {
+      locator = OF(i8, OF(char *, OF(char *, obj, 0x54), 0x24), 0x214);
+    }
+    DrawObjectOnCharacter((WORLDINFO_s *)WORLD_, (GameObject_s *)obj, 0xce, 0,
+                          locator, -1, (numtx_s *)(obj + 0xb98),
+                          OF(u8, obj, 0x15c4), OF(u32, obj, 0x1584), 0, 0, 1.0f,
+                          1.0f, 0, 0);
+  }
+
+  if (OF(char *, obj, 0x1574) != 0) {
+    if (OF(u8, obj, 0x9db) == 0x61 && OF(u8, obj, 0x9d8) == 0) {
+      FUN_00691d10(&matrix2, (char *)g_unk00936920);
+      DrawObjectOnCharacter(
+          (WORLDINFO_s *)WORLD_, (GameObject_s *)obj, -1,
+          (nuhspecial_s *)(OF(char *, OF(char *, obj, 0x1574), 0x24) + 0x14),
+          OF(i8, OF(char *, OF(char *, obj, 0x54), 0x24), 0x208), -1,
+          (numtx_s *)(obj + 0xb98), OF(u8, obj, 0x15c4), OF(u32, obj, 0x1584),
+          (numtx_s *)&matrix2, &g_unk0093692c, 1.0f, 1.0f, 0, 0);
+
+    } else {
+      i32 locator = OF(i8, OF(char *, OF(char *, obj, 0x54), 0x24), 0x218);
+      if (locator == -1) {
+        locator = OF(i8, OF(char *, OF(char *, obj, 0x54), 0x24), 0x217);
+      }
+      DrawObjectOnCharacter(
+          (WORLDINFO_s *)WORLD_, (GameObject_s *)obj, -1,
+          (nuhspecial_s *)(OF(char *, OF(char *, obj, 0x1574), 0x24) + 0x14),
+          locator, -1, (numtx_s *)(obj + 0xb98), OF(u8, obj, 0x15c4),
+          OF(u32, obj, 0x1584), 0, 0, 1.0f, 1.0f, 0, 0);
+    }
+  }
+  if (OF(u8, obj, 0x254) != 0 &&
+      OF(i32, OF(char *, OF(char *, obj, 0x54), 0x24), 0x178) != 0 &&
+      OF(f32, obj, 0x1258) > 0.0f) {
+    FUN_00424bf0((GameObject_s *)obj, OF(u8, obj, 0x15c4));
+  }
+  if (OF(u8, obj, 0x9db) == 0x2d) {
+    GizDrawBuildItPiece((GameObject_s *)obj, OF(u8, obj, 0x15c4));
+  }
+  if (OF(u8, obj, 0x9db) == 0x48 &&
+      OF(i32 *, OF(char *, obj, 0x50), 0xc)[OF(i16, obj, 0x9d0)] != 0 &&
+      OF(u8, obj, 0x9d9) == 0 && (OF(u8, obj, 0x1310) & 0x20) != 0) {
+    char *model = 0;
+    if (OF(i16, obj, 0x15b0) == g_unk009363c0 ||
+        OF(u16, obj, 0x15b0) == g_unk009364e4) {
+      model = OF(char *, obj, 0x50);
+    } else if (OF(u16, obj, 0x15b0) == g_unk00936438) {
+      model = (char *)APICharacterLoaded(g_unk00936408);
+    }
+    if (model != 0) {
+      if (AnimFrameFraction_00425560((AnimObjView *)obj, OF(i16, obj, 0x9d0),
+                                     &fraction) != 0) {
+        i32 locator = OF(i8, OF(char *, OF(char *, obj, 0x54), 0x24), 0x220);
+        if (locator != -1 &&
+            OF(i32, OF(char *, obj, 0x50) + locator * 4, 0x14) != 0) {
+          pos = OF(nuvec_s, obj + locator * 0x40, 0xbc8);
+        } else {
+          i32 left = OF(i8, OF(char *, OF(char *, obj, 0x54), 0x24), 0x208);
+          if (!(left != -1 &&
+                OF(i32, OF(char *, obj, 0x50) + left * 4, 0x14) != 0)) {
+            goto drawn;
+          }
+          i32 right = OF(i8, OF(char *, OF(char *, obj, 0x54), 0x24), 0x209);
+          if (!(right != -1 &&
+                OF(i32, OF(char *, obj, 0x50) + right * 4, 0x14) != 0)) {
+            goto drawn;
+          }
+          NuVecAdd(&pos, (nuvec_s *)(obj + left * 0x40 + 0xbc8),
+                   (nuvec_s *)(obj + right * 0x40 + 0xbc8));
+          NuVecScale(&pos, &pos, 0.5f);
+        }
+        scale.x = scale.y = scale.z = fraction;
+        NuMtxSetScale(&matrix, &scale);
+        NuMtxRotateY(&matrix, OF(u16, obj, 0x246) + 0x8000);
+        NuMtxTranslate(&matrix, &pos);
+        ResetAnimPacket(&packet, 1);
+        FUN_00401c58(
+            model, &packet, &matrix, 0, 0, 0, 0,
+            OF(u32, (char *)g_unk00acb82c + OF(i16, model, 0) * 0x240, 0x158),
+            0);
+      }
+    } else {
+      FUN_004251d0(OF(i8, OF(char *, OF(char *, obj, 0x54), 0x24), 0x220),
+                   (GameObject_s *)obj, 0xd3, 0xd4, OF(u8, obj, 0x15c4), 0);
+    }
+  } else if (OF(u8, obj, 0x9db) == 0x49 &&
+             OF(i32 *, OF(char *, obj, 0x50), 0xc)[OF(i16, obj, 0x9d0)] != 0 &&
+             OF(u8, obj, 0x9d9) != 0) {
+    FUN_004256d0(OF(i8, OF(char *, OF(char *, obj, 0x54), 0x24), 0x220),
+                 (GameObject_s *)obj, 0xd3, 0xd4, OF(u8, obj, 0x15c4), 0);
+  }
+drawn:
+  if ((OF(u8, obj, 0x130f) & 1) != 0) {
+    i32 locator = FUN_00401447(obj);
+    fraction = 1.0f;
+    i16 first;
+    i16 second;
+    if (AnimFrameFraction_00425af0((AnimObjView *)obj, 0x98, &fraction) == 0 &&
+        AnimFrameFraction_00425af0((AnimObjView *)obj, 0x15e, &fraction) == 0) {
+      AnimFrameFraction_00425af0((AnimObjView *)obj, 0x163, &fraction);
+    }
+    FUN_004010fa(OF(i16, obj, 0x15b0), &first, &second);
+    dco_prerotatez = 0x4000;
+    dco_normalize = 1;
+    DrawObjectOnCharacter((WORLDINFO_s *)WORLD_, (GameObject_s *)obj, first, 0,
+                          locator, -1, (numtx_s *)(obj + 0xb98),
+                          OF(u8, obj, 0x15c4), OF(u32, obj, 0x1584), 0, 0, 1.0f,
+                          fraction, 0, 0);
+
+    dco_prerotatez = 0x4000;
+    dco_normalize = 1;
+    DrawObjectOnCharacter(
+        (WORLDINFO_s *)WORLD_, (GameObject_s *)obj, second, 0, locator, -1,
+        (numtx_s *)(obj + 0xb98), OF(u8, obj, 0x15c4), OF(u32, obj, 0x1584), 0,
+        0,
+        NuSinApprox((i32)(NuFmod(g_unk00a96028, 0.5f) * 2.0f * 65536.0f)) *
+                0.15f +
+            0.85f,
+        fraction, 0, 0);
+  }
+  if ((OF(u8, obj, 0x9db) == 0x46 || OF(u8, obj, 0x9db) == 0x6b ||
+       OF(u8, obj, 0x9db) == 0x6c) &&
+      (OF(u8, OF(char *, obj, 0x9bc), 0x1e) & 4) == 0) {
+    FUN_005aa370(obj, 0);
+    if (g_unk00961974 != -1 && OF(i16, obj, 0x9d0) == g_unk00961974) {
+      FUN_004251d0(OF(i8, OF(char *, OF(char *, obj, 0x54), 0x24), 0x1db),
+                   (GameObject_s *)obj, 0xdc, -1, OF(u8, obj, 0x15c4), 1);
+    } else {
+      dco_normalize = 1;
+      DrawObjectOnCharacter(
+          (WORLDINFO_s *)WORLD_, (GameObject_s *)obj, 0xdc, 0,
+          OF(i8, OF(char *, OF(char *, obj, 0x54), 0x24), 0x1db), -1,
+          (numtx_s *)(obj + 0xb98), OF(u8, obj, 0x15c4), OF(u32, obj, 0x1584),
+          0, 0, 1.0f, 1.0f, 0, 0);
+    }
+  }
+  if ((OF(u32, obj, 0x130c) & 0x2000000) != 0 || OF(u8, obj, 0x9db) == 0x58) {
+    FUN_006458d0((GameObject_s *)obj);
+  } else if (OF(u8, obj, 0x9db) == 0x62) {
+    FUN_006071b0(obj);
+  }
+  FUN_00401b9a(obj, obj + 0xb98);
+  if (OF(u8, obj, 0x9db) == 0x5d) {
+    FUN_00425c60((GameObject_s *)obj, OF(u8, obj, 0x15c4));
+  }
+  if (OF(u8 *, obj, 0x114c) != 0 && *OF(u8 *, obj, 0x114c) > 0) {
+    FUN_00401d70(obj);
+  }
+  if (OF(u8, OF(char *, OF(char *, obj, 0x54), 0x24), 0x22b) == 0) {
+    FUN_00610df0(obj, 0);
+  }
+  if ((OF(u32, OF(char *, OF(char *, obj, 0x54), 0x24), 0x13c) & 0x1000000) !=
+          0 &&
+      OF(f32, obj, 0xb6c) > 0.0f && OF(f32, obj, 0xb78) > 0.0f &&
+      OF(u8, obj, 0x9db) == 0x56) {
+    nuvec_s *target = 0;
+    if (OF(u8, obj, 0x9d9) == 4) {
+      target = (nuvec_s *)(OF(char *, obj, 0x9bc) + 0x58);
+    } else if (OF(u8, obj, 0x9d9) == 5) {
+      target = (nuvec_s *)(OF(char *, obj, 0x9bc) + 0x10);
+    }
+    if (target != 0) {
+      FUN_004013b1(
+          OF(u8, OF(char *, OF(char *, obj, 0x54), 0x24), 0x237), 1, target,
+          (OF(f32, obj, 0xb6c) * 0.20000005f + 1.4f) * OF(f32, obj, 0xb78),
+          OF(f32, obj, 0xb6c) * 0.6f + 0.4f);
+    }
+    u32 pressed;
+    if ((OF(u32, OF(char *, OF(char *, obj, 0x54), 0x24), 0x13c) & 0x800) !=
+        0) {
+      pressed =
+          (g_unk0095f730 | g_unk0095f72c) & OF(u32, OF(char *, obj, 0x112c), 4);
+    } else {
+      pressed = OF(u32, OF(char *, obj, 0x112c), 4) & g_unk0095f730;
+    }
+    if (pressed != 0) {
+      if (OF(u8, obj, 0x9d9) == 4) {
+        FUN_004021ad(obj, (nuvec_s *)(OF(char *, obj, 0x9bc) + 0x40));
+      } else if (OF(u8, obj, 0x9d9) == 5) {
+        FUN_004021ad(obj, (nuvec_s *)(OF(char *, obj, 0x9bc) + 0x28));
+      }
+    }
+  }
+  if (OF(i16, obj, 0x15b0) == g_unk009363e0) {
+    FUN_0040247d(OF(i16, obj, 0x15b0), OF(void *, obj, 0x50), obj + 8,
+                 OF(i16, obj, 0x162c), OF(u16, obj, 0x246),
+                 (nuvec_s *)(obj + 0xbc8), OF(u32, obj, 0x1584), obj, 0, 0.0f);
+  }
+  if (OF(i16, obj, 0x15b0) == g_unk00936498) {
+    f32 *frame = AnimPlaying((ANIMPACKET_s *)(obj + 8), 0xd2, 0, 0);
+    if (frame != 0) {
+      f32 start = AnimListFrame(OF(CHARACTERMODEL_s *, obj, 0x50), 0xd2, 0);
+      if (start >= 1.0f) {
+        f32 end = AnimListFrame(OF(CHARACTERMODEL_s *, obj, 0x50), 0xd2, 1);
+        if (end >= start && *frame > start && *frame < end) {
+          f32 t = (*frame - start) / (end - start);
+          if (t < 0.1f) {
+            scale.x = t / 0.1f;
+          } else if (t < 0.9f) {
+            scale.x = 1.0f;
+          } else {
+            scale.x = 1.0f - (t - 0.9f) / 0.1f;
+          }
+          scale.y = scale.z = scale.x;
+          matrix = OF(Unk424a20Mtx, obj, 0xb98);
+          NuMtxPreScale(&matrix, &scale);
+          DrawObjectOnCharacter((WORLDINFO_s *)WORLD_, (GameObject_s *)obj, 11,
+                                0, 0, -1, (numtx_s *)&matrix,
+                                OF(u8, obj, 0x15c4), OF(u32, obj, 0x1584), 0, 0,
+                                1.0f, 1.0f, 0, 0);
+        }
+      }
+    }
+  }
+  if (OF(char *, obj, 0x1144) == 0 ||
+      (OF(u8, OF(char *, obj, 0x1144), 0x14) & 0x80) != 0) {
+    DrawHose((GameObject_s *)obj);
+  }
+  if (OF(char *, obj, 0x1144) != 0 &&
+      (OF(u8, OF(char *, obj, 0x1144), 0x14) & 0x80) != 0 &&
+      (OF(u8, obj, 0x1310) & 0x20) != 0) {
+    if (OF(u16, obj, 0x15ac) < 10) {
+      NuSPrintf(text, "0%i", OF(u16, obj, 0x15ac));
+    } else {
+      NuSPrintf(text, "%i", OF(u16, obj, 0x15ac));
+    }
+    i32 locator = OF(i8, OF(char *, OF(char *, obj, 0x54), 0x24), 0x224);
+    if (locator != -1 &&
+        OF(i32, OF(char *, obj, 0x50) + locator * 4, 0x14) != 0) {
+      i32 index = RemoteNumberText_Find(obj);
+      if (index == -1) {
+        index = 0;
+      }
+      f32 scale = g_unk00935750[index].scale;
+      if (OF(u8, obj, 0x9db) == 0x52) {
+        scale += OF(f32, obj, 0x988) / 0.2f * g_unk00935750[index].scale_add;
+      }
+      matrix2 = OF(Unk424a20Mtx, obj + locator * 0x40, 0xb98);
+      NuMtxPreRotateY(&matrix2, 0x8000);
+      MatrixText(
+          InteractiveDisplayQFont3DZ, (unsigned char *)text, 0.0f,
+          g_unk00935750[index].y, g_unk00935750[index].z, scale, scale, 0,
+          ((u8)((g_unk00a96078 * 0.2f + 0.6f) * 128.0f) << 24) | 0xffffff,
+          &matrix2, 0);
+    }
+  }
+  if (g_unk00960578 != -1 && (OF(i8, obj, 0x9db) == g_unk00960578 ||
+                              (OF(u32, obj, 0x1418) & 0x4000) != 0)) {
+    if (((WORLDINFO_s *)WORLD_)->lev_objs[0x44].active != 0) {
+      matrix2 = OF(Unk424a20Mtx, obj, 0xb8);
+      if (OF(f32, obj, 0x988) > 9.25f) {
+        if (VehicleArea == 0) {
+          f32 t = (10.0f - OF(f32, obj, 0x988)) / 0.75f;
+          OF(f32, obj, 0x99c) = SeekLinearF(
+              OF(f32, obj, 0x99c), t,
+              1.0f -
+                  (NuSinApprox(0x4000 - (i32)(t * -32768.0f)) + 1.0f) * 0.5f);
+          ice_scale.x = ice_scale.y = ice_scale.z = OF(f32, obj, 0x99c);
+        } else {
+          f64 t = (10.0f - OF(f32, obj, 0x988)) / 0.75f;
+          f64 k =
+              1.0f - (NuSinApprox(0x4000 - (i32)(t * -32768.0f)) + 1.0f) * 0.5f;
+          ice_scale.x = ice_scale.z = 3.5f * k;
+          ice_scale.y = k * 1.5f;
+        }
+        NuMtxPreScale(&matrix2, &ice_scale);
+      } else if (VehicleArea != 0) {
+        ice_scale.x = ice_scale.z = 3.5f;
+        ice_scale.y = 1.5f;
+        NuMtxPreScale(&matrix2, &ice_scale);
+      }
+      if (OF(f32, obj, 0x988) < 2.0f) {
+        offset.x = (1.0f - OF(f32, obj, 0x988) * 0.5f) *
+                   (0.025f - NuFloatRand(&GAMERAND) * 0.05f);
+        offset.y = 0.0f;
+        offset.z = 0.0f;
+        NuVecRotateY(&offset, &offset, OF(u16, obj, 0x246));
+      } else {
+        offset.x = 0.0f;
+        offset.y = 0.0f;
+        offset.z = 0.0f;
+      }
+      NuMtxTranslate(&matrix2, &offset);
+      NuSpecialDrawAt(&((WORLDINFO_s *)WORLD_)->lev_objs[0x44], &matrix2);
+      GameAudio_PlaySfx(0xb8, (nuvec_s *)(obj + 0x80), 0, 0);
+    } else {
+      AddGameMessage("!!!FROZEN!!!", (nuvec_s *)(obj + 0x80), 1.0f, 0, 0.0f,
+                     0xff, 0xff, 0xff, 0x87, 0.0f);
+    }
+  }
+  if (OF(u8, obj, 0x9db) == 0x7b) {
+    FUN_00401aeb(obj);
+  }
+  if ((OF(u32, obj, 0x1418) & 0x2000) != 0 && OF(u8, obj, 0x257) == 0 &&
+      OF(u8, obj, 0x9db) != 0x2b && OF(u8, obj, 0x9db) != 0x5f &&
+      AvailableToPlayer(0, 0, 0, -1, FUN_00401677, 0) != 0) {
+    i32 colour = (i32)((g_unk00a96078 * 0.2f + 0.8f) * 128.0f) << 24;
+    FUN_005b1ec0(obj, "?", colour | 0xdc00c8, 4, 2.0f, -0.085f);
+  }
+}
+
 typedef void (*PostAnimateFn)(char *);
 struct Unk42cbd0Locators {
   u32 unknown_0 : 5;
@@ -5120,9 +5775,6 @@ extern f32 ForceGlowTime;
 void EnableShadowMapRendering(i32 enable);
 void ResetShadowMapRendering(void);
 i32 SetUnk0095e230(i32 value);
-u8 FUN_00401c58(void *model, void *anim, void *matrix, void *secondary,
-                void *tertiary, void *locators, void *object, u32 mask,
-                i32 extra);
 void FUN_00401bae(void *position, f32 radius, i32 model, f32 alpha,
                   void *object);
 void FUN_00641da0(void *object);
