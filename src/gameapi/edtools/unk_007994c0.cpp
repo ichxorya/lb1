@@ -678,6 +678,8 @@ struct __declspec(align(16)) VuVec { // size 0x10
 
   f32 w; // 0xc
 #ifdef __cplusplus
+  VuVec() {}
+  VuVec &operator=(const VuVec &other);
   f32 Length();
   void SetOrigin();
   void SetUnitX();
@@ -711,6 +713,17 @@ static inline void VuVecScale(VuVec &product, const VuVec &a, f32 scale) {
   product.z = a.z * scale;
 }
 
+static inline void VuVecSub(VuVec &difference, const VuVec &a, const VuVec &b) {
+  difference.x = a.x - b.x;
+  difference.y = a.y - b.y;
+  difference.z = a.z - b.z;
+}
+
+inline VuVec &VuVec::operator=(const VuVec &other) {
+  VuVecCopy(*this, other);
+  return *this;
+}
+
 inline VuVec VuVec::operator+(const VuVec &other) const {
   VuVec sum;
   VuVecAdd(sum, *this, other);
@@ -719,41 +732,13 @@ inline VuVec VuVec::operator+(const VuVec &other) const {
 
 inline VuVec VuVec::operator-(const VuVec &other) const {
   VuVec difference;
-  difference.x = x - other.x;
-  difference.y = y - other.y;
-  difference.z = z - other.z;
+  VuVecSub(difference, *this, other);
   return difference;
 }
 
 inline VuVec VuVec::operator*(f32 scale) const {
   VuVec product;
   VuVecScale(product, *this, scale);
-  return product;
-}
-
-// LineToSphereIntersection only matches with non-member operators that write
-// the fields directly.
-static inline VuVec VuVecSum(const VuVec &a, const VuVec &b) {
-  VuVec sum;
-  sum.x = a.x + b.x;
-  sum.y = a.y + b.y;
-  sum.z = a.z + b.z;
-  return sum;
-}
-
-static inline VuVec VuVecDifference(const VuVec &a, const VuVec &b) {
-  VuVec difference;
-  difference.x = a.x - b.x;
-  difference.y = a.y - b.y;
-  difference.z = a.z - b.z;
-  return difference;
-}
-
-static inline VuVec VuVecScaled(const VuVec &a, f32 scale) {
-  VuVec product;
-  product.x = a.x * scale;
-  product.y = a.y * scale;
-  product.z = a.z * scale;
   return product;
 }
 
@@ -768,35 +753,34 @@ f32 BezierLineLength(VuVec &start, VuVec &first_control, VuVec &end,
                      VuVec &second_control);
 
 // from saga-pc editor/edlevelall.cpp
-// STUB: LEGOBATMAN 0x0079a260
+// FUNCTION: LEGOBATMAN 0x0079a260
 f32 BezierLineLength(VuVec &start, VuVec &first_control, VuVec &end,
                      VuVec &second_control) {
-  f32 distance;
-  __declspec(align(16)) VuVec points[6];
-  VuVecCopy(points[0], (first_control + second_control) * 0.5);
-  VuVecCopy(points[1], (first_control + start) * 0.5);
-  VuVecCopy(points[2], (end + second_control) * 0.5);
-  VuVecCopy(points[3], (points[1] + points[0]) * 0.5);
-  VuVecCopy(points[4], (points[0] + points[2]) * 0.5);
-  VuVecCopy(points[5], (points[3] + points[4]) * 0.5);
+  VuVec points[6];
+  points[0] = (first_control + second_control) * 0.5;
+  points[1] = (start + first_control) * 0.5;
+  points[2] = (end + second_control) * 0.5;
+  points[3] = (points[1] + points[0]) * 0.5;
+  points[4] = (points[0] + points[2]) * 0.5;
+  points[5] = (points[3] + points[4]) * 0.5;
   VuVec error = (start + end) * 0.5 - points[5];
-  distance = NuFsqrt(error.x * error.x + error.y * error.y + error.z * error.z);
-  if (!(distance < BezierLineTolerance) &&
+  f32 length =
+      NuFsqrt(error.x * error.x + error.y * error.y + error.z * error.z);
+  if (!(length < BezierLineTolerance) &&
       bezierline_depth < BezierLineMaxDepth) {
     bezierline_depth++;
-    distance = BezierLineLength(start, points[1], points[5], points[3]);
-    distance += BezierLineLength(points[5], points[4], end, points[2]);
+    length = BezierLineLength(start, points[1], points[5], points[3]);
+    length += BezierLineLength(points[5], points[4], end, points[2]);
     bezierline_depth--;
   } else {
     VuVec chord = start - end;
-    distance =
-        NuFsqrt(chord.x * chord.x + chord.y * chord.y + chord.z * chord.z);
+    length = NuFsqrt(chord.x * chord.x + chord.y * chord.y + chord.z * chord.z);
   }
-  return distance;
+  return length;
 }
 
 // from saga-pc editor/edlevelall.cpp
-// STUB: LEGOBATMAN 0x0079a620
+// FUNCTION: LEGOBATMAN 0x0079a620
 f32 BezierLineLength(VuVec &start, VuVec &first_control, VuVec &end,
                      VuVec &second_control, f32 t) {
   __declspec(align(16)) VuVec points[6];
@@ -1132,14 +1116,15 @@ static inline f32 VuVecLengthSq(const VuVec &v) {
 i32 LineToSphereIntersection(VuVec &origin, VuVec &direction, VuVec &center,
                              f32 radius, VuVec *far_intersection,
                              VuVec *near_intersection) {
-  VuVec end = VuVecSum(origin, direction);
-  VuVec delta = VuVecDifference(end, origin);
+  VuVec &start = origin;
+  VuVec end = origin + direction;
+  VuVec delta = end - origin;
   f32 c = VuVecLengthSq(center);
   f32 a = (delta.z * delta.z) + (delta.x * delta.x + delta.y * delta.y);
-  __declspec(align(16)) VuVec offset = VuVecDifference(origin, center);
+  VuVec offset = origin - center;
   f32 b = 2 * VuVecDot(delta, offset);
-  c += VuVecLengthSq(origin);
-  c -= 2.0 * VuVecDot(center, origin);
+  c += VuVecLengthSq(start);
+  c -= 2.0 * VuVecDot(center, start);
   c -= radius * radius;
   f32 discriminant = b * b - 4.0 * a * c;
   if (VuFabs(a) < 1.1920929e-7f || discriminant < 0.0f) {
@@ -1148,12 +1133,10 @@ i32 LineToSphereIntersection(VuVec &origin, VuVec &direction, VuVec &center,
   f32 far_t = (-b + NuFsqrt(discriminant)) / (2.0 * a);
   f32 near_t = (-b - NuFsqrt(discriminant)) / (2.0 * a);
   if (far_intersection != NULL) {
-    VuVecCopy(*far_intersection,
-              VuVecSum(origin, VuVecScaled(direction, far_t)));
+    *far_intersection = origin + direction * far_t;
   }
   if (near_intersection != NULL) {
-    VuVecCopy(*near_intersection,
-              VuVecSum(origin, VuVecScaled(direction, near_t)));
+    *near_intersection = origin + direction * near_t;
   }
   return 1;
 }
