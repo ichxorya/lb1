@@ -1586,28 +1586,28 @@ void edanimUpdateObjects(f32 elapsed) {
 }
 
 // from saga-pc gameapi/gameliball.cpp
-// STUB: LEGOBATMAN 0x00580130
+// FUNCTION: LEGOBATMAN 0x00580130
 i32 edanimParamCreate(i32 instance_id) {
   i32 start;
   i32 index;
+  i32 found;
   nuhspecial_s special;
-  if (edanim_params_used != 64) {
-    index = edanim_next_param;
-    start = index;
-    if (AnimParams[index].instance_id != -1) {
-      do {
-        if (++index > 64) {
-          index = 0;
-        }
-        if (index == start) {
-          break;
-        }
-      } while (AnimParams[index].instance_id != -1);
-      if (index == start) {
-        return -1;
-      }
-      edanim_next_param = index;
+  if (edanim_params_used == 64) {
+    return -1;
+  }
+  start = edanim_next_param;
+  found = 1;
+  while (AnimParams[edanim_next_param].instance_id != -1) {
+    edanim_next_param++;
+    if (edanim_next_param > 64) {
+      edanim_next_param = 0;
     }
+    if (edanim_next_param == start) {
+      found = 0;
+      break;
+    }
+  }
+  if (found != 0) {
     AnimParams[edanim_next_param].instance_id = instance_id;
     AnimParams[edanim_next_param].effect_count = 0;
     Unk_00719c90((PortalRefOut *)&special, edbits_base_scene, instance_id);
