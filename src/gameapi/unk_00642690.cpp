@@ -351,7 +351,7 @@ void NuVecScale(nuvec_s *out, nuvec_s *v, f32 s);
 
 // Per-frame hit handling of a thrown part: bounces it, or breaks it (and its
 // blowup), then shakes the camera by the impact speed.
-// STUB: LEGOBATMAN 0x006430b0
+// FUNCTION: LEGOBATMAN 0x006430b0
 void FUN_006430b0(char *obj) {
   f32 speed = NuVecMag((nuvec_s *)(obj + 0x80));
   char *inner = *(char **)(obj + 0x228);
@@ -375,7 +375,7 @@ void FUN_006430b0(char *obj) {
          ((u32)info <= 0x1f && (ClimbTypes[info][0] & 0x40450)) ||
          (*(i8 *)(obj + 0x219) >= 0 && *(i8 *)(obj + 0x219) < 0x20 &&
           (ClimbTypes[*(i8 *)(obj + 0x219)][0] & 0x40450))) &&
-        g_unk00850fac > *(f32 *)(obj + 0x22c)) {
+        *(f32 *)(obj + 0x22c) < 5.0f) {
       nuvec_s v;
       NuMemCpy(&v, obj + 0x80, 0xc);
       v.y = 0.0f;
@@ -386,7 +386,7 @@ void FUN_006430b0(char *obj) {
       *(f32 *)(obj + 0x22c) += 1.0f;
       return;
     }
-    if (g_unk00850fac == *(f32 *)(obj + 0x22c)) {
+    if (*(f32 *)(obj + 0x22c) == 5.0f) {
       *(f32 *)(obj + 0x22c) += 1.0f;
     }
     f32 m[16];
@@ -399,7 +399,7 @@ void FUN_006430b0(char *obj) {
     NuMemCpy(inner, m, 0x40);
     NuMemCpy(obj, m, 0x40);
     KillPart(obj, 0);
-    if (g_unk00ad10a4 != 0 || *(f32 *)(obj + 0x22c) > g_unk00850fac) {
+    if (g_unk00ad10a4 != 0 || *(f32 *)(obj + 0x22c) > 5.0f) {
       GizmoBlowupBlowup(inner, 0, -1, 0, 0, 0);
       GizmoBlowupAddDefaultExplosionDebris((nuvec_s *)(obj + 0x30));
       GizmoBlowUp_AddEffects((nuvec_s *)(obj + 0x30), (GIZMOBLOWUP_s *)inner, 1,
