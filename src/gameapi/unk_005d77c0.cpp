@@ -118,17 +118,19 @@ static inline Unk5d7ee0Node *StreakHeaderAlloc005d7a10(void) {
   return header;
 }
 
-static inline void StreakNodeAlloc005d7a10(Unk5d7ee0Node *header) {
+static inline Unk5d7ee0Child *StreakNodeAlloc005d7a10(Unk5d7ee0Node *header) {
   Unk5d7ee0Child *node = (Unk5d7ee0Child *)g_unk00ac6f5c;
   if (node != 0) {
+    Unk5d7ee0Child *first;
     g_unk00ac6f5c = (Unk5d83f0B *)node->next;
-    Unk5d7ee0Child *first = header->child;
+    first = header->child;
     node->next = first;
     if (first != 0)
       first->prev = node;
     node->prev = 0;
     header->child = node;
   }
+  return node;
 }
 
 // from saga-pc legoapi/streaks.cpp AddStreakPoints
@@ -139,7 +141,6 @@ void FUN_005d7a10(NUVEC *points, f32 duration, u32 colour,
   NUVEC outgoing;
   NUVEC edge_a;
   NUVEC edge_b;
-  i32 index;
   Unk5d7ee0Node *header = *handle;
   if (header == 0) {
     header = StreakHeaderAlloc005d7a10();
@@ -168,82 +169,80 @@ void FUN_005d7a10(NUVEC *points, f32 duration, u32 colour,
   header->child->time = duration;
   if (header->child->next == 0)
     return;
-  Unk5d7ee0Child *node = header->child;
-  Unk5d7ee0Child *older = node->next;
-  NuVecSub(&node->start_tangent, &older->position, &node->position);
+  NuVecSub(&header->child->start_tangent, &header->child->next->position,
+           &header->child->position);
   NuVecSub(&header->child->end_tangent, &header->child->next->previous_position,
            &header->child->previous_position);
   NuVecScale(&header->child->start_tangent, &header->child->start_tangent,
              0.33333334f);
   NuVecScale(&header->child->end_tangent, &header->child->end_tangent,
              0.33333334f);
-  node = header->child;
-  older = node->next;
-  if (older->next != 0) {
-    NuVecSub(&incoming, &older->position, &node->position);
-    NuVecSub(&outgoing, &older->next->position, &older->position);
+  if (header->child->next->next != 0) {
+    NUVEC *older_position = &header->child->next->position;
+    NUVEC *oldest_position = &header->child->next->next->position;
+    NuVecSub(&incoming, older_position, &header->child->position);
+    NuVecSub(&outgoing, oldest_position, older_position);
     NuVecAddScale(&header->child->next->start_tangent, &incoming, &outgoing,
                   0.5f);
-    node = header->child;
-    older = node->next;
-    NuVecSub(&incoming, &older->previous_position, &node->previous_position);
-    NuVecSub(&outgoing, &older->next->previous_position,
-             &older->previous_position);
+    NUVEC *older_previous = &header->child->next->previous_position;
+    NUVEC *oldest_previous = &header->child->next->next->previous_position;
+    NuVecSub(&incoming, older_previous, &header->child->previous_position);
+    NuVecSub(&outgoing, oldest_previous, older_previous);
     NuVecAddScale(&header->child->next->end_tangent, &incoming, &outgoing,
                   0.5f);
     NuVecScale(&header->child->next->start_tangent,
                &header->child->next->start_tangent, 0.33333334f);
     NuVecScale(&header->child->next->end_tangent,
                &header->child->next->end_tangent, 0.33333334f);
-    for (index = 1; index < header->child->next->next->segment_count; ++index) {
-      f32 position = (f32)index;
+    for (i32 index = 1; index < header->child->next->next->segment_count;
+         ++index) {
       Unk5d7ee0Child *newer = header->child->next;
       Unk5d7ee0Child *segment = newer->next;
-      f32 amount = (1.0f / (f32)segment->segment_count) * position;
-      StreakBezierPointPrivate(&segment->positions[index - 1], &newer->position,
-                               &segment->position, &newer->start_tangent,
-                               &segment->start_tangent, 0, 1, amount);
+      StreakBezierPointPrivate(
+          &segment->positions[index - 1], &newer->position, &segment->position,
+          &newer->start_tangent, &segment->start_tangent, 0, 1,
+          (1.0f / (f32)segment->segment_count) * (f32)index);
       newer = header->child->next;
       segment = newer->next;
-      amount = (1.0f / (f32)segment->segment_count) * position;
-      StreakBezierPointPrivate(&segment->tangents[index - 1],
-                               &newer->previous_position,
-                               &segment->previous_position, &newer->end_tangent,
-                               &segment->end_tangent, 0, 1, amount);
+      StreakBezierPointPrivate(
+          &segment->tangents[index - 1], &newer->previous_position,
+          &segment->previous_position, &newer->end_tangent,
+          &segment->end_tangent, 0, 1,
+          (1.0f / (f32)segment->segment_count) * (f32)index);
     }
   } else {
-    NuVecSub(&older->start_tangent, &older->position, &node->position);
-    NuVecSub(&older->end_tangent, &older->previous_position,
-             &node->previous_position);
+    NuVecSub(&header->child->next->start_tangent,
+             &header->child->next->position, &header->child->position);
+    NuVecSub(&header->child->next->end_tangent,
+             &header->child->next->previous_position,
+             &header->child->previous_position);
     NuVecScale(&header->child->next->start_tangent,
                &header->child->next->start_tangent, 0.33333334f);
     NuVecScale(&header->child->next->end_tangent,
                &header->child->next->end_tangent, 0.33333334f);
   }
-  node = header->child;
+  Unk5d7ee0Child *node = header->child;
   NuVecSub(&edge_a, &node->previous_position, &node->position);
   NuVecSub(&edge_b, &header->child->next->previous_position,
            &header->child->next->position);
   NuVecNorm(&edge_a, &edge_a);
   NuVecNorm(&edge_b, &edge_b);
-  f64 count = FRAMETIME * 60.0;
+  f64 count = (f64)FRAMETIME * 60.0;
   count += count;
   header->child->next->segment_count = (i32)(8.0 > count ? count : 8.0);
-  for (index = 1; index < header->child->next->segment_count; ++index) {
-    f32 position = (f32)index;
+  for (i32 index = 1; index < header->child->next->segment_count; ++index) {
     Unk5d7ee0Child *newer = header->child;
     Unk5d7ee0Child *segment = newer->next;
-    f32 amount = (1.0f / (f32)segment->segment_count) * position;
     StreakBezierPointPrivate(&segment->positions[index - 1], &newer->position,
                              &segment->position, &newer->start_tangent,
-                             &segment->start_tangent, 0, 1, amount);
+                             &segment->start_tangent, 0, 1,
+                             (1.0f / (f32)segment->segment_count) * (f32)index);
     newer = header->child;
     segment = newer->next;
-    amount = (1.0f / (f32)segment->segment_count) * position;
-    StreakBezierPointPrivate(&segment->tangents[index - 1],
-                             &newer->previous_position,
-                             &segment->previous_position, &newer->end_tangent,
-                             &segment->end_tangent, 0, 1, amount);
+    StreakBezierPointPrivate(
+        &segment->tangents[index - 1], &newer->previous_position,
+        &segment->previous_position, &newer->end_tangent, &segment->end_tangent,
+        0, 1, (1.0f / (f32)segment->segment_count) * (f32)index);
   }
 }
 
