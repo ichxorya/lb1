@@ -210,8 +210,10 @@ void edgraSetup(VARIPTR *buffer, VARIPTR *end, i32 clumps,
 }
 
 struct EdgraSample {
-  NUVEC position;
-  f32 scale;
+  f32 x;
+  f32 y;
+  f32 z;
+  f32 w;
 };
 
 // GLOBAL: LEGOBATMAN 0x009f795c
@@ -233,36 +235,24 @@ void NuMtxScale(NUMTX *m, NUVEC *s);
 void NuMtxTranslate(NUMTX *m, NUVEC *v);
 
 // from saga-pc gameapi/gameliball.cpp (edgraCalculatePage)
-// STUB: LEGOBATMAN 0x00561840
+// FUNCTION: LEGOBATMAN 0x00561840
 void edgraCalculatePage(i8 page, i32 calculate_vectors) {
   EdgraSample samples[256];
-  EdgraSample *sample;
-  NUMTX *matrix;
-  NUMTX *matrix_start;
-  NUMTX *current_matrix;
-  i32 count;
-  i32 rows;
-  i32 columns;
-  i32 slope_enabled;
-  i32 terrain_enabled;
-  u32 seed;
-  i32 angle;
-  f32 distance;
-  f32 radius;
-  f32 random;
-  f32 computed_scale;
-  f32 limited;
-  f32 height_offset;
   NUVEC offset;
-  NUVEC scale;
-  NUVEC position;
   i32 clump_index;
   i32 element;
+  i32 count;
+  f32 height_offset;
+  i32 terrain_enabled;
+  i32 slope_enabled;
+  NUMTX *matrix_stack;
+  NUMTX *matrix;
+  u32 seed;
   if (!edgra_page_used[page] || !edgra_page_scene[page] ||
       !edgra_page_matrix_stack[page] || edgra_page_on[page]) {
     return;
   }
-  matrix = edgra_page_matrix_stack[page];
+  matrix_stack = edgra_page_matrix_stack[page];
   for (clump_index = 0; clump_index < EdgraMaxClumps; ++clump_index) {
     if (GrassClumps[clump_index].element_count == 0 ||
         (i8)GrassClumps[clump_index].page != page) {
@@ -284,17 +274,17 @@ void edgraCalculatePage(i8 page, i32 calculate_vectors) {
     seed = GrassClumps[clump_index].seed;
     for (element = 0; element < count; ++element) {
       if (GrassClumps[clump_index].kind == 3) {
-        samples[element].position.x =
+        samples[element].x =
             IndGrassClumps[GrassClumps[clump_index].individual_index *
                                EDGRA_MAX_UNITS_PER_INDIVIDUAL_CLUMP +
                            element]
                 .position.x;
-        samples[element].position.y =
+        samples[element].y =
             IndGrassClumps[GrassClumps[clump_index].individual_index *
                                EDGRA_MAX_UNITS_PER_INDIVIDUAL_CLUMP +
                            element]
                 .position.y;
-        samples[element].position.z =
+        samples[element].z =
             IndGrassClumps[GrassClumps[clump_index].individual_index *
                                EDGRA_MAX_UNITS_PER_INDIVIDUAL_CLUMP +
                            element]
@@ -302,45 +292,58 @@ void edgraCalculatePage(i8 page, i32 calculate_vectors) {
       } else {
         switch ((i8)GrassClumps[clump_index].area_shape) {
         case 1: {
-          angle = NuRandIntSeeded(&seed) & 0xffff;
-          radius = NuRandFloatSeeded(&seed) * GrassClumps[clump_index].size;
+          i32 angle = NuRandIntSeeded(&seed) & 0xffff;
+          f32 radius = NuRandFloatSeeded(&seed) * GrassClumps[clump_index].size;
           offset.x = NuSinApprox(angle) * radius;
           offset.y = 0.0f;
           offset.z = NuSinApprox(0x4000 + angle) * radius;
-          distance = NuFsqrt((offset.x * offset.x) + (offset.z * offset.z));
-          samples[element].scale = distance;
-          offset.x *= distance + 1.5;
-          offset.z *= distance + 1.5;
+          samples[element].w =
+              NuFsqrt(offset.x * offset.x + offset.z * offset.z);
+          offset.x *= samples[element].w + 1.5;
+          offset.z *= samples[element].w + 1.5;
           NuVecRotateZ(&offset, &offset, GrassClumps[clump_index].rotation_z);
           NuVecRotateY(&offset, &offset, GrassClumps[clump_index].rotation_y);
+          samples[element].x = offset.x;
+          samples[element].y = offset.y;
+          samples[element].z = offset.z;
           break;
         }
         case 2: {
-          angle = NuRandIntSeeded(&seed) & 0xffff;
-          radius = NuRandFloatSeeded(&seed) * GrassClumps[clump_index].size;
-          offset.x = radius * NuSinApprox(angle);
+          i32 angle = NuRandIntSeeded(&seed) & 0xffff;
+          f32 radius = NuRandFloatSeeded(&seed) * GrassClumps[clump_index].size;
+          offset.x = NuSinApprox(angle) * radius;
           offset.y = 0.0f;
-          offset.z = radius * NuSinApprox(0x4000 + angle);
-          distance = NuFsqrt(offset.x * offset.x + offset.z * offset.z);
-          samples[element].scale = distance;
+          offset.z = NuSinApprox(0x4000 + angle) * radius;
+          samples[element].w =
+              NuFsqrt(offset.x * offset.x + offset.z * offset.z);
           NuVecRotateZ(&offset, &offset, GrassClumps[clump_index].rotation_z);
           NuVecRotateY(&offset, &offset, GrassClumps[clump_index].rotation_y);
+          samples[element].x = offset.x;
+          samples[element].y = offset.y;
+          samples[element].z = offset.z;
           break;
         }
-        case 3:
+        case 3: {
           offset.x = (NuRandFloatSeeded(&seed) * 2.0f - 1.0) *
                      GrassClumps[clump_index].size;
           offset.y = 0.0f;
           offset.z = (NuRandFloatSeeded(&seed) * 2.0f - 1.0) *
                      GrassClumps[clump_index].size;
-          distance = NuFsqrt(offset.x * offset.x + offset.z * offset.z);
-          samples[element].scale = distance;
+          samples[element].w =
+              NuFsqrt(offset.x * offset.x + offset.z * offset.z);
           NuVecRotateZ(&offset, &offset, GrassClumps[clump_index].rotation_z);
           NuVecRotateY(&offset, &offset, GrassClumps[clump_index].rotation_y);
+          samples[element].x = offset.x;
+          samples[element].y = offset.y;
+          samples[element].z = offset.z;
           break;
+        }
         case 4: {
+          i32 rows;
+          i32 columns;
           f32 spacing_x;
           f32 spacing_z;
+
           rows = (i32)NuFsqrt((f32)count);
           columns = (count - 1 + rows) / rows;
           spacing_x =
@@ -354,147 +357,147 @@ void edgraCalculatePage(i8 page, i32 calculate_vectors) {
           offset.y = 0.0f;
           offset.z = (f32)(element % columns) * spacing_z -
                      GrassClumps[clump_index].size;
-          distance = NuFsqrt(offset.x * offset.x + offset.z * offset.z);
-          samples[element].scale = distance;
+          samples[element].w =
+              NuFsqrt(offset.x * offset.x + offset.z * offset.z);
           NuVecRotateZ(&offset, &offset, GrassClumps[clump_index].rotation_z);
           NuVecRotateY(&offset, &offset, GrassClumps[clump_index].rotation_y);
+          samples[element].x = offset.x;
+          samples[element].y = offset.y;
+          samples[element].z = offset.z;
           break;
         }
-        default:
-          goto translate_sample;
         }
-        samples[element].position.x = offset.x;
-        samples[element].position.y = offset.y;
-        samples[element].position.z = offset.z;
       }
-    translate_sample:
-      samples[element].position.x += GrassClumps[clump_index].position.x;
-      samples[element].position.y += GrassClumps[clump_index].position.y;
-      samples[element].position.z += GrassClumps[clump_index].position.z;
+      samples[element].x += GrassClumps[clump_index].position.x;
+      samples[element].y += GrassClumps[clump_index].position.y;
+      samples[element].z += GrassClumps[clump_index].position.z;
       if (GrassClumps[clump_index].kind == 3) {
-        computed_scale =
+        samples[element].w =
             IndGrassClumps[GrassClumps[clump_index].individual_index *
                                EDGRA_MAX_UNITS_PER_INDIVIDUAL_CLUMP +
                            element]
                 .scale *
             (GrassClumps[clump_index].max_model_size -
              GrassClumps[clump_index].min_model_size);
-        samples[element].scale =
-            computed_scale + GrassClumps[clump_index].min_model_size;
+        samples[element].w += GrassClumps[clump_index].min_model_size;
       } else {
         switch ((i8)GrassClumps[clump_index].distribution) {
         case 1: {
-          random = (f32)(NuRandFloatSeeded(&seed) - 0.25);
-          computed_scale = (f32)(1.25 * samples[element].scale);
-          computed_scale =
-              (f32)(((f64)1.2f - computed_scale) + random * random);
-          samples[element].scale =
-              (f32)(computed_scale / (f64)1.7625f *
-                    GrassClumps[clump_index].max_model_size);
-          if (samples[element].scale <
-              GrassClumps[clump_index].min_model_size) {
-            samples[element].scale = GrassClumps[clump_index].min_model_size;
+          f32 random;
+
+          random = NuRandFloatSeeded(&seed) - 0.25;
+          samples[element].w = samples[element].w * 1.25;
+          samples[element].w =
+              ((f64)1.2f - samples[element].w) + random * random;
+          samples[element].w = samples[element].w / (f64)1.7625f *
+                               GrassClumps[clump_index].max_model_size;
+          if (samples[element].w < GrassClumps[clump_index].min_model_size) {
+            samples[element].w = GrassClumps[clump_index].min_model_size;
           }
           break;
         }
         case 2:
-          samples[element].scale =
-              (f32)(NuRandFloatSeeded(&seed) *
-                    (GrassClumps[clump_index].max_model_size -
-                     GrassClumps[clump_index].min_model_size)) +
-              GrassClumps[clump_index].min_model_size;
+          samples[element].w = NuRandFloatSeeded(&seed) *
+                               (GrassClumps[clump_index].max_model_size -
+                                GrassClumps[clump_index].min_model_size);
+          samples[element].w += GrassClumps[clump_index].min_model_size;
           break;
-        case 3: {
-          limited = samples[element].scale < GrassClumps[clump_index].size
-                        ? samples[element].scale
-                        : GrassClumps[clump_index].size;
-          computed_scale = (GrassClumps[clump_index].max_model_size -
-                            GrassClumps[clump_index].min_model_size) *
-                           (limited / GrassClumps[clump_index].size);
-          samples[element].scale =
-              GrassClumps[clump_index].max_model_size - computed_scale;
+        case 3:
+          samples[element].w =
+              samples[element].w < GrassClumps[clump_index].size
+                  ? samples[element].w
+                  : GrassClumps[clump_index].size;
+          samples[element].w = samples[element].w /
+                               GrassClumps[clump_index].size *
+                               (GrassClumps[clump_index].max_model_size -
+                                GrassClumps[clump_index].min_model_size);
+          samples[element].w =
+              GrassClumps[clump_index].max_model_size - samples[element].w;
           break;
-        }
-        case 4: {
-          limited = samples[element].scale < GrassClumps[clump_index].size
-                        ? samples[element].scale
-                        : GrassClumps[clump_index].size;
-          angle = (i32)(-(limited / GrassClumps[clump_index].size) * 16384.0);
-          computed_scale = NuSinApprox(0x4000 - angle) *
-                           (GrassClumps[clump_index].max_model_size -
-                            GrassClumps[clump_index].min_model_size);
-          samples[element].scale =
-              computed_scale + GrassClumps[clump_index].min_model_size;
+        case 4:
+          samples[element].w =
+              samples[element].w < GrassClumps[clump_index].size
+                  ? samples[element].w
+                  : GrassClumps[clump_index].size;
+          samples[element].w = NuSinApprox(
+              0x4000 -
+              (i32)(-(samples[element].w / GrassClumps[clump_index].size) *
+                    16384.0));
+          samples[element].w =
+              samples[element].w * (GrassClumps[clump_index].max_model_size -
+                                    GrassClumps[clump_index].min_model_size);
+          samples[element].w += GrassClumps[clump_index].min_model_size;
           break;
-        }
         }
       }
     }
+    matrix = matrix_stack;
     seed = GrassClumps[clump_index].seed;
-    matrix_start = matrix;
     for (element = 0; element < count; ++element) {
-      current_matrix = matrix + element;
-      sample = &samples[element];
-      scale.x = scale.y = scale.z = sample->scale;
-      position.x = sample->position.x;
-      position.y = sample->position.y;
-      position.z = sample->position.z;
+      NUVEC position;
+      NUVEC scale;
+
+      scale.x = scale.y = scale.z = samples[element].w;
+      position.x = samples[element].x;
+      position.y = samples[element].y;
+      position.z = samples[element].z;
       if (GrassClumps[clump_index].kind == 3) {
         if (terrain_enabled && calculate_vectors) {
           f32 tmp[3];
-          GrassClumps[clump_index].vector_buffer[element] =
-              *(NUVEC *)FUN_0067b920(tmp, &position);
+          NUVEC terrain = *(NUVEC *)FUN_0067b920(tmp, &position);
+          GrassClumps[clump_index].vector_buffer[element] = terrain;
         }
-        NuMtxSetIdentity(current_matrix);
-        NuMtxRotateZ(current_matrix,
+        NuMtxSetIdentity(matrix);
+        NuMtxRotateZ(matrix,
                      IndGrassClumps[GrassClumps[clump_index].individual_index *
                                         EDGRA_MAX_UNITS_PER_INDIVIDUAL_CLUMP +
                                     element]
                          .rotation_z);
-        NuMtxRotateY(current_matrix,
+        NuMtxRotateY(matrix,
                      IndGrassClumps[GrassClumps[clump_index].individual_index *
                                         EDGRA_MAX_UNITS_PER_INDIVIDUAL_CLUMP +
                                     element]
                          .rotation_y);
         if (slope_enabled) {
-          NuMtxRotateZ(current_matrix,
+          NuMtxRotateZ(matrix,
                        (i32)GrassClumps[clump_index].vector_buffer[element].z);
-          NuMtxRotateX(current_matrix,
+          NuMtxRotateX(matrix,
                        (i32)GrassClumps[clump_index].vector_buffer[element].x);
         }
-        NuMtxScale(current_matrix, &scale);
+        NuMtxScale(matrix, &scale);
         if (terrain_enabled) {
           position.y =
               height_offset + GrassClumps[clump_index].vector_buffer[element].y;
         }
-        NuMtxTranslate(current_matrix, &position);
+        NuMtxTranslate(matrix, &position);
       } else {
         if (terrain_enabled && calculate_vectors) {
           f32 tmp[3];
-          GrassClumps[clump_index].vector_buffer[element] =
-              *(NUVEC *)FUN_0067b920(tmp, &position);
+          NUVEC terrain = *(NUVEC *)FUN_0067b920(tmp, &position);
+          GrassClumps[clump_index].vector_buffer[element] = terrain;
         }
-        NuMtxSetIdentity(current_matrix);
-        NuMtxPreRotateY(current_matrix, (u16)(NuRandIntSeeded(&seed)));
+        NuMtxSetIdentity(matrix);
+        NuMtxPreRotateY(matrix, NuRandIntSeeded(&seed) & 0xffff);
         if (slope_enabled) {
-          NuMtxRotateZ(current_matrix,
+          NuMtxRotateZ(matrix,
                        (i32)GrassClumps[clump_index].vector_buffer[element].z);
-          NuMtxRotateX(current_matrix,
+          NuMtxRotateX(matrix,
                        (i32)GrassClumps[clump_index].vector_buffer[element].x);
         }
-        NuMtxScale(current_matrix, &scale);
+        NuMtxScale(matrix, &scale);
         if (terrain_enabled) {
           position.y =
               height_offset + GrassClumps[clump_index].vector_buffer[element].y;
         }
-        NuMtxTranslate(current_matrix, &position);
+        NuMtxTranslate(matrix, &position);
         if (GrassClumps[clump_index].kind == 1) {
-          current_matrix->m33 = GrassClumps[clump_index].wind * sample->scale;
+          matrix->m33 = GrassClumps[clump_index].wind * samples[element].w;
         }
       }
+      ++matrix;
     }
-    GrassClumps[clump_index].matrices = matrix_start;
-    matrix += count;
+    GrassClumps[clump_index].matrices = matrix_stack;
+    matrix_stack += count;
   }
 }
 
