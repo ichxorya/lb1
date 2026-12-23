@@ -1258,11 +1258,11 @@ static inline i32 CutSceneSwapStreamBuffers(CutUpdateInst_s *instance,
 // STUB: LEGOBATMAN 0x006d14e0
 void FUN_006d14e0(CutUpdateInst_s *instance, i32 paused, i32 skip,
                   f32 elapsed) {
-  CutUpdateScene_s *scene = instance->scene;
   f32 overflow;
   f64 end_frame;
   instance->camera_changed = 0;
   instance->synchro = g_cutCounter_ad754c;
+  CutUpdateScene_s *scene = instance->scene;
   if ((instance->flags_88 & 0x800) != 0 || (scene->flags & 8) != 0) {
     return;
   }
