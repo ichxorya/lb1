@@ -1,7 +1,11 @@
 // nu2api/nuwin32/d3dCalls_unk.cpp: placed by tools/new.py; file name unproven.
 
 #include "../nucore/common.h"
+#include "../nucore/nufile.h"
+#include <d3d9.h>
 #include <stddef.h>
+#include <stdio.h>
+#include <windows.h>
 
 extern void *g_unk009d08d8;
 extern i32 PCDeviceLastResult;
@@ -82,6 +86,82 @@ extern u8 PCDeviceStateCacheEnabled;
 // FUNCTION: LEGOBATMAN 0x00531660
 extern "C" void PCDeviceToggleStateCache(void) {
   PCDeviceStateCacheEnabled = PCDeviceStateCacheEnabled == 0;
+}
+
+extern "C" const char *WINAPI DXGetErrorString9A(HRESULT hr);
+int NuFileWrite(int file, void *data, int size);
+
+// FUNCTION: LEGOBATMAN 0x00531670
+extern "C" void NuPCSaveSurfaceToFile(const char *prefix,
+                                      IDirect3DSurface9 *surface) {
+  IDirect3DSurface9 *copy;
+  IDirect3DTexture9 *texture;
+  D3DSURFACE_DESC desc;
+  D3DLOCKED_RECT locked;
+  BITMAPFILEHEADER file_header;
+  BITMAPINFOHEADER info_header;
+  char path[256];
+  IDirect3DDevice9 *device;
+  int file;
+  u8 *row;
+  i32 width;
+  i32 height;
+  i32 pitch;
+  i32 index;
+  i32 y;
+
+  BeginUnk009d58f4Section();
+  surface->GetDesc(&desc);
+  width = desc.Width;
+  height = desc.Height;
+  device = (IDirect3DDevice9 *)g_unk009d08d8;
+  PCDeviceLastResult = device->CreateTexture(width, height, 1, 0, desc.Format,
+                                             D3DPOOL_SYSTEMMEM, &texture, NULL);
+  texture->GetSurfaceLevel(0, &copy);
+  index = 0;
+  sprintf(path, "%s_pc%03d.bmp", prefix, index++);
+  while (NuFileSize(path) > 0) {
+    sprintf(path, "%s_pc%03d.bmp", prefix, index++);
+  }
+  device = (IDirect3DDevice9 *)g_unk009d08d8;
+  DXGetErrorString9A(device->GetRenderTargetData(surface, copy));
+  file_header.bfType = 0x4d42;
+  file_header.bfSize = width * height * 4 + 0x36;
+  file_header.bfReserved1 = 0;
+  file_header.bfReserved2 = 0;
+  file_header.bfOffBits = 0x36;
+  info_header.biSize = 0x28;
+  info_header.biWidth = width;
+  info_header.biHeight = height;
+  info_header.biPlanes = 1;
+  info_header.biBitCount = 0x20;
+  info_header.biCompression = 0;
+  info_header.biSizeImage = width * height * 4;
+  info_header.biXPelsPerMeter = 1;
+  info_header.biYPelsPerMeter = 1;
+  info_header.biClrUsed = 0;
+  info_header.biClrImportant = 0;
+  copy->LockRect(&locked, NULL, D3DLOCK_READONLY);
+  file = NuFileOpen(path, 1);
+  NuFileWrite(file, &file_header, sizeof(file_header));
+  NuFileWrite(file, &info_header, sizeof(info_header));
+  pitch = locked.Pitch;
+  row = (u8 *)locked.pBits + (height - 1) * pitch;
+  for (y = 0; y < height; y++) {
+    NuFileWrite(file, row, width * 4);
+    row -= pitch;
+  }
+  NuFileClose(file);
+  copy->UnlockRect();
+  if (texture != NULL) {
+    texture->Release();
+    texture = NULL;
+  }
+  if (copy != NULL) {
+    copy->Release();
+    copy = NULL;
+  }
+  EndUnk009d58f4Section();
 }
 
 struct PC_DEVICE_STATE_CACHE {

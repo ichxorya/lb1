@@ -194,18 +194,18 @@ i32 ShaderLexicalSlice::AsInteger(i32 skipped_prefix) {
 
 #define SHADER_CHAR_IDENTIFIER 0x1 /* letters and '_' */
 
-static u8 ShaderLexicalClasses[256] = {0};
+static char ShaderLexicalClasses[256] = {0};
 
-struct ShaderLexClassBits {
-  u8 identifier : 1;
-  u8 digit : 1;
-};
+static inline bool IsDigitChar(char c) {
+  return (ShaderLexicalClasses[(u8)c] & SHADER_CHAR_DIGIT) != 0;
+}
+
 struct ShaderCompilerBufferAllocator {
   char *data;
   i32 length;
 };
 
-// STUB: LEGOBATMAN 0x0069cee0
+// FUNCTION: LEGOBATMAN 0x0069cee0
 bool __stdcall ShaderLexicalReaderNext(ShaderCompilerBufferAllocator *input,
                                        i32 *cursor, ShaderLexicalSlice *slice) {
   const char *p = input->data + *cursor;
@@ -232,22 +232,15 @@ bool __stdcall ShaderLexicalReaderNext(ShaderCompilerBufferAllocator *input,
     return true;
   }
   u8 token = (u8)*p;
-  ShaderLexClassBits bits = ((ShaderLexClassBits *)ShaderLexicalClasses)[token];
-  if (bits.digit) {
+  if (IsDigitChar(token)) {
     do {
       ++*cursor;
       ++p;
-    } while (*cursor < input->length &&
-             ((ShaderLexClassBits *)ShaderLexicalClasses)[(u8)*p].digit);
+    } while (*cursor < input->length && IsDigitChar(*p));
     slice->length = *cursor - first;
     return true;
   }
-  if (token == '(') {
-    *cursor = first + 1;
-    slice->length = 1;
-    return true;
-  }
-  if (token == ')') {
+  if (token == '(' || token == ')') {
     *cursor = first + 1;
     slice->length = 1;
     return true;
@@ -313,7 +306,17 @@ bool __stdcall ShaderLexicalReaderNext(ShaderCompilerBufferAllocator *input,
     slice->length = *cursor - first;
     return true;
   }
-  if (token == '*' || token == '[' || token == ']') {
+  if (token == '*') {
+    *cursor = first + 1;
+    slice->length = 1;
+    return true;
+  }
+  if (token == '[') {
+    *cursor = first + 1;
+    slice->length = 1;
+    return true;
+  }
+  if (token == ']') {
     *cursor = first + 1;
     slice->length = 1;
     return true;

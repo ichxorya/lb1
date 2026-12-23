@@ -219,15 +219,13 @@ u16 GamePad_InputAngle(GameObject_s *object, void *pad);
 f32 PushingTowardsAngle(u16 input_angle, u16 direction);
 void NuVecAdd(nuvec_s *out, nuvec_s *a, nuvec_s *b);
 
-// STUB: LEGOBATMAN 0x005e25e0
+// FUNCTION: LEGOBATMAN 0x005e25e0
 void FUN_005e25e0(GameObject_s *object) {
-  Unk5e25e0Obj *o = (Unk5e25e0Obj *)object;
   nuvec_s position;
-  nuvec_s offset;
   u16 wall_angle;
-  i16 animation;
   if (g_unk00960490 == -1)
     return;
+  Unk5e25e0Obj *o = (Unk5e25e0Obj *)object;
   if (o->context == g_unk00960490 && !(o->b1fc & 0x80) && o->b1420 != 6)
     o->context = -1;
   if (o->context == g_unk00960490) {
@@ -237,13 +235,15 @@ void FUN_005e25e0(GameObject_s *object) {
     f32 push;
     f32 threshold;
     f32 speed;
+    nuvec_s offset;
     if (o->b1fc & 0x80)
       GameObjectSetCanUse(object, 0, 6, 0, 1.0f);
     if (o->pad->buttons_pressed & g_unk0095f728) {
-      f32 height;
       FUN_005cf760((char *)o, 0, -1);
       o->flags1310 |= 0x8000;
-      height = o->external_force.y + (f64)0.1f - o->jump_start_height;
+      f32 ledge_height = o->external_force.y;
+      f32 start_height = o->jump_start_height;
+      f32 height = ledge_height + (f64)0.1f - start_height;
       if (height > 0.0f)
         o->velocity.y = NuFsqrt(o->data->game->gravity * -2.0 * height);
       return;
@@ -254,23 +254,22 @@ void FUN_005e25e0(GameObject_s *object) {
     }
     if (o->phase != 0 || o->animation != g_unk009618f4 ||
         AnimPlaying((ANIMPACKET_s *)o->packet, o->animation, 1, 0) != 0)
-      o->timer = o->timer + FRAMETIME;
+      o->timer += FRAMETIME;
     if (o->phase == 0 && o->timer >= o->hover_target)
       o->phase = 1;
     if (LedgeTerrain_Attach((LedgeObj_s *)o, o->facing, &position,
                             &wall_angle) != 0) {
-      nuvec_s delta;
-      delta.x = o->external_force.x;
-      delta.z = o->external_force.z;
       o->facing = wall_angle + 0x8000;
+      f32 x = o->external_force.x;
+      f32 z = o->external_force.z;
       o->launch_origin = position;
       o->external_force.x = o->position.x;
       o->external_force.y = position.y;
       o->external_force.z = o->position.z;
       o->duration = 0.25f;
-      delta.x = o->external_force.x - delta.x;
-      delta.z = o->external_force.z - delta.z;
-      travelled = NuFsqrt(delta.x * delta.x + delta.z * delta.z);
+      x = o->external_force.x - x;
+      z = o->external_force.z - z;
+      travelled = NuFsqrt(x * x + z * z);
     } else {
       o->duration -= FRAMETIME;
       if (o->duration <= 0.0f) {
@@ -305,7 +304,8 @@ void FUN_005e25e0(GameObject_s *object) {
           speed = -0.5f;
         }
       } else {
-        goto idle;
+        o->animation = g_unk009618fc;
+        speed = 0.0f;
       }
       if (speed == 0.0f)
         return;
@@ -321,7 +321,6 @@ void FUN_005e25e0(GameObject_s *object) {
       NuVecAdd(&o->external_force, &o->external_force, &offset);
       NuVecAdd(&o->launch_origin, &o->launch_origin, &offset);
     } else {
-    idle:
       o->animation = g_unk009618fc;
     }
     return;
@@ -347,15 +346,13 @@ void FUN_005e25e0(GameObject_s *object) {
   o->velocity = v000;
   o->timer = 0.0f;
   o->phase = 0;
-  animation = g_unk009618f4;
-  if (animation != -1 && o->model->slots[animation] != 0) {
-    o->hover_target =
-        AnimDuration(o->id, o->animation = animation, 0.0f, 0.0f, 1);
+  if (g_unk009618f4 != -1 && o->model->slots[g_unk009618f4] != 0) {
+    o->animation = g_unk009618f4;
+    o->hover_target = AnimDuration(o->id, o->animation, 0.0f, 0.0f, 1);
   } else {
-    animation = g_unk009618fc;
+    o->animation = g_unk009618fc;
     o->hover_target = 0.1f;
-    o->animation = animation;
-    ResetAnimPacket((ANIMPACKET_s *)o->packet, animation);
+    ResetAnimPacket((ANIMPACKET_s *)o->packet, o->animation);
   }
   o->external_force.x = o->position.x;
   o->external_force.y = position.y;
