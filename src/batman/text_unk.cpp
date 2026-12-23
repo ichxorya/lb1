@@ -677,7 +677,7 @@ extern f32 TextCrawlLineWidth;
 extern f32 TextCrawlLineSpacing;
 
 // from saga-pc legoapi/text.cpp
-// STUB: LEGOBATMAN 0x0059e210
+// FUNCTION: LEGOBATMAN 0x0059e210
 void TextCrawl_Draw(f32 dt, i32 paragraphs, f32 alpha, char *text) {
   TextCrawlArea *area;
   TextCrawlMission *mission;
@@ -738,14 +738,20 @@ void TextCrawl_Draw(f32 dt, i32 paragraphs, f32 alpha, char *text) {
       }
       body_text_id = Arcade_TextCrawlID;
       paragraph_count = Arcade_TextCrawlParagraphs;
-    } else if (episode_index != -1) {
-      if (EDataList[episode_index].name_id != -1) {
-        lines[0] = TTab[EDataList[episode_index].name_id];
+    } else {
+      if (episode_index != -1) {
+        if (EDataList[episode_index].name_id != -1) {
+          lines[0] = TTab[EDataList[episode_index].name_id];
+        }
+        if (EDataList[episode_index].text_id != -1) {
+          lines[1] = TTab[EDataList[episode_index].text_id];
+        }
+      } else {
+        if (area != NULL && area->name_id != -1) {
+          lines[3] = TTab[area->name_id];
+        }
       }
-      if (EDataList[episode_index].text_id != -1) {
-        lines[1] = TTab[EDataList[episode_index].text_id];
-      }
-      if (area_index != -1) {
+      if (episode_index != -1 && area_index != -1) {
         if (area->flags & 4) {
           if (area->flags & 1) {
             if (TextCrawlCurrent->vehicle_bonus_text != NULL) {
@@ -767,8 +773,6 @@ void TextCrawl_Draw(f32 dt, i32 paragraphs, f32 alpha, char *text) {
           lines[3] = TTab[area->name_id];
         }
       }
-    } else if (area != NULL && area->name_id != -1) {
-      lines[3] = TTab[area->name_id];
     }
   }
   TextCrawlTime += dt;
