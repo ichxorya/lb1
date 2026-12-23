@@ -126,30 +126,34 @@ extern void NuRndrLine3dDbg(f32 x0, f32 y0, f32 z0, f32 x1, f32 y1, f32 z1,
 struct Unk65dc50V {
   f32 x, y, z;
 };
-// STUB: LEGOBATMAN 0x0065dc50
+// FUNCTION: LEGOBATMAN 0x0065dc50
 void FUN_0065dc50(Unk65dc50Box *b) {
-  f32 dx = (b->x1 - b->x0) * 0.015625;
-  f32 dz = (b->z1 - b->z0) * 0.015625;
-  f32 t;
-  Unk65dc50V p, q;
-  for (t = 0.0f; t < 64.0f; t = t + 1.0) {
-    f32 x = t * dx + b->x0;
-    p.x = x;
-    p.y = Player->y;
-    p.z = b->z0;
-    q.x = x;
-    q.y = Player->y;
-    q.z = b->z1;
-    NuRndrLine3dDbg(p.x, p.y, p.z, q.x, q.y, q.z, (i32)0xff0000ff);
+  f32 cell_x = (b->x1 - b->x0) * (1.0 / 64.0);
+  f32 cell_z = (b->z1 - b->z0) * (1.0 / 64.0);
+  f32 i;
+  f64 x;
+  f64 z;
+  Unk65dc50V start;
+  Unk65dc50V end;
+  for (i = 0.0f; i < 64.0f; i++) {
+    x = i * cell_x + b->x0;
+    start.x = x;
+    start.y = Player->y;
+    start.z = b->z0;
+    end.x = x;
+    end.y = Player->y;
+    end.z = b->z1;
+    NuRndrLine3dDbg(start.x, start.y, start.z, end.x, end.y, end.z, 0xff0000ff);
   }
-  for (t = 0.0f; t < 64.0f; t = t + 1.0) {
-    p.x = b->x0;
-    p.y = Player->y;
-    p.z = t * dz + b->z0;
-    q.x = b->x1;
-    q.y = Player->y;
-    q.z = p.z;
-    NuRndrLine3dDbg(p.x, p.y, p.z, q.x, q.y, q.z, (i32)0xff00ff00);
+  for (i = 0.0f; i < 64.0f; i++) {
+    start.x = b->x0;
+    start.y = Player->y;
+    z = i * cell_z + b->z0;
+    start.z = z;
+    end.x = b->x1;
+    end.y = Player->y;
+    end.z = z;
+    NuRndrLine3dDbg(start.x, start.y, start.z, end.x, end.y, end.z, 0xff00ff00);
   }
 }
 
