@@ -493,51 +493,52 @@ struct Cls00672540 {
   void Fn(i32 i);
 };
 
-// STUB: LEGOBATMAN 0x00672540
+// FUNCTION: LEGOBATMAN 0x00672540
 void Cls00672540::Fn(i32 i) {
-  f32 prev = f64[i];
-  if (f74[i] != 0.0f) {
+  i32 slot = i;
+  f32 prev = f64[slot];
+  if (f74[slot] != 0.0f) {
     i32 s;
-    if (f74[i] > 0.0f) {
+    if (f74[slot] > 0.0f) {
       s = 1;
     } else {
       s = -1;
     }
-    f54[i] = (f32)((i32)(f64[i] + 0.5) + s);
+    f54[slot] = (f32)((i32)(f64[slot] + 0.5) + s);
   }
   static Acc00672540 acc;
   double t;
-  if (f74[i] != 0.0f) {
-    f32 v = kAcc * FRAMETIME + acc.v[i];
-    acc.v[i] = v;
-    acc.v[i] = v < kMax ? v : kMax;
-    if (f74[i] != 0.0f) {
-      t = f74[i] + f64[i];
+  if (f74[slot] != 0.0f) {
+    f32 v = kAcc * FRAMETIME + acc.v[slot];
+    acc.v[slot] = v;
+    acc.v[slot] = v < kMax ? v : kMax;
+    if (f74[slot] != 0.0f) {
+      t = f74[slot] + f64[slot];
     } else {
-      t = f54[i];
+      t = f54[slot];
     }
   } else {
-    t = f54[i];
+    t = f54[slot];
   }
-  f32 *p = &f64[i];
-  *p = SeekLinearF(*p, t, acc.v[i] * FRAMETIME);
-  f6c[i] = (*p - prev) / FRAMETIME;
-  if (!(f64[i] != f54[i]) && f74[i] == 0.0f) {
-    acc.v[i] = kMin;
-    f6c[i] = 0.0f;
+  f32 *p = &f64[slot];
+  *p = SeekLinearF(*p, t, acc.v[slot] * FRAMETIME);
+  f6c[slot] = (*p - prev) / FRAMETIME;
+  if (f64[slot] == f54[slot] && f74[slot] == 0.0f) {
+    acc.v[slot] = kMin;
+    f6c[slot] = 0.0f;
     i32 n = ((Unk6723b0View *)this)->Sum();
-    while (f64[i] < 0.0f) {
-      f64[i] = f64[i] + (f32)n;
+    while (f64[slot] < 0.0f) {
+      f64[slot] = f64[slot] + (f32)n;
     }
-    while ((f32)n <= f64[i]) {
-      f64[i] = f64[i] - (f32)n;
+    while ((f32)n <= f64[slot]) {
+      f64[slot] = f64[slot] - (f32)n;
     }
-    f54[i] = f64[i];
-    f5c[i] = f64[i];
+    f54[slot] = f64[slot];
+    f5c[slot] = f64[slot];
     ((Unk672490View *)this)
-        ->Fn(i, ((Unk6723b0View *)this)->FindNth((i32)f64[i] % n));
-    if (f6c[i] == 0.0f && f4c[i] < 11) {
-      f40[i] = f6c[i] != 0.0f ? 0x10 : f4c[i];
+        ->Fn(slot, ((Unk6723b0View *)this)->FindNth((i32)f64[slot] % n));
+    if (f6c[slot] == 0.0f && f4c[slot] < 11) {
+      f40[slot] = f6c[slot] != 0.0f ? 0x10 : f4c[slot];
     }
   }
 }
@@ -664,18 +665,18 @@ void *AddGameMessage(char *text, nuvec_s *position, float scale,
                      u32 flags, float duration);
 extern char *g_unk00936e6c;
 
-// STUB: LEGOBATMAN 0x00672980
+// FUNCTION: LEGOBATMAN 0x00672980
 void CustomiserInternal::FUN_00672980(Unk672870Vec *pos, f32 value, i32 count) {
   if (count <= 10) {
     Unk672870Al fwd, right, up;
     FUN_00672870(pos, (Unk672870Vec *)&fwd, (Unk672870Vec *)&right,
                  (Unk672870Vec *)&up);
-    f64 v = value;
-    f32 s = (f32)(v * 0.75 * 2.1f);
+    f32 uy = up.y;
+    f32 s = (f32)(value * 0.75 * 2.1f);
     Unk672870Vec d;
     f32 ux = up.x;
     d.x = ux * s;
-    d.y = up.y * s;
+    d.y = uy * s;
     d.z = up.z * s;
     Unk672870Vec p;
     p.x = pos->x + d.x;

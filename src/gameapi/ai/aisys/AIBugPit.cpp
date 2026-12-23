@@ -1206,7 +1206,7 @@ void FUN_006ad6d0(AIPACKET *packet, i32 count) {
   packet->route_count = count;
 }
 
-// STUB: LEGOBATMAN 0x006ad700
+// FUNCTION: LEGOBATMAN 0x006ad700
 void FUN_006ad700(AIPACKET *packet, APIOBJECT *object, i32 node_index,
                   char force) {
   AIPATH *path = packet->path_info.path;
@@ -1215,18 +1215,22 @@ void FUN_006ad700(AIPACKET *packet, APIOBJECT *object, i32 node_index,
   nuvec_s a;
   nuvec_s b;
   nuvec_s c;
-  if (node_index <= 0) {
-    node_index = packet->route_first;
+  if (node_index > 0) {
+    node = &path->nodes[node_index];
+  } else {
+    node = &path->nodes[packet->route_first];
   }
-  node = &path->nodes[node_index];
   packet->movement_destination = node->position;
   if (!(node->radius < object->collision_radius + 0.0) &&
       (count = packet->route_count) >= 2) {
     if (force != 0 || packet->turn_x == 3.4028234663852886e+38 ||
         packet->turn_z == 3.4028234663852886e+38) {
-      AIPATHNODE *nodes;
-      b = packet->owner->position;
-      nodes = path->nodes;
+      i32 *position = (i32 *)&packet->owner->position;
+      ((i32 *)&b)[0] = position[0];
+      ((i32 *)&b)[1] = position[1];
+      i32 z = position[2];
+      AIPATHNODE *nodes = path->nodes;
+      ((i32 *)&b)[2] = z;
       c = nodes[packet->route_first].position;
       if (count > 1) {
         i32 *n = (i32 *)&nodes[packet->route_second];
@@ -3583,7 +3587,7 @@ struct BugPitView : AIBugPitGrid32 {
 
 // Builds the view frustum for a camera: corner points at 1.5 and at the clipped
 // far distance, clamped to the two height limits, then the five planes.
-// STUB: LEGOBATMAN 0x006b1e90
+// FUNCTION: LEGOBATMAN 0x006b1e90
 void BugPitView::BuildFrustum(BugPitCamData *cam, BugPitFrP *lo, BugPitFrP *hi,
                               BugPitFrustum *out, f32 angle) {
   f32 f = cam->fov * 0.75;
@@ -3601,7 +3605,8 @@ void BugPitView::BuildFrustum(BugPitCamData *cam, BugPitFrP *lo, BugPitFrP *hi,
   out->near_pts[3].Set(x, -t, 1.5f);
   out->far_pts[0] = out->near_pts[0] * far_d;
   out->far_pts[1] = out->near_pts[1] * far_d;
-  out->far_pts[2] = out->near_pts[2] * far_d;
+  BugPitFrP *far_pt = &out->far_pts[2];
+  *far_pt = out->near_pts[2] * far_d;
   out->far_pts[3] = out->near_pts[3] * far_d;
   numtx_s m = *(numtx_s *)cam;
   BugPitFrP *pts = out->near_pts;

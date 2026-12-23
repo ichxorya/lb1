@@ -1051,7 +1051,7 @@ struct Unk62adf0CharSys {
 
 #define UNK62ADF0_SYS ((Unk62adf0CharSys *)apicharsys)
 
-// STUB: LEGOBATMAN 0x0062adf0
+// FUNCTION: LEGOBATMAN 0x0062adf0
 void SecurityDoors_Draw(void *world_ptr, void *sys_ptr, f32 dt) {
   if (world_ptr == NULL)
     return;
@@ -1059,9 +1059,9 @@ void SecurityDoors_Draw(void *world_ptr, void *sys_ptr, f32 dt) {
   if (sys == NULL)
     return;
   Unk62adf0World *world = (Unk62adf0World *)world_ptr;
-  Unk62adf0Door *door = (Unk62adf0Door *)sys->doors;
-  if (door == NULL || door->type < 0)
+  if (sys->doors == NULL || ((Unk62adf0Door *)sys->doors)->type < 0)
     return;
+  Unk62adf0Door *door = (Unk62adf0Door *)sys->doors;
   NuFmod(g_unk00a96020, g_unk00850fac);
   NuFmod(g_unk00a96028, g_unk008510a4);
   for (i32 i = 0; i < sys->count; i++, door++) {
@@ -1073,7 +1073,7 @@ void SecurityDoors_Draw(void *world_ptr, void *sys_ptr, f32 dt) {
     if (!(door->flags & 2))
       continue;
     type = &((Unk62adf0Type *)SecurityDoorTypes)[door->type];
-    for (i32 k = 0; k < 5; k++) {
+    for (i16 k = 0; k < 5; k++) {
       if (type->anim[k].id != -1 && world->specials[type->anim[k].id].active) {
         mtx = door->mtx[k];
         if (NuSpecialDrawAt((nuhspecial_s *)&world->specials[type->anim[k].id],
