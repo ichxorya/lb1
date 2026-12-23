@@ -1726,13 +1726,18 @@ f32 NuFmod(f32 a, f32 b);
 void SeekVec(nuvec_s *result, nuvec_s *current, nuvec_s *target, f32 speed);
 nuvec_s *NuSpecialGetDrawPos(nuhspecial_s *sp);
 
-// STUB: LEGOBATMAN 0x005aaf40
+// FUNCTION: LEGOBATMAN 0x005aaf40
 void FUN_005aaf40(char *world) {
   GRAPPLE *g = *(GRAPPLE **)(world + 0x51f4);
-  i32 ctr1 = 0;
-  i32 ctr2 = 0;
-  for (i32 idx = 0; idx < *(i32 *)(world + 0x51f8);
-       idx++, g++, ctr1 += 0x2000, ctr2 += 0x2666) {
+  char *occupant;
+  f32 ground;
+  f32 slack;
+  f32 length;
+  f32 scale;
+  nuvec_s attachment;
+  nuvec_s direction;
+  i32 point;
+  for (i32 idx = 0; idx < *(i32 *)(world + 0x51f8); idx++, g++) {
     if (!(g->active && g->visible)) {
       continue;
     }
@@ -1748,117 +1753,114 @@ void FUN_005aaf40(char *world) {
       g->shadow_probe_position.z = g->hook_position.z;
       g->ground_position.x = g->hook_position.x;
       g->ground_position.z = g->hook_position.z;
-      f32 ground = GameShadow(0, &g->hook_position, 0.0f, -1);
+      ground = GameShadow(0, &g->hook_position, 0.0f, -1);
       g->ground_position.y = ground;
       if (ground != 2000000.0) {
         g->ground_position.y = ground + (f64)0.005f;
         FindAnglesZX(&ShadNorm, &g->ground_x_rotation, &g->ground_z_rotation);
       }
     }
-    if (!g->b4) {
+    if (!g->disabled) {
       continue;
     }
-    nuvec_s *tp = g->target_rope_points;
     char **att = (char **)g->gizmo;
     if (att && *att && (*(u32 *)(*att + 0xa0) & 0x4000) &&
         !(*(u32 *)(*att + 0xa0) & 1)) {
-      nuvec_s v;
-      NuVecSub(&v, (nuvec_s *)(*att + 0x58), &g->hook_position);
-      i32 c1 = 0;
-      i32 c2 = 0;
-      i32 a = 0;
-      for (i32 i = 0; a < 0xc000;
-           i++, a += 0x2000, c1 += 0x2666, c2 += 0x160b) {
-        f32 t = (i + 1) / 6.0;
-        tp[i].x = v.x * t + g->hook_position.x;
-        tp[i].y = v.y * t + g->hook_position.y;
-        tp[i].z = v.z * t + g->hook_position.z;
-        if (i < 5) {
-          f64 amp = t * 0.02500000037252903;
-          tp[i].x =
+      NuVecSub(&direction, (nuvec_s *)(*att + 0x58), &g->hook_position);
+      for (point = 0; point < 6; point++) {
+        scale = (point + 1) / 6.0;
+        g->target_rope_points[point].x =
+            direction.x * scale + g->hook_position.x;
+        g->target_rope_points[point].y =
+            direction.y * scale + g->hook_position.y;
+        g->target_rope_points[point].z =
+            direction.z * scale + g->hook_position.z;
+        if (point < 5) {
+          g->target_rope_points[point].x +=
               NuSinApprox((u16)(NuFmod(g_unk00a96020, 1.5f) / 1.5 * 65536.0) +
-                          a) *
-                  amp +
-              tp[i].x;
-          tp[i].y = NuSinApprox((u16)(NuFmod(g_unk00a96020, 2.88f) /
-                                      2.880000114440918 * 65536.0) +
-                                c2) *
-                        amp +
-                    tp[i].y;
-          tp[i].z = NuSinApprox((u16)(NuFmod(g_unk00a96020, 1.217f) /
-                                      1.2170000076293945 * 65536.0) +
-                                c1) *
-                        amp +
-                    tp[i].z;
-          f32 av = NuFabs(v.y);
-          f64 ty = tp[i].y;
-          tp[i].y = ty - NuSinApprox(FUN_0073c990(t * 32768.0)) * (av / 6.0);
+                          point * 0x2000) *
+              (scale * 0.02500000037252903);
+          g->target_rope_points[point].y +=
+              NuSinApprox((u16)(NuFmod(g_unk00a96020, 2.88f) /
+                                2.880000114440918 * 65536.0) +
+                          point * 0x160b) *
+              (scale * 0.02500000037252903);
+          g->target_rope_points[point].z +=
+              NuSinApprox((u16)(NuFmod(g_unk00a96020, 1.217f) /
+                                1.2170000076293945 * 65536.0) +
+                          point * 0x2666) *
+              (scale * 0.02500000037252903);
+          f32 sag = NuFabs(direction.y);
+          g->target_rope_points[point].y -=
+              NuSinApprox((i32)(scale * 32768.0)) * (sag / 6.0);
         }
       }
     } else {
       char *pair[2];
-      char *sel = 0;
-      nuvec_s P;
-      nuvec_s d;
-      i32 cnt = FindTwoGameObjects(pair, (i32)g, 0, 0);
-      if (cnt > 0) {
+      i32 count = FindTwoGameObjects(pair, (i32)g, 0, 0);
+      if (count > 0) {
         nuvec_s out[2];
-        sel = cnt == 1 ? pair[0] : pair[1];
-        i32 n = Grapple_GetAttachPoints(sel, out, (char *)g);
-        P = n == 2 ? out[1] : out[0];
+        occupant = count == 1 ? pair[0] : pair[1];
+        if (Grapple_GetAttachPoints(occupant, out, (char *)g) == 2) {
+          attachment = out[1];
+        } else {
+          attachment = out[0];
+        }
       } else {
-        f32 a1 = g->rope_length * 0.3330000042915344;
-        P.x = NuSinApprox((u16)(NuFmod(g_unk00a96020, 1.5f) / 1.5 * 65536.0) +
-                          ctr1) *
-                  a1 +
-              g->hook_position.x;
-        P.y = g->hook_position.y - a1;
-        P.z = NuSinApprox((u16)(NuFmod(g_unk00a96020, 1.217f) /
-                                1.2170000076293945 * 65536.0) +
-                          ctr2) *
-                  a1 +
-              g->hook_position.z;
+        occupant = 0;
+        length = g->rope_length * 0.3330000042915344;
+        scale = g->rope_length * 0.012500000186264515;
+        attachment.x =
+            NuSinApprox((u16)(NuFmod(g_unk00a96020, 1.5f) / 1.5 * 65536.0) +
+                        idx * 0x2000) *
+                scale +
+            g->hook_position.x;
+        attachment.y = g->hook_position.y - length;
+        attachment.z = NuSinApprox((u16)(NuFmod(g_unk00a96020, 1.217f) /
+                                         1.2170000076293945 * 65536.0) +
+                                   idx * 0x2666) *
+                           scale +
+                       g->hook_position.z;
       }
-      f32 dist = NuVecDist(&P, &g->hook_position, &d);
-      f32 slack, step;
-      if (g->rope_length > dist) {
-        f32 inv = 1.0f / dist;
-        d.x *= inv;
-        d.y *= inv;
-        d.z *= inv;
-        slack = g->rope_length - dist;
-        step = slack / 6.0;
+      length = NuVecDist(&attachment, &g->hook_position, &direction);
+      if (length < g->rope_length) {
+        scale = 1.0f / length;
+        direction.x *= scale;
+        direction.y *= scale;
+        direction.z *= scale;
+        slack = g->rope_length - length;
+        length = slack / 6.0;
       } else {
         slack = 0.0f;
-        step = 0.0f;
+        length = 0.0f;
       }
-      for (i32 j = 0; j < 6; j++) {
-        f32 u = (j + 1) * step;
-        tp[j].x = d.x * u + P.x;
-        tp[j].y = d.y * u + P.y;
-        tp[j].z = d.z * u + P.z;
-        if (sel && slack > 0.0f) {
-          f32 amp = slack * 0.10000000149011612 * ((j + 1) / 6.0);
-          tp[j].x =
+      for (point = 0; point < 6; point++) {
+        scale = point * length + length;
+        g->target_rope_points[point].x = direction.x * scale + attachment.x;
+        g->target_rope_points[point].y = direction.y * scale + attachment.y;
+        g->target_rope_points[point].z = direction.z * scale + attachment.z;
+        if (occupant && slack > 0.0f) {
+          f32 amp = slack * 0.10000000149011612;
+          scale = amp * ((point + 1) / 6.0);
+          g->target_rope_points[point].x +=
               NuSinApprox((u16)(NuFmod(g_unk00a96020, 1.5f) / 1.5 * 65536.0) +
-                          ctr1) *
-                  amp +
-              tp[j].x;
-          tp[j].z = NuSinApprox((u16)(NuFmod(g_unk00a96020, 1.217f) /
-                                      1.2170000076293945 * 65536.0) +
-                                ctr2) *
-                        (slack * 0.10000000149011612 * ((j + 1) / 6.0)) +
-                    tp[j].z;
+                          idx * 0x2000) *
+              scale;
+          g->target_rope_points[point].z +=
+              NuSinApprox((u16)(NuFmod(g_unk00a96020, 1.217f) /
+                                1.2170000076293945 * 65536.0) +
+                          idx * 0x2666) *
+              scale;
         }
       }
     }
-    for (i32 j = 0; j < 6; j++) {
-      SeekVec(&g->rope_points[j].pos, &g->rope_points[j].pos,
-              &g->target_rope_points[j], g_unk0095fc38[j]);
+    for (point = 0; point < 6; point++) {
+      SeekVec(&g->rope_points[point].pos, &g->rope_points[point].pos,
+              &g->target_rope_points[point], g_unk0095fc38[point]);
     }
   }
-  for (i32 k = 0; k < 4; k++) {
-    GRAPPLE *dg = &DynamicGrapple[k];
+  GRAPPLE *dg = DynamicGrapple;
+  for (i32 k = 0; k < 4; k++, dg++) {
     if (dg->f58 > 0.0f) {
       dg->f58 = dg->f58 - FRAMETIME;
     }
@@ -1867,15 +1869,18 @@ void FUN_005aaf40(char *world) {
       continue;
     }
     dg->b4 = 1;
-    for (i32 p = 0; p < 2; p++) {
-      char *pl = (char *)g_unk00ab3960[p];
-      if (pl) {
-        i32 id = *(i8 *)(pl + 0x9db);
-        if ((id == g_unk009604e0 || id == g_unk009604e4 ||
-             id == g_unk009604e8) &&
-            *(GRAPPLE **)(pl + 0x9bc) == dg) {
-          dg->b4 = 0;
-        }
+    if (g_unk00ab3960[0]) {
+      i32 id = *(i8 *)((char *)g_unk00ab3960[0] + 0x9db);
+      if ((id == g_unk009604e0 || id == g_unk009604e4 || id == g_unk009604e8) &&
+          *(GRAPPLE **)((char *)g_unk00ab3960[0] + 0x9bc) == dg) {
+        dg->b4 = 0;
+      }
+    }
+    if (g_unk00ab3960[1]) {
+      i32 id = *(i8 *)((char *)g_unk00ab3960[1] + 0x9db);
+      if ((id == g_unk009604e0 || id == g_unk009604e4 || id == g_unk009604e8) &&
+          *(GRAPPLE **)((char *)g_unk00ab3960[1] + 0x9bc) == dg) {
+        dg->b4 = 0;
       }
     }
     if (dg->pad1d) {

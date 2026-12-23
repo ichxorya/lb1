@@ -588,13 +588,15 @@ check:
   return 0;
 }
 
-// STUB: LEGOBATMAN 0x005b79c0
+// FUNCTION: LEGOBATMAN 0x005b79c0
 void GizObstacleUpdate_Proximity(GIZOBSTACLE *obstacle) {
   obstacle->flags &= ~0x400;
-  GAMEANIMOBJ *parts = obstacle->parts;
+  GAMEANIMOBJ *parts;
+  i32 state;
   u32 fl = obstacle->flags;
   u32 mask = 0;
-  if (*((u8 *)parts + 9) != 0 && parts->state == 2 && obstacle->bc4 == 0) {
+  if (*((u8 *)obstacle->parts + 9) != 0 && obstacle->parts->state == 2 &&
+      obstacle->bc4 == 0) {
     return;
   }
   f32 ratio;
@@ -603,14 +605,17 @@ void GizObstacleUpdate_Proximity(GIZOBSTACLE *obstacle) {
   f32 rate;
   if (obstacle->f74 != 0.0f) {
     rate = obstacle->f74;
-  } else if ((obstacle->flags90 & 0x8000) || (fl & 0x400000)) {
+  } else if (obstacle->flags90 & 0x8000) {
+    rate = 1.0f;
+  } else if (fl & 0x400000) {
     rate = 1.0f;
   } else {
     rate = 0.0f;
   }
-  void *winner = 0;
-  char *winObj = 0;
   if (!(fl & 0x84000)) {
+    f32 dist;
+    void *winner = 0;
+    char *winObj = 0;
     f32 best = obstacle->f58 * obstacle->f58;
     u8 t = obstacle->bc5;
     if (t == 1 || t == 2 || t == 5 || t == 6) {
@@ -618,25 +623,26 @@ void GizObstacleUpdate_Proximity(GIZOBSTACLE *obstacle) {
           *(i8 *)((char *)g_unk0095f624 + 0x214) != -1 &&
           obstacle->bc6 == 0xff && !(obstacle->flags90 & 0x4435) &&
           !(fl & 0x400000)) {
-        void *cp = (char *)g_unk0095f624 + 0x11c;
-        f32 dist = NuVecDistSqr(&obstacle->position2, (nuvec_s *)cp, 0);
-        if (dist < best && FUN_005b7840(obstacle, (nuvec_s *)cp)) {
+        dist = NuVecDistSqr((nuvec_s *)((char *)g_unk0095f624 + 0x11c),
+                            &obstacle->position2, 0);
+        if (dist < best &&
+            FUN_005b7840(obstacle,
+                         (nuvec_s *)((char *)g_unk0095f624 + 0x11c))) {
           best = dist;
-          winner = cp;
+          winner = (char *)g_unk0095f624 + 0x11c;
         }
       }
       if (!(obstacle->flags90 & 1)) {
-        for (i32 i = 0; i < GizObstacle_TriggerCount; i++) {
+        OBSTACLETRIGGER *trigger = GizObstacle_Triggers;
+        for (i32 i = 0; i < GizObstacle_TriggerCount; i++, trigger++) {
           if (g_unk00ab06d8 &&
-              g_unk00ab06d8(obstacle, 0, (i32)&GizObstacle_Triggers[i].type)) {
+              g_unk00ab06d8(obstacle, 0, (i32)&trigger->type)) {
             continue;
           }
-          f32 dist = NuVecDistSqr(&obstacle->position2,
-                                  GizObstacle_Triggers[i].pos, 0);
-          if (dist < best &&
-              FUN_005b7840(obstacle, GizObstacle_Triggers[i].pos)) {
-            best = dist;
+          dist = NuVecDistSqr(&obstacle->position2, trigger->pos, 0);
+          if (dist < best && FUN_005b7840(obstacle, trigger->pos)) {
             winner = GizObstacle_Triggers[i].pos;
+            best = dist;
           }
         }
       }
@@ -665,10 +671,10 @@ void GizObstacleUpdate_Proximity(GIZOBSTACLE *obstacle) {
       if ((d & 4) && cl == 0xff) {
         continue;
       }
-      if ((d & 0x20) && (i8)b >= 0) {
+      if ((d & 0x20) && !(b & 0x80)) {
         continue;
       }
-      if (*(u32 *)(g_unk0094176c + (*(i8 *)(o + 0x9db) << 4) + 8) & 0x8000) {
+      if (*(u64 *)(g_unk0094176c + (*(i8 *)(o + 0x9db) << 4) + 8) & 0x8000) {
         continue;
       }
       if ((d & 0x400) && *(i32 *)(o + 0x1158) == 0) {
@@ -688,21 +694,20 @@ void GizObstacleUpdate_Proximity(GIZOBSTACLE *obstacle) {
           !(*(u32 *)(o + 0x1414) & 0x80000000) && *(u8 *)(o + 0x131c) != 1) {
         char *node =
             obstacle->parts ? *(char **)((char *)obstacle->parts + 0x24) : 0;
-        bool found = false;
         while (node) {
-          u16 idv = ((u16 *)*(char **)(node + 0x24))[1];
-          if (idv != 0xffff && *(u16 *)(o + 0x24a) == idv) {
-            found = true;
+          i16 idv = ((i16 *)*(char **)(node + 0x24))[1];
+          if (idv != -1 && *(i16 *)(o + 0x24a) == idv) {
             break;
           }
           node = *(char **)node;
         }
-        if (!found) {
+        if (!node) {
           continue;
         }
       }
+      i32 n;
       char *pos = o + 0x19c;
-      f32 dist = NuVecDistSqr(&obstacle->position2, (nuvec_s *)pos, 0);
+      dist = NuVecDistSqr(&obstacle->position2, (nuvec_s *)pos, 0);
       if (rate > 0.0f) {
         if (!(dist < obstacle->f58 * obstacle->f58)) {
           continue;
@@ -710,16 +715,17 @@ void GizObstacleUpdate_Proximity(GIZOBSTACLE *obstacle) {
         if (!FUN_005b7840(obstacle, (nuvec_s *)pos)) {
           continue;
         }
-        i32 n = FUN_005b7900(obstacle, o);
+        n = FUN_005b7900(obstacle, o);
         if (!n) {
           continue;
         }
-        if (cl != 0xff) {
-          mask &= ~(1 << cl);
+        if (*(u8 *)(o + 0x24c) != 0xff) {
+          mask &= ~(1 << *(u8 *)(o + 0x24c));
         }
         f32 a = *(f32 *)(*(char **)(*(char **)(o + 0x54) + 0x24) + 0x124);
         if (obstacle->flags90 & 0x8000) {
-          f32 f = (obstacle->f58 - NuFsqrt(dist)) / obstacle->f58;
+          dist = NuFsqrt(dist);
+          f32 f = (obstacle->f58 - dist) / obstacle->f58;
           if (f < 0.0f) {
             f = 0.0f;
           } else if (f > 1.0f) {
@@ -748,65 +754,71 @@ void GizObstacleUpdate_Proximity(GIZOBSTACLE *obstacle) {
           best = dist;
           winner = pos;
           winObj = o;
-          if (cl != 0xff) {
-            mask &= ~(1 << cl);
+          if (*(u8 *)(o + 0x24c) != 0xff) {
+            mask &= ~(1 << *(u8 *)(o + 0x24c));
           }
-        } else if ((obstacle->flags90 & 0x2000) && cl != 0xff) {
-          mask &= ~(1 << cl);
+        } else if ((obstacle->flags90 & 0x2000) && *(u8 *)(o + 0x24c) != 0xff) {
+          mask &= ~(1 << *(u8 *)(o + 0x24c));
         }
       }
     }
-    if (best > 0.0f) {
+    if (rate > 0.0f) {
       ratio = acc / rate;
       if (ratio > 1.0f) {
         ratio = 1.0f;
-        Hint_SetComplete(g_unk00960e50);
       } else if (ratio < -1.0f) {
         ratio = -1.0f;
-      } else if (ratio >= 1.0f) {
+      }
+      if (ratio >= 1.0f) {
         Hint_SetComplete(g_unk00960e50);
       }
-      f32 frame = ratio;
       if (obstacle->f70 > 1.0f &&
-          GameAnimSet_GetCurrentFrame(parts) >= obstacle->f70 &&
+          GameAnimSet_GetCurrentFrame(obstacle->parts) >= obstacle->f70 &&
           ratio >= 1.0f) {
         if (obstacle->bc4 == 4) {
-          if (parts->state == 2) {
+          if (obstacle->parts->state == 2) {
             obstacle->flags |= 0x80000;
             obstacle->f54 = obstacle->f50;
-            goto after_frame;
+          } else {
+            ratio = GameAnimSet_GetEndFrame(obstacle->parts);
           }
-          frame = GameAnimSet_GetEndFrame(parts);
         } else {
           obstacle->flags |= 0x80000;
-          goto after_frame;
         }
       } else {
+        f32 mn;
+        f32 mx;
         if (obstacle->flags & 0x400000) {
           if ((obstacle->flags90 & 0x100000) && !any) {
             ratio = -1.0f;
           }
-          f32 mn = GameAnimSet_GetStartFrame(parts);
-          f32 mx = GameAnimSet_GetEndFrame(parts);
-          if (obstacle->f70 > 1.0f && obstacle->f70 > mn &&
-              obstacle->f70 < mx) {
-            mx = obstacle->f70;
+          mn = GameAnimSet_GetStartFrame(obstacle->parts);
+          mx = GameAnimSet_GetEndFrame(obstacle->parts);
+          if (obstacle->f70 > 1.0f) {
+            if (obstacle->f70 > mn && obstacle->f70 < mx) {
+              mx = obstacle->f70;
+            } else if (obstacle->f70 < mn && obstacle->f70 > mx) {
+              mx = obstacle->f70;
+            }
           }
           f32 mid = (mn + mx) * 0.5;
-          frame = mid + (mx - mid) * ratio;
+          ratio = mid + (mx - mid) * ratio;
         } else {
-          f32 mn = GameAnimSet_GetStartFrame(parts);
-          f32 mx = GameAnimSet_GetEndFrame(parts);
-          if (obstacle->f70 > 1.0f && obstacle->f70 > mn &&
-              obstacle->f70 < mx) {
-            mx = obstacle->f70;
+          mn = GameAnimSet_GetStartFrame(obstacle->parts);
+          mx = GameAnimSet_GetEndFrame(obstacle->parts);
+          if (obstacle->f70 > 1.0f) {
+            if (obstacle->f70 > mn && obstacle->f70 < mx) {
+              mx = obstacle->f70;
+            } else if (obstacle->f70 < mn && obstacle->f70 > mx) {
+              mx = obstacle->f70;
+            }
           }
-          frame = mn + (mx - mn) * ratio;
+          ratio = mn + (mx - mn) * ratio;
         }
       }
-    after_frame:
       if (!(obstacle->flags & 0x80000)) {
-        GameAnimSet_PlayToFrame(parts, frame, obstacle->f60, obstacle->f64);
+        GameAnimSet_PlayToFrame(obstacle->parts, ratio, obstacle->f60,
+                                obstacle->f64);
         return;
       }
     } else {
@@ -821,52 +833,47 @@ void GizObstacleUpdate_Proximity(GIZOBSTACLE *obstacle) {
       }
     }
   }
-  i32 state = parts->state;
+  parts = obstacle->parts;
+  state = parts->state;
   if (state == 2 && obstacle->bc4 == 0) {
     return;
   }
   fl = obstacle->flags;
-  f32 *pf0c = (f32 *)((char *)parts + 0xc);
   if (fl & 0x80000) {
     if (state == 2) {
-      if (0.0f < obstacle->f54) {
-        obstacle->f54 = obstacle->f54 - FRAMETIME;
+      if (obstacle->f54 > 0.0f) {
+        obstacle->f54 -= FRAMETIME;
       }
-      if (!(0.0f < obstacle->f54)) {
+      if (obstacle->f54 <= 0.0f) {
         obstacle->flags = fl & ~0x80000;
         obstacle->f54 = 0.0f;
       }
       return;
     }
-    if (state != 1 || 0.0f < *pf0c) {
+    if (state != 1 || *(f32 *)((char *)parts + 0xc) > 0.0f) {
       GizObstacle_PlayForwards(obstacle);
     }
     obstacle->f54 = obstacle->f50;
     return;
   }
-  u8 dl = obstacle->bc4;
-  if (dl == 4 || state == 0 || state == 2 || state == 4) {
+  if (obstacle->bc4 == 4 || state == 0 || state == 2 || state == 4) {
     if (!(fl & 0x22400)) {
-      if (dl == 4 && state == 2 && obstacle->f54 == 0.0f &&
-          0.0f < obstacle->f50) {
+      if (obstacle->bc4 == 4 && state == 2 && obstacle->f54 == 0.0f &&
+          obstacle->f50 > 0.0f) {
         obstacle->f54 = obstacle->f50;
       }
-      if (!(0.0f < obstacle->f54)) {
-        GizObstacle_PlayBackwards(obstacle);
-        return;
-      }
-      if (parts->state != 2) {
-        return;
-      }
-      f32 tmp = obstacle->f54 - FRAMETIME;
-      obstacle->f54 = tmp;
-      if (!(tmp > 0.0f)) {
-        obstacle->f54 = 0.0f;
+      if (obstacle->f54 > 0.0f) {
+        if (parts->state == 2) {
+          obstacle->f54 -= FRAMETIME;
+          if (obstacle->f54 <= 0.0f) {
+            obstacle->f54 = 0.0f;
+            GizObstacle_PlayBackwards(obstacle);
+          }
+        }
+      } else {
         GizObstacle_PlayBackwards(obstacle);
       }
-      return;
-    }
-    if (state != 1 || 0.0f < *pf0c) {
+    } else if (state != 1 || *(f32 *)((char *)parts + 0xc) > 0.0f) {
       GizObstacle_PlayForwards(obstacle);
     }
   }
