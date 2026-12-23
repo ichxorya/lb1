@@ -409,7 +409,7 @@ void NuPartSetSeed(u32 seed) { partseed = seed; }
 u32 FUN_00583f10(void) { return partseed; }
 
 // GLOBAL: LEGOBATMAN 0x00a3740c
-static f32 partglobaltime;
+extern f32 partglobaltime;
 
 // FUNCTION: LEGOBATMAN 0x00583f20
 void FUN_00583f20(void) { partglobaltime = 0.0f; }
@@ -1862,14 +1862,14 @@ extern NUMTX numtx_identity;
 extern u8 g_unk009f7808[0x80]; // debris_object_switches
 
 // from saga-pc gameapi/objectsall.cpp
-// STUB: LEGOBATMAN 0x00586870
+// FUNCTION: LEGOBATMAN 0x00586870
 void UpdatePartEmits(f32 time) {
   i32 switch_changes[32][2];
   i32 i;
   i32 sound;
-  i32 axis;
   i32 remaining;
   i32 variant;
+  PART_EMIT *emitter;
   PARTTYPE_s *type;
   AddPartParams params;
   NUVEC position;
@@ -1881,131 +1881,126 @@ void UpdatePartEmits(f32 time) {
   f32 previous_distance;
   f32 emission_time;
   f32 pause;
-  f32 range;
   i16 angle_x;
   i16 angle_y;
   i16 angle_z;
   i32 last_switch_change = -1;
   for (i = 0; i < 40; ++i) {
-    if (g_unk00a29590[part_emits[i].page] == 0 ||
-        part_emits[i].effect_id == -1) {
+    emitter = &part_emits[i];
+    if (g_unk00a29590[emitter->page] == 0 || emitter->effect_id == -1) {
       continue;
     }
-    type = &part_types[part_emits[i].effect_id];
+    type = &part_types[emitter->effect_id];
     if (type->effect_ids[0] == -1) {
       continue;
     }
-    interval = 1.0f / type->emission_rate;
-    if (part_emits[i].trigger_type == 1 && part_emits[i].state != 2) {
-      if (part_emits[i].trigger_id != -1) {
-        switch (g_unk009f7808[part_emits[i].trigger_id]) {
+    interval = (1.0f / type->emission_rate);
+    if (emitter->trigger_type == 1 && emitter->state != 2) {
+      if (emitter->trigger_id != -1) {
+        switch (g_unk009f7808[emitter->trigger_id]) {
         case 0:
-          part_emits[i].state = 0;
+          emitter->state = 0;
           break;
         case 1:
-          part_emits[i].state = 1;
+          emitter->state = 1;
           break;
         case 2:
           last_switch_change = (last_switch_change + 1) & 31;
-          part_emits[i].state = 2;
+          emitter->state = 2;
           switch_changes[last_switch_change][1] = 4;
-          switch_changes[last_switch_change][0] = part_emits[i].trigger_id;
+          switch_changes[last_switch_change][0] = emitter->trigger_id;
           break;
         case 3:
-          part_emits[i].state = 2;
+          emitter->state = 2;
           last_switch_change = (last_switch_change + 1) & 31;
           switch_changes[last_switch_change][1] = 0;
-          switch_changes[last_switch_change][0] = part_emits[i].trigger_id;
+          switch_changes[last_switch_change][0] = emitter->trigger_id;
           break;
         case 4:
           last_switch_change = (last_switch_change + 1) & 31;
           switch_changes[last_switch_change][1] = 0;
-          switch_changes[last_switch_change][0] = part_emits[i].trigger_id;
+          switch_changes[last_switch_change][0] = emitter->trigger_id;
           break;
         }
       }
-      if (part_emits[i].state == 2) {
+      if (emitter->state == 2) {
         PARTStartOffset(i, 0.0f);
-        shift = part_emits[i].time_24 - partglobaltime;
-        part_emits[i].time_24 -= shift;
-        part_emits[i].time_28 -= shift;
-        part_emits[i].time_20 = partglobaltime - interval;
+        shift = emitter->time_24 - partglobaltime;
+        emitter->time_24 -= shift;
+        emitter->time_28 -= shift;
+        emitter->time_20 = partglobaltime - interval;
       }
     }
-    previous_distance = part_emits[i].camera_distance;
-    part_emits[i].camera_distance =
-        CameraEmitterDistance(&part_emits[i].position);
-    if (part_emits[i].enabled != 0) {
+    previous_distance = emitter->camera_distance;
+    emitter->camera_distance = CameraEmitterDistance(&emitter->position);
+    if (emitter->enabled != 0) {
       for (sound = 0; sound < 4; ++sound) {
         if (type->sounds[sound] != -1) {
           SetSfxBitOnByIndex(type->sounds[sound]);
           if (type->sound_modes[sound] == 4) {
-            PlaySfxById(type->sounds[sound], &part_emits[i].position);
+            PlaySfxById(type->sounds[sound], &emitter->position);
           }
         }
       }
     }
     remaining = 0;
     if ((type->flags & 0x400000) != 0) {
-      if (part_emits[i].camera_distance < type->maximum_distance &&
+      if (emitter->camera_distance < type->maximum_distance &&
           previous_distance >= type->maximum_distance) {
-        part_emits[i].time_20 = partglobaltime - interval + 0.001f;
-        part_emits[i].time_24 = partglobaltime;
-        part_emits[i].time_28 = part_emits[i].time_24 - 1.0f;
-      } else if (part_emits[i].time_24 > part_emits[i].time_28) {
-        part_emits[i].time_28 += time;
-        part_emits[i].time_24 += time;
-        part_emits[i].time_20 += time;
+        emitter->time_20 = partglobaltime - interval + 0.001f;
+        emitter->time_24 = partglobaltime;
+        emitter->time_28 = emitter->time_24 - 1.0f;
+      } else if (emitter->time_24 > emitter->time_28) {
+        emitter->time_28 += time;
+        emitter->time_24 += time;
+        emitter->time_20 += time;
       }
     }
-    emission_time = part_emits[i].time_20 + interval;
-    while (partglobaltime + time > emission_time && remaining++ < 100) {
-      while (emission_time >= part_emits[i].time_28 &&
-             emission_time > part_emits[i].time_24 &&
+    emission_time = emitter->time_20 + interval;
+    while (emission_time < partglobaltime + time && remaining++ < 100) {
+      while (emission_time >= emitter->time_28 &&
+             emission_time > emitter->time_24 &&
              partglobaltime + time > emission_time) {
-        if (part_emits[i].time_24 >= part_emits[i].time_28) {
-          part_emits[i].time_28 =
+        if (emitter->time_24 >= emitter->time_28) {
+          emitter->time_28 =
               NuRandFloatSeeded(&partseed) * type->emission_period_random +
-              (type->emission_period + part_emits[i].time_24);
-          if (part_emits[i].enabled != 0 && part_emits[i].state != 0) {
+              (type->emission_period + emitter->time_24);
+          if (emitter->enabled != 0 && emitter->state != 0) {
             for (sound = 0; sound < 4; ++sound) {
               if (type->sounds[sound] != -1 && type->sound_modes[sound] == 1) {
-                PlaySfxById(type->sounds[sound], &part_emits[i].position);
+                PlaySfxById(type->sounds[sound], &emitter->position);
               }
             }
           }
-          if (part_emits[i].shots_remaining != 0 &&
-              --part_emits[i].shots_remaining == 0) {
-            if (i != -1 && i < 40 && part_emits[i].effect_id != -1) {
-              --g_unk00a37414;
-              part_emits[i].effect_id = -1;
-            }
+          if (emitter->shots_remaining != 0 &&
+              --emitter->shots_remaining == 0) {
+            RemovePARTEffect(i);
             emission_time = partglobaltime + 99999.9f;
           }
         } else {
           pause = NuRandFloatSeeded(&partseed) * type->emission_pause_random +
                   type->emission_pause;
-          part_emits[i].time_24 = part_emits[i].time_28 + pause;
-          emission_time = part_emits[i].time_24 + 0.001f;
-          part_emits[i].time_20 = emission_time - interval + 0.001f;
-          if (part_emits[i].state == 2) {
-            part_emits[i].state = 0;
+          emitter->time_24 = emitter->time_28 + pause;
+          emission_time = emitter->time_24 + 0.001f;
+          emitter->time_20 = emission_time - interval + 0.001f;
+          if (emitter->state == 2) {
+            emitter->state = 0;
           }
-          if (part_emits[i].enabled != 0 && part_emits[i].state != 0) {
+          if (emitter->enabled != 0 && emitter->state != 0) {
             for (sound = 0; sound < 4; ++sound) {
               if (type->sounds[sound] != -1 && type->sound_modes[sound] == 2) {
-                PlaySfxById(type->sounds[sound], &part_emits[i].position);
+                PlaySfxById(type->sounds[sound], &emitter->position);
               }
             }
           }
         }
       }
-      if (partglobaltime + time <= emission_time) {
+      if (!(partglobaltime + time > emission_time)) {
         continue;
       }
-      if (part_emits[i].state != 0 &&
+      if (emitter->state != 0 &&
           (type->maximum_distance == 0.0f ||
-           type->maximum_distance > part_emits[i].camera_distance)) {
+           emitter->camera_distance < type->maximum_distance)) {
         params = Default_ADDPART;
         params.model_scale = type->particle_scale;
         position.x =
@@ -2017,14 +2012,13 @@ void UpdatePartEmits(f32 time) {
         position.z =
             NuRandFloatSeeded(&partseed) * 2.0f * type->position_random.z -
             type->position_random.z;
-        NuVecRotateZ(&position, &position, part_emits[i].rotation_2c);
-        NuVecRotateY(&position, &position, part_emits[i].rotation_2e);
-        NuVecRotateX(&position, &position, part_emits[i].rotation_30);
-        NuVecAdd(&position, &position, &part_emits[i].position);
+        NuVecRotateZ(&position, &position, emitter->rotation_2c);
+        NuVecRotateY(&position, &position, emitter->rotation_2e);
+        NuVecRotateX(&position, &position, emitter->rotation_30);
+        NuVecAdd(&position, &position, &emitter->position);
         params.position = &position;
-        velocity.x = 0.0f;
+        velocity.x = velocity.z = 0.0f;
         velocity.y = type->speed;
-        velocity.z = 0.0f;
         velocity.x +=
             NuRandFloatSeeded(&partseed) * 2.0f * type->velocity_random.x -
             type->velocity_random.x;
@@ -2034,23 +2028,26 @@ void UpdatePartEmits(f32 time) {
         velocity.z +=
             NuRandFloatSeeded(&partseed) * 2.0f * type->velocity_random.z -
             type->velocity_random.z;
-        NuVecRotateZ(&velocity, &velocity, part_emits[i].rotation_2c);
-        NuVecRotateY(&velocity, &velocity, part_emits[i].rotation_2e);
-        NuVecRotateX(&velocity, &velocity, part_emits[i].rotation_30);
+        NuVecRotateZ(&velocity, &velocity, emitter->rotation_2c);
+        NuVecRotateY(&velocity, &velocity, emitter->rotation_2e);
+        NuVecRotateX(&velocity, &velocity, emitter->rotation_30);
         params.velocity = &velocity;
         params.gravity = type->gravity;
         params.bounce = type->bounce;
-        variant = 0;
         if (type->variant_count != 0) {
           if (type->variant_mode == 0) {
             variant = (i32)(NuRandFloatSeeded(&partseed) * 65535.0f) %
                       type->variant_count;
           } else if (type->variant_mode == 1) {
-            if (++*(i8 *)&part_emits[i].variant >= type->variant_count) {
-              part_emits[i].variant = 0;
+            if (++*(i8 *)&emitter->variant >= type->variant_count) {
+              emitter->variant = 0;
             }
-            variant = *(i8 *)&part_emits[i].variant;
+            variant = *(i8 *)&emitter->variant;
+          } else {
+            variant = 0;
           }
+        } else {
+          variant = 0;
         }
         params.part_id = type->effect_ids[variant];
         if (type->effect_ids[variant] == 9999 ||
@@ -2065,19 +2062,21 @@ void UpdatePartEmits(f32 time) {
         params.fade_time = type->lifetime +
                            NuRandFloatSeeded(&partseed) * type->lifetime_random;
         NuMtxSetIdentity(&matrix);
-        range = (f32)type->rotation_random[0];
-        angle_x = (i16)(i32)(NuRandFloatSeeded(&partseed) * 2.0f * range +
-                             type->rotation[0] - range);
-        range = (f32)type->rotation_random[1];
-        angle_y = (i16)(i32)(NuRandFloatSeeded(&partseed) * 2.0f * range +
-                             type->rotation[1] - range);
-        range = (f32)type->rotation_random[2];
-        angle_z = (i16)(i32)(NuRandFloatSeeded(&partseed) * 2.0f * range +
-                             type->rotation[2] - range);
-        for (axis = 0; axis < 3; ++axis) {
-          params.rotation_parameters[axis] = type->rotation[axis];
-          params.rotation_parameters[axis + 3] = type->rotation_random[axis];
-        }
+        angle_x = (i16)(i32)(NuRandFloatSeeded(&partseed) * 2.0f *
+                                 type->rotation_random[0] +
+                             type->rotation[0] - type->rotation_random[0]);
+        angle_y = (i16)(i32)(NuRandFloatSeeded(&partseed) * 2.0f *
+                                 type->rotation_random[1] +
+                             type->rotation[1] - type->rotation_random[1]);
+        angle_z = (i16)(i32)(NuRandFloatSeeded(&partseed) * 2.0f *
+                                 type->rotation_random[2] +
+                             type->rotation[2] - type->rotation_random[2]);
+        params.rotation_parameters[0] = type->rotation[0];
+        params.rotation_parameters[1] = type->rotation[1];
+        params.rotation_parameters[2] = type->rotation[2];
+        params.rotation_parameters[3] = type->rotation_random[0];
+        params.rotation_parameters[4] = type->rotation_random[1];
+        params.rotation_parameters[5] = type->rotation_random[2];
         NuMtxRotateX(&matrix, angle_x);
         NuMtxRotateY(&matrix, angle_y);
         NuMtxRotateZ(&matrix, angle_z);
@@ -2105,22 +2104,34 @@ void UpdatePartEmits(f32 time) {
           type->impact_part = PARTLookupType(type->impact_part_name);
         }
         params.impact_part = type->impact_part;
+        params.kill_effect = type->kill_effect;
         params.effect_scale = type->effect_scale;
+        if (type->unk178 == 2) {
+          params.float_8c = emitter->position.y + type->unk17c;
+        } else if (type->unk178 == 1) {
+          params.float_8c = type->unk17c;
+        } else {
+          params.float_8c = 2000000.0f;
+        }
+        params.word_84 = type->debris180;
+        if (type->part184 == -1 && type->name188[0] != 0) {
+          type->part184 = PARTLookupType(type->name188);
+        }
+        params.word_88 = type->part184;
         params.lighting_scale_x = type->lighting_scale.x;
         params.lighting_scale_y = type->lighting_scale.y;
         params.lighting_scale_z = type->lighting_scale.z;
-        params.kill_effect = type->kill_effect;
         AddPart(&params);
-        if (part_emits[i].enabled != 0) {
+        if (emitter->enabled != 0) {
           for (sound = 0; sound < 4; ++sound) {
             if (type->sounds[sound] != -1 && type->sound_modes[sound] == 3) {
-              PlaySfxById(type->sounds[sound], &part_emits[i].position);
+              PlaySfxById(type->sounds[sound], &emitter->position);
             }
           }
         }
         type->last_used_time = emission_time;
       }
-      part_emits[i].time_20 = emission_time;
+      emitter->time_20 = emission_time;
       emission_time += interval;
     }
   }

@@ -468,3 +468,9 @@ the diff shows. Right: what the source was. All seen on the address given.
 - [confirmed] **One `fld`/`fmul` pair in a long body whose loops share a counter** (2026-12-23): give
   several loops their own `for (i32 i = 0; ...)` counter at once, also loops after the spot. One loop
   alone did not help; the last three together turned the pair (rtlCalcLights 0x0058c560).
+- [confirmed] **A stub ported from saga-pc that stays far off: look for a block the twin does not have** (2026-12-23).
+  Follow the parameter block's stores in the original; the fields nobody writes in our source are the
+  missing code. That took 0x00586870 from 45 to 75 %, and then:
+  - values kept over a call only for the last of three axes: write the three as whole expressions and
+    single assignments, no shared `range` local and no loop.
+  - a global float loaded again where ours keeps it on the x87 stack: `extern`, not `static`.
