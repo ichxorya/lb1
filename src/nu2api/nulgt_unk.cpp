@@ -956,7 +956,10 @@ void FUN_00720810(NUDISPLAY_LIST_VIEW *sc, u32 *p) {
 }
 
 void Unk_006f1b50(void *scene);
-void Unk_006fced0(i32 v);
+// Empty varargs diagnostic hook (0x006fced0): VC8 sees that it clobbers
+// nothing.
+static void Unk_006fced0(...) {}
+void Unk_HookUser_006fced0(void *p) { Unk_006fced0(p); }
 struct Unk720900Link {
   char pad0[0xc];
   Unk720900Link *next;
@@ -975,7 +978,7 @@ struct Unk720900Views {
   NUDISPLAY_LIST_VIEW *views[0x100];
 };
 
-// STUB: LEGOBATMAN 0x00720900
+// FUNCTION: LEGOBATMAN 0x00720900
 void FUN_00720900(NUDISPLAY_LIST_VIEW *sc) {
   Unk720900Scene *scene = (Unk720900Scene *)sc;
   i32 removed = 0;
@@ -983,23 +986,21 @@ void FUN_00720900(NUDISPLAY_LIST_VIEW *sc) {
     NuThreadCriticalSectionBegin(g_unk029f45f4);
     Unk_006f1b50(sc);
     Unk720900Views *list = (Unk720900Views *)&g_unk029f4018;
-    i32 n = list->count;
-    i32 k = 0;
-    if (n > 0) {
-      NUDISPLAY_LIST_VIEW **p = list->views;
-      do {
-        if (*p == sc)
-          goto found;
-        k++;
-        p++;
-      } while (k < n);
+    i32 found = 0;
+    i32 i;
+    for (i = 0; i < list->count; i++) {
+      if (list->views[i] == sc) {
+        found = 1;
+        Unk_006fced0(scene->f0);
+        break;
+      }
     }
-    Unk_006fceb0();
-    for (;;) {
+    if (!found) {
+      Unk_006fceb0();
+      for (;;) {
+      }
     }
-  found:
-    Unk_006fced0(scene->f0);
-    for (i32 i = 0; i < scene->node_count; i++) {
+    for (i = 0; i < scene->node_count; i++) {
       NUDISPLAYSORTNODE *target =
           (NUDISPLAYSORTNODE *)&((char (*)[0x24])scene->nodes)[i];
       NUDISPLAYSORTNODE *prev = NULL;
@@ -2007,9 +2008,9 @@ void NuLgtLaser(i32 type, f32 width, f32 segment_length, f32 width_wobble,
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
 struct Unk00723da0Entry {
-  u32 a[3];
-  u32 b[3];
-  u32 c[3];
+  NUVEC a;
+  NUVEC b;
+  NUVEC c;
   f32 f4, f5, f6, f7;
   u8 t;
   char pad35[3];
@@ -2017,7 +2018,9 @@ struct Unk00723da0Entry {
   u32 k9;
   i32 rnd;
 };
+// GLOBAL: LEGOBATMAN 0x029e6520
 extern Unk00723da0Entry g_unk029e6520[16];
+// GLOBAL: LEGOBATMAN 0x029f1a1c
 extern i32 g_unk029f1a1c;
 extern u32 g_unk029f2d9c;
 extern i32 g_unk009a7278;
@@ -2638,55 +2641,57 @@ void FUN_007233b0(i32 paused) {
 }
 #undef e
 
-// STUB: LEGOBATMAN 0x00723da0
-void FUN_00723da0(u8 t, u32 *a, u32 *b, u32 *c, f32 f4, f32 f5, f32 f6, f32 f7,
-                  u32 col, u32 k9) {
-  u32 al = (col >> 24) * 2;
-  if (al > 0xff) {
-    al = 0xff;
+// FUNCTION: LEGOBATMAN 0x00723da0
+void FUN_00723da0(u8 t, NUVEC *a, NUVEC *b, NUVEC *c, f32 f4, f32 f5, f32 f6,
+                  f32 f7, i32 colour, u32 k9) {
+  i32 i;
+  u32 red;
+  u32 green;
+  u32 blue;
+  u32 alpha;
+  u32 channel;
+  u8 *bytes = (u8 *)&colour;
+
+  channel = ((u32)colour >> 24) * 2;
+  if (channel > 255) {
+    channel = 255;
   }
-  u32 alpha = al << 24;
-  u32 r = ((col >> 16) & 0xff) * 2;
-  if (r > 0xff) {
-    r = 0xff;
+  alpha = channel << 24;
+  blue = bytes[2] * 2;
+  if (blue > 255) {
+    blue = 255;
   }
-  u32 g = (col & 0xff00) * 2;
-  if (g > 0xff00) {
-    g = 0xff00;
+  green = ((u32)colour & 0xff00) * 2;
+  if (green > 0xff00) {
+    green = 0xff00;
   }
-  u32 bl = (col & 0xff) * 2;
-  if (bl > 0xff) {
-    bl = 0xff;
+  red = (colour & 0xff) * 2;
+  if (red > 255) {
+    red = 255;
   }
-  i32 n = g_unk029f1a1c;
-  if (n < 16) {
-    Unk00723da0Entry *e = &g_unk029e6520[n];
-    e->t = t;
-    e->a[0] = a[0];
-    e->a[1] = a[1];
-    e->a[2] = a[2];
-    e->b[0] = b[0];
-    e->b[1] = b[1];
-    e->b[2] = b[2];
-    e->c[0] = c[0];
-    e->c[1] = c[1];
-    e->c[2] = c[2];
-    e->f4 = f4;
-    e->f5 = f5;
-    e->f6 = f6;
-    e->f7 = f7;
-    e->color = (bl << 16) | g | r | alpha;
-    e->k9 = k9;
-    i32 s;
-    if ((g_unk029f2d9c & 1) == 0 || e->rnd == 0) {
-      s = (g_unk009a7278 * 0x24cd + 1) & 0xffff;
-      e->rnd = s;
-    } else {
-      s = g_unk009a7278;
-    }
-    g_unk009a7278 = (s * 0x3139 - 0x5186) & 0xffff;
-    g_unk029f1a1c = n + 1;
+
+  if (g_unk029f1a1c >= 16) {
+    return;
   }
+
+  g_unk029e6520[g_unk029f1a1c].t = t;
+  g_unk029e6520[g_unk029f1a1c].a = *a;
+  g_unk029e6520[g_unk029f1a1c].b = *b;
+  g_unk029e6520[g_unk029f1a1c].c = *c;
+  g_unk029e6520[g_unk029f1a1c].f4 = f4;
+  g_unk029e6520[g_unk029f1a1c].f5 = f5;
+  g_unk029e6520[g_unk029f1a1c].f6 = f6;
+  g_unk029e6520[g_unk029f1a1c].f7 = f7;
+  g_unk029e6520[g_unk029f1a1c].color = (red << 16) | green | blue | alpha;
+  g_unk029e6520[g_unk029f1a1c].k9 = k9;
+  if ((g_unk029f2d9c & 1) == 0 || g_unk029e6520[g_unk029f1a1c].rnd == 0) {
+    g_unk029e6520[g_unk029f1a1c].rnd =
+        (g_unk009a7278 = (g_unk009a7278 * 0x24cd + 1) & 0xffff);
+  }
+  for (i = 0; i < 6; ++i) {
+    g_unk009a7278 = (g_unk009a7278 * 0x24cd + 1) & 0xffff;
+  }
+  ++g_unk029f1a1c;
 }
 
 // name is a pairing hint (saga-pc-guess): verify
