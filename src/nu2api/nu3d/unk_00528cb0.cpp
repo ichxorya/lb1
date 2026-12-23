@@ -70,6 +70,36 @@ void PCInitStrings(void) {
   g_pcStringsInit = 1;
 }
 
+struct D3DXMATRIX {
+  f32 m[16];
+  D3DXMATRIX(f32 f11, f32 f12, f32 f13, f32 f14, f32 f21, f32 f22, f32 f23,
+             f32 f24, f32 f31, f32 f32_, f32 f33, f32 f34, f32 f41, f32 f42,
+             f32 f43, f32 f44);
+};
+
+// The d3dx9 header's 16-float constructor, emitted into this TU.
+// FUNCTION: LEGOBATMAN 0x00528d70
+D3DXMATRIX::D3DXMATRIX(f32 f11, f32 f12, f32 f13, f32 f14, f32 f21, f32 f22,
+                       f32 f23, f32 f24, f32 f31, f32 f32_, f32 f33, f32 f34,
+                       f32 f41, f32 f42, f32 f43, f32 f44) {
+  m[0] = f11;
+  m[1] = f12;
+  m[2] = f13;
+  m[3] = f14;
+  m[4] = f21;
+  m[5] = f22;
+  m[6] = f23;
+  m[7] = f24;
+  m[8] = f31;
+  m[9] = f32_;
+  m[10] = f33;
+  m[11] = f34;
+  m[12] = f41;
+  m[13] = f42;
+  m[14] = f43;
+  m[15] = f44;
+}
+
 // FUNCTION: LEGOBATMAN 0x00528df0
 void Unk_00528df0(void) {}
 

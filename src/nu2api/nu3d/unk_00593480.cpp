@@ -12,6 +12,23 @@ static void NuVec4Set(f32 *v, f32 x, f32 y, f32 z, f32 w);
 // matched.
 void Unk_InlineUser_00593480(f32 *v, f32 a, i32 i) { NuVec4Set(v, a, a, a, a); }
 
+struct Unk_005934a0_s {
+  u8 flag; // 0x0
+  void Clear();
+};
+
+// FUNCTION: LEGOBATMAN 0x005934a0
+void Unk_005934a0_s::Clear() { flag = 0; }
+
+// GLOBAL: LEGOBATMAN 0x02a1790c
+extern void(__stdcall *g_unk02a1790c)(u32); // imported Sleep
+
+// FUNCTION: LEGOBATMAN 0x005934b0
+static __declspec(noinline) void Unk_005934b0(u32 ms) { g_unk02a1790c(ms); }
+
+// Keeps Unk_005934b0 alive and static; no caller of it is known.
+void Unk_InlineUser_005934b0(u32 ms) { Unk_005934b0(ms); }
+
 // GLOBAL: LEGOBATMAN 0x0095e610
 static i32 g_unk0095e610[3] = {-1, -1, -1};
 
@@ -57,6 +74,16 @@ void FUN_005934c0(void) {
     NuMtlUpdate(m);
   }
 }
+
+i32 NuFileExists(char *name);
+
+// FUNCTION: LEGOBATMAN 0x00593560
+static __declspec(noinline) bool Unk_00593560(char *name) {
+  return NuFileExists(name) ? true : false;
+}
+
+// Keeps Unk_00593560 alive and static; no caller of it is known.
+bool Unk_InlineUser_00593560(char *name) { return Unk_00593560(name); }
 
 // FUNCTION: LEGOBATMAN 0x00593570
 void NuFmvLock(i32 index, i32 lock) {

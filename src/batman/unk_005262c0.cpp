@@ -6,6 +6,7 @@
 #include "../nu2api/numath/nuinline_unk.h"
 #include "../nu2api/numath/nutrig_unk.h"
 #include <stddef.h>
+#include <string.h>
 #include <windows.h>
 
 // FUNCTION: LEGOBATMAN 0x005262c0
@@ -176,8 +177,9 @@ struct PC_FILTERKEYS { // size 0x18
   u32 iBounceMSec;
 };
 
-__declspec(dllimport) i32 __stdcall
-SystemParametersInfoA(u32 action, u32 param, void *data, u32 flags);
+__declspec(dllimport) i32 __stdcall SystemParametersInfoA(u32 action, u32 param,
+                                                          void *data,
+                                                          u32 flags);
 
 // GLOBAL: LEGOBATMAN 0x0094d3cc
 PC_STICKYKEYS PcStickyKeys;
@@ -194,6 +196,15 @@ struct Unk_00526370_s {
 
 // FUNCTION: LEGOBATMAN 0x00526370
 void Unk_00526370_s::Set(i32 v) { value = v; }
+
+struct Unk_00526380_s {
+  u8 unk_00[0x160];
+  i32 value; // 0x160
+  i32 IsOne() const;
+};
+
+// FUNCTION: LEGOBATMAN 0x00526380
+i32 Unk_00526380_s::IsOne() const { return value == 1; }
 
 // from saga-pc nu2api/pc_window.cpp
 // FUNCTION: LEGOBATMAN 0x005263d0
@@ -520,6 +531,21 @@ extern const GUID PcPlatformPolicyInterfaceId;
 extern char PcExecutableFilename[];
 extern HWND g_hwnd_0ad31c4;
 int NuLanguageGet(void);
+
+// FUNCTION: LEGOBATMAN 0x00526e40
+extern "C" BOOL PcIsWindowsVistaOrLater(void) {
+  OSVERSIONINFOEXA info;
+  DWORDLONG condition;
+  memset(&info, 0, sizeof(info));
+  info.dwOSVersionInfoSize = sizeof(info);
+  info.dwMajorVersion = 6;
+  info.dwMinorVersion = 0;
+  condition = VerSetConditionMask(0, VER_MAJORVERSION, VER_GREATER_EQUAL);
+  condition =
+      VerSetConditionMask(condition, VER_MINORVERSION, VER_GREATER_EQUAL);
+  return VerifyVersionInfoA(&info, VER_MAJORVERSION | VER_MINORVERSION,
+                            condition);
+}
 
 struct PC_PLATFORM_POLICY;
 struct PC_PLATFORM_POLICY_METHODS {

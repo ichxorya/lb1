@@ -363,6 +363,9 @@ void Unk_InlineUser_unk_0053ac00(f32 *v, f32 a, i32 i) {
   NuVec4Set(v, a, a, a, a);
 }
 
+// STUB: LEGOBATMAN 0x0053b330
+i32 Unk_0053b330(f64 f) { return (i32)f; }
+
 // FUNCTION: LEGOBATMAN 0x0053b340
 void Unk_0053b340(void) {}
 

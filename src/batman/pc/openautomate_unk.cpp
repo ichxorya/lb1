@@ -347,6 +347,9 @@ extern "C" oaBool oaInit(const oaChar *init_str, oaVersion *version) {
   return 1;
 }
 
+// FUNCTION: LEGOBATMAN 0x00533c10
+int NuSoundAbs(int value) { return abs(value); }
+
 // FUNCTION: LEGOBATMAN 0x00533c40
 void Unk_00533c40(void) {}
 

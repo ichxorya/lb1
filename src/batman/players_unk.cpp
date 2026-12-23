@@ -603,7 +603,7 @@ void FUN_0043de90(GameObject_s *go, i32 animation, i32 excluded, i32 mode,
     }
     EvalModelAnim(obj->model, obj->packet, &obj->world, joints, 0, 0, 0,
                   layers);
-    count = ((i32 (*)(KnModel *, i16 *, u32))obj->cd->gc->make_layer_list)(
+    count = ((i32(*)(KnModel *, i16 *, u32))obj->cd->gc->make_layer_list)(
         obj->model, render_indices, layers);
     for (k = 0; k < count; k++) {
       i16 layer = render_indices[k];
@@ -2806,13 +2806,13 @@ GIZMO *GizmoFindByName(GIZMOSYS_s *gizmo_sys, i32 type_id, char *name) {
 // FUNCTION: LEGOBATMAN 0x005bc670
 char *GizmoGetName(GIZMO *gizmo) {
   GIZMOTYPES *types = gizmotypes;
-  if (types == NULL || gizmo == NULL || gizmo->type_id >= types->count)
-    return NULL;
-  GIZMOGETGIZMONAMEFN get_name =
-      types->types[gizmo->type_id].fns.get_gizmo_name_fn;
-  if (get_name == NULL)
-    return NULL;
-  return get_name(gizmo);
+  if (types != NULL && gizmo != NULL && gizmo->type_id < types->count) {
+    GIZMOGETGIZMONAMEFN get_name =
+        types->types[gizmo->type_id].fns.get_gizmo_name_fn;
+    if (get_name != NULL)
+      return get_name(gizmo);
+  }
+  return NULL;
 }
 
 // FUNCTION: LEGOBATMAN 0x005bc6b0
@@ -2918,6 +2918,158 @@ i32 GizmoGetGizmosUsingSpecial(GIZMOSYS_s *gizmo_sys, void *world,
 
 // FUNCTION: LEGOBATMAN 0x005bc980
 i32 GizmoGetGuid(GIZMOSYS_s *gizmo_sys, GIZMO *gizmo) { return -1; }
+
+extern "C" void EdFileSetMedia(i32 media);
+extern "C" i32 EdFileOpen(char *filepath, i32 mode);
+extern "C" void EdFileWrite(void *data, i32 len);
+extern "C" void EdFileWriteInt(i32 value);
+extern "C" void EdFileWriteChar(char value);
+extern "C" i32 EdFileClose(void);
+i32 NuFileExists(char *name);
+i32 NuFileCopy(char *dst, char *src);
+struct RiaScene;
+struct PortalRefOut {
+  RiaScene *scene;
+  char *a;
+  char *b;
+};
+i32 NuGScnNumSpecials(RiaScene *scene);
+void NuGScnGetSpecial(PortalRefOut *out, RiaScene *scene, i32 idx);
+char *NuSpecialGetName(nuhspecial_s *sp);
+struct GIZACTIONDEFN_s {
+  char *name; // 0x00
+  u8 pad4[8];
+};
+// GLOBAL: LEGOBATMAN 0x00ad1bcc
+extern "C" GIZACTIONDEFN_s *gizactiondefs;
+// GLOBAL: LEGOBATMAN 0x00960240
+extern i32 GizmoInfoVersion;
+// GLOBAL: LEGOBATMAN 0x00967aec
+extern i32 gizspecial_gizmotype_id;
+
+// from saga-pc legoapi/gizmo.cpp
+// FUNCTION: LEGOBATMAN 0x005bc990
+i32 GizmoSysWriteInfo(GIZMOSYS_s *gizmo_sys, char *path, nugscn_s *scene) {
+  nuhspecial_s special;
+  char backup[256];
+  GIZMOTYPE *type;
+  GIZMOSET *set;
+  GIZMO *entry;
+  GIZACTIONDEFN_s *definition;
+  char *name;
+  i32 type_index;
+  i32 gizmo_index;
+  i32 output_index;
+  i32 length;
+  i32 outputs;
+  i32 count;
+  if (gizmotypes != NULL) {
+    if (NuFileExists(path)) {
+      sprintf(backup, "%s.bak", path);
+      NuFileCopy(backup, path);
+    }
+    EdFileSetMedia(1);
+    if (EdFileOpen(path, 1)) {
+      EdFileWriteInt(GizmoInfoVersion);
+      EdFileWriteInt(gizmotypes->count);
+      if (gizmotypes->count != 0) {
+        type = gizmotypes->types;
+        set = gizmo_sys->sets;
+        for (type_index = 0; type_index < gizmotypes->count;
+             ++type_index, ++type, ++set) {
+          length = strlen(type->name) + 1;
+          EdFileWriteInt(length);
+          if (length != 0) {
+            EdFileWrite(type->name, length);
+          }
+          if (GizmoInfoVersion >= 4) {
+            length = NuStrLen(type->prefix) + 1;
+            EdFileWriteChar((char)length);
+            if (length != 0) {
+              EdFileWrite(type->prefix, length);
+            }
+          }
+          EdFileWriteInt(set->count);
+          entry = set->gizmos;
+          for (gizmo_index = 0; gizmo_index < set->count;
+               ++gizmo_index, ++entry) {
+            name = GizmoGetName(entry);
+            length = name != NULL ? strlen(name) + 1 : 0;
+            EdFileWriteInt(length);
+            if (length != 0) {
+              EdFileWrite(name, length);
+            }
+            outputs = GizmoGetNumOutputs(gizmo_sys, entry);
+            EdFileWriteInt(outputs);
+            for (output_index = 0; output_index < outputs; ++output_index) {
+              name = GizmoGetOutputName(gizmo_sys, entry, output_index);
+              length = name != NULL ? strlen(name) + 1 : 0;
+              EdFileWriteInt(length);
+              if (length != 0) {
+                EdFileWrite(name, length);
+              }
+            }
+          }
+        }
+      }
+      if (GizmoInfoVersion == 1) {
+        if (gizactiondefs != NULL) {
+          definition = gizactiondefs;
+          while (definition->name != NULL) {
+            GIZACTIONDEFN_s *cursor;
+            count = 0;
+            for (cursor = gizactiondefs; cursor->name != NULL; ++cursor) {
+              ++count;
+            }
+            EdFileWriteInt(count);
+            for (cursor = gizactiondefs; cursor->name != NULL; ++cursor) {
+              length = strlen(cursor->name) + 1;
+              EdFileWriteInt(length);
+              if (length != 0) {
+                EdFileWrite(cursor->name, length);
+              }
+            }
+          }
+        }
+      }
+      if (GizmoInfoVersion >= 3) {
+        if (GizmoInfoVersion >= 4 && gizspecial_gizmotype_id != -1) {
+          GIZMO gizmo;
+          type = &gizmotypes->types[gizspecial_gizmotype_id];
+          length = NuStrLen(type->prefix) + 1;
+          EdFileWriteChar((char)length);
+          if (length != 0) {
+            EdFileWrite(type->prefix, length);
+          }
+          gizmo.type_id = (u8)gizspecial_gizmotype_id;
+          outputs = GizmoGetNumOutputs(gizmo_sys, &gizmo);
+          EdFileWriteChar((char)outputs);
+          for (output_index = 0; output_index < outputs; ++output_index) {
+            name = GizmoGetOutputName(gizmo_sys, &gizmo, output_index);
+            length = name != NULL ? NuStrLen(name) + 1 : 0;
+            EdFileWriteInt(length);
+            if (length != 0) {
+              EdFileWrite(name, length);
+            }
+          }
+        }
+        count = NuGScnNumSpecials((RiaScene *)scene);
+        EdFileWriteInt(count);
+        for (output_index = 0; output_index < count; ++output_index) {
+          NuGScnGetSpecial((PortalRefOut *)&special, (RiaScene *)scene,
+                           output_index);
+          name = NuSpecialGetName(&special);
+          length = strlen(name) + 1;
+          EdFileWriteInt(length);
+          EdFileWrite(name, length);
+        }
+      }
+      EdFileClose();
+      return 1;
+    }
+  }
+  return 0;
+}
 
 // FUNCTION: LEGOBATMAN 0x005bced0
 i32 GizmoIsNameUnique(GIZMOSYS_s *gizmo_sys, char *name) {
@@ -3504,6 +3656,26 @@ void PushAway(nuvec_s *position, f32 radius, i32 minimum, i32 maximum,
 }
 
 float NuVecDistSqr(nuvec_s *a, nuvec_s *b, nuvec_s *d);
+
+// from saga-pc legoapi/players.cpp (FindNearestPlayerToVec)
+// FUNCTION: LEGOBATMAN 0x005c2110
+bool FindNearestPlayerToVec(nuvec_s *position, GameObject_s **found,
+                            f32 &distance, bool check_ability, u32 ability) {
+  *found = NULL;
+  distance = 0.0f;
+  for (i32 i = 0; i < 8; i++) {
+    if (Player[i] != NULL && (Player[i]->b1fc & 0x80)) {
+      f32 d = NuVecDistSqr(&Player[i]->position, position, NULL);
+      if (d < distance || *found == NULL) {
+        if (!check_ability || (Player[i]->p54->p24->flags13c & ability)) {
+          distance = d;
+          *found = Player[i];
+        }
+      }
+    }
+  }
+  return *found ? true : false;
+}
 
 // Mac body compared: furthest active player, optionally with an ability bit.
 // FUNCTION: LEGOBATMAN 0x005c21b0
@@ -5596,6 +5768,12 @@ extern VUFNT *InteractiveDisplayQFont3DZ;
 // GLOBAL: LEGOBATMAN 0x00ad7434
 extern VUFNT *g_unk00ad7434;
 
+// GLOBAL: LEGOBATMAN 0x00969630
+extern f32 g_unk00969630[16];
+
+// FUNCTION: LEGOBATMAN 0x005c71c0
+void __fastcall Unk_005c71c0(f32 *dst) { NuMtxCopyInline(dst, g_unk00969630); }
+
 // GLOBAL: LEGOBATMAN 0x00ad2af8
 extern DynamicMaterialManager g_dynamicMaterialManager;
 
@@ -5670,8 +5848,6 @@ void InteractiveDisplay::Render() { RenderWhiteNoise(1.0f); }
 
 // GLOBAL: LEGOBATMAN 0x009607d0
 extern f32 g_unk009607d0[3];
-// GLOBAL: LEGOBATMAN 0x00969630
-extern f32 g_unk00969630[16];
 extern "C" void NuSpecialGetBounds(nuhspecial_s *special, f32 *a, f32 *b);
 void NuVecCross(nuvec_s *out, const nuvec_s *left, const nuvec_s *right);
 void NuMtxTranspose(numtx_s *m, numtx_s *m0);

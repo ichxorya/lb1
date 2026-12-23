@@ -31,6 +31,7 @@ void Unk_InlineUser_004efef0(f32 *v, f32 a, i32 i) {
 
 #include "leveldata_unk.h"
 #include "worldinfo_unk.h"
+#include <math.h>
 #include <stddef.h>
 #include <string.h>
 
@@ -1183,4 +1184,16 @@ i32 FUN_004f2810(Unk004f2810 *p) {
   p->vy = (t->y - p->py) * 5.0;
   p->vz = (t->z - p->pz) * 5.0;
   return 1;
+}
+
+// FUNCTION: LEGOBATMAN 0x004f2880
+f32 FUN_004f2880(f32 x) {
+  x = fabsf(x);
+  return x;
+}
+
+// FUNCTION: LEGOBATMAN 0x004f28a0
+f32 FUN_004f28a0(f32 x) {
+  x = fabsf(x);
+  return x;
 }

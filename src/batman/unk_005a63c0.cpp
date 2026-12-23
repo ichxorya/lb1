@@ -36,8 +36,9 @@ typedef struct TECHNO_s {
   char name9c[0x20]; // 0x9c
   f32 fbc;
   f32 fc0;
-  f32 fc4; // 0xc4
-  u8 padc8[0xcc - 0xc8];
+  f32 fc4;  // 0xc4
+  i16 inst; // 0xc8, pickup platform instance, -1 when hidden
+  u8 padca[0xcc - 0xca];
 } TECHNO;
 
 typedef struct TECHNOPROGRESS_s {
@@ -56,8 +57,9 @@ static char *Techno_OutputNames[3] = {"Active", "Special Button Down",
 typedef struct TECHNOTYPE_s {
   char *name; // 0x00
   u8 pad4[0x14 - 4];
-  u8 b14; // 0x14
-  u8 pad15[0xa0 - 0x15];
+  u8 b14;   // 0x14
+  char b15; // 0x15, pickup platform type, -1 for none
+  u8 pad16[0xa0 - 0x16];
 } TECHNOTYPE;
 
 // GLOBAL: LEGOBATMAN 0x0095fb48
@@ -221,6 +223,29 @@ static void FUN_005a6e40(TECHNO *t) {
   t->fc0 = 0.0f;
   NuMtxSetRotationY((numtx_s *)t, (u16)t->s7c);
   NuMtxTranslate((numtx_s *)t, &t->position);
+}
+
+extern "C" i32 NewPlatPickupInst(void *object, i32 type);
+extern "C" void PlatInstRotate(i32 index, i32 rotate);
+extern "C" i32 DeletePlatinst(i32 index);
+
+// FUNCTION: LEGOBATMAN 0x005a6f40
+void Techno_SetVisibility(GIZMO *gizmo, i32 visible) {
+  if (gizmo == NULL || gizmo->object == NULL) {
+    return;
+  }
+  TECHNO *t = (TECHNO *)gizmo->object;
+  i32 was_visible = t->visible;
+  t->visible = visible != 0;
+  if (t->type->b15 != -1) {
+    if (t->visible && !was_visible) {
+      t->inst = NewPlatPickupInst(t, t->type->b15);
+      PlatInstRotate(t->inst, 1);
+    } else if (!t->visible && was_visible) {
+      DeletePlatinst(t->inst);
+      t->inst = -1;
+    }
+  }
 }
 
 // FUNCTION: LEGOBATMAN 0x005a6fe0

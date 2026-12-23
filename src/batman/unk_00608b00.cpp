@@ -1,6 +1,8 @@
 // batman/unk_00608b00.cpp: TU of unknown name, found by its header-static
 // copies (the functions after them are not matched yet).
 
+#include "../gameapi/area_unk.h"
+#include "../gameapi/gameobject_unk.h"
 #include "../gameapi/gizmo_unk.h"
 #include "../nu2api/nucore/nustring.h"
 #include "../nu2api/numath/nuinline_unk.h"
@@ -920,6 +922,34 @@ NearBoxEnt *FUN_0060b890(NearBoxWorld *world, nuvec_s *position, f32 range) {
     }
   }
   return nearest;
+}
+
+// GLOBAL: LEGOBATMAN 0x00960894
+extern WORLDINFO_s *g_unk00960894;
+// GLOBAL: LEGOBATMAN 0x00961930
+extern i16 g_unk00961930;
+// GLOBAL: LEGOBATMAN 0x00ab3960
+extern GameObject_s *Player[8];
+// GLOBAL: LEGOBATMAN 0x00851120
+extern const f32 g_851120;
+
+// FUNCTION: LEGOBATMAN 0x0060b9f0
+i32 FUN_0060b9f0(void) {
+  if (g_unk00960894->area != NULL && (g_unk00960894->area->flags & 0x40)) {
+    return 0;
+  }
+  if (g_unk00961930 == -1) {
+    return 0;
+  }
+  for (i32 index = 0; index < 8; ++index) {
+    if (Player[index] != NULL && (Player[index]->b1fc & 0x80) &&
+        ((void **)Player[index]->p50->p0c)[g_unk00961930] != NULL &&
+        FUN_0060b890((NearBoxWorld *)g_unk00960894, &Player[index]->v80,
+                     g_851120) != NULL) {
+      return 1;
+    }
+  }
+  return 0;
 }
 
 // FUNCTION: LEGOBATMAN 0x0060ba80

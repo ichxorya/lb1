@@ -170,6 +170,16 @@ static void SearchLight_UpdateTarget(Obj00507520 *self, Obj00507460A *o) {
   SearchLight_Reticule((Obj00507460B *)self, o);
 }
 
+struct TORPEDOPACKET;
+void FreeTorpedoPacket(TORPEDOPACKET **packet);
+// GLOBAL: LEGOBATMAN 0x009cebf4
+extern void *g_unk009cebf4;
+
+// FUNCTION: LEGOBATMAN 0x005078a0
+void EvilHarbourA_End(WORLDINFO_s *world) {
+  FreeTorpedoPacket((TORPEDOPACKET **)&g_unk009cebf4);
+}
+
 // FUNCTION: LEGOBATMAN 0x00507d50
 void EvilHarbourB_End(void *) {
   FUN_00401a28((void *)0x9ceba4);
@@ -528,7 +538,6 @@ struct Obj00508720 {
   u8 flags;
 };
 extern Obj00508720 *g_unk009cebd8;
-extern void *g_unk009cebf4;
 extern Obj00508720 *g_unk009ceb88;
 extern void *g_unk009ceba4;
 extern Obj00508720 *g_unk009cebb0;

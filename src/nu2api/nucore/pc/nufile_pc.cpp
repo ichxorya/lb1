@@ -240,6 +240,56 @@ i32 NuFileCreateDir(char *path) {
 // FUNCTION: LEGOBATMAN 0x006e3850
 i32 NuFileCreatePath(char *path) { return 0; }
 
+struct NuFileInfo {
+  u32 flags;
+  u32 size;
+  u8 created_second;
+  u8 created_minute;
+  u8 created_hour;
+  u8 created_day;
+  u8 created_month;
+  i16 created_year;
+  u8 second;
+  u8 minute;
+  u8 hour;
+  u8 day;
+  u8 month;
+  i16 year;
+  char name[1];
+};
+
+// FUNCTION: LEGOBATMAN 0x006e3860
+i32 NuFileGetInfo(char *path, NuFileInfo *info) {
+  WIN32_FILE_ATTRIBUTE_DATA attributes;
+  SYSTEMTIME time;
+  u32 flags;
+
+  GetFileAttributesExA(path, GetFileExInfoStandard, &attributes);
+  flags = (attributes.dwFileAttributes & FILE_ATTRIBUTE_ENCRYPTED) | 0x400;
+  flags >>= 9;
+  flags |= attributes.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY;
+  flags >>= 1;
+  flags |= ~(attributes.dwFileAttributes << 1) & 2;
+  info->flags = flags;
+  info->name[0] = 0;
+  info->size = attributes.nFileSizeLow;
+  FileTimeToSystemTime(&attributes.ftCreationTime, &time);
+  info->created_year = (i16)time.wYear;
+  info->created_month = (u8)time.wMonth;
+  info->created_day = (u8)time.wDay;
+  info->created_hour = (u8)time.wHour;
+  info->created_minute = (u8)time.wMinute;
+  info->created_second = (u8)time.wSecond;
+  FileTimeToSystemTime(&attributes.ftLastWriteTime, &time);
+  info->year = (i16)time.wYear;
+  info->month = (u8)time.wMonth;
+  info->day = (u8)time.wDay;
+  info->hour = (u8)time.wHour;
+  info->minute = (u8)time.wMinute;
+  info->second = (u8)time.wSecond;
+  return 1;
+}
+
 // FUNCTION: LEGOBATMAN 0x006e3940
 i32 NuFileDelete(char *path) { return DeleteFileA(path); }
 

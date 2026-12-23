@@ -19,6 +19,13 @@ static f32 NuCosApprox(i32 angle);
 // FUNCTION: LEGOBATMAN 0x0040a960
 static void NuVec4Set(f32 *v, f32 x, f32 y, f32 z, f32 w);
 
+struct VUFNT;
+// GLOBAL: LEGOBATMAN 0x00ab39cc
+extern VUFNT *InteractiveDisplayQFont3DZ;
+
+// FUNCTION: LEGOBATMAN 0x0040a990
+VUFNT *Unk_0040a990(void) { return InteractiveDisplayQFont3DZ; }
+
 // Keeps the header-static copies above alive until their real callers are
 // matched.
 void Unk_InlineUser_0040a860(f32 *v, f32 a, i32 i) {
@@ -339,9 +346,6 @@ typedef struct GIZBUILDIT_s {
 extern f32 g_unk00a96028;
 // GLOBAL: LEGOBATMAN 0x00a96078
 extern f32 g_unk00a96078;
-struct VUFNT;
-// GLOBAL: LEGOBATMAN 0x00ab39cc
-extern VUFNT *InteractiveDisplayQFont3DZ;
 
 i32 NuSpecialDrawAt(void *special, numtx_s *mtx);
 void Unk005b2480(WORLDINFO_s *world, nuvec_s *pos, i32 angle_z, i32 angle_x,

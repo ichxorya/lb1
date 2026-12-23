@@ -48,6 +48,17 @@ void Unk_00699f50::FUN_00699f50(i32 v) {
   AppendBytes(buf, strlen(buf));
 }
 
+struct Unk_00699fd0 {
+  u8 unk_00[4];
+  i32 f4; // 0x4
+  u8 unk_08[4];
+  i32 fc; // 0xc
+  void FUN_00699fd0();
+};
+
+// FUNCTION: LEGOBATMAN 0x00699fd0
+void Unk_00699fd0::FUN_00699fd0() { f4 = fc; }
+
 struct Unk_00699fe0_s {
   u8 unk_00[0xa6c];
   i32 value; // 0xa6c
@@ -74,6 +85,24 @@ void Unk_0069a010::ResetDefinitionExpansion() {
     definitions[i]->expansion_state = 0;
   }
 }
+
+struct Unk_0069a040 {
+  u32 FUN_0069a040();
+  u8 unk_00[4];
+  char *p; // 0x4
+};
+
+// FUNCTION: LEGOBATMAN 0x0069a040
+u32 Unk_0069a040::FUN_0069a040() { return (*(u32 *)(p + 0x40) & 0xf) != 0; }
+
+struct Unk_0069a050 {
+  i32 FUN_0069a050();
+  u8 unk_00[0x18];
+  signed char f18; // 0x18
+};
+
+// FUNCTION: LEGOBATMAN 0x0069a050
+i32 Unk_0069a050::FUN_0069a050() { return f18; }
 
 // FUNCTION: LEGOBATMAN 0x0069a060
 u32 Unk_0069a060::FUN_0069a060() {
@@ -117,6 +146,14 @@ u32 Unk_0069a180::FUN_0069a180() {
   }
   return 0;
 }
+
+struct Unk_0069a1a0 {
+  u32 FUN_0069a1a0();
+  char *p;
+};
+
+// FUNCTION: LEGOBATMAN 0x0069a1a0
+u32 Unk_0069a1a0::FUN_0069a1a0() { return (*(u32 *)(p + 0x13c) >> 28) & 1; }
 
 struct Unk_0069a1b0 {
   u32 FUN_0069a1b0();
@@ -166,6 +203,41 @@ u32 Unk_0069a310::FUN_0069a310() {
     return 1;
   }
   return 0;
+}
+
+struct Unk_0069a350 {
+  u32 FUN_0069a350();
+  u8 unk_00[0x15];
+  u8 f15; // 0x15
+};
+
+// FUNCTION: LEGOBATMAN 0x0069a350
+u32 Unk_0069a350::FUN_0069a350() { return f15 != 0; }
+
+class PC_SHADER_MATERIAL_FILTER {
+public:
+  u32 HasUnfilteredLayerFlag22() const;
+  u32 HasSelector0() const;
+  u32 HasSelector1() const;
+  char *descriptor;
+};
+
+// name is a pairing hint (saga-pc-guess): verify
+// FUNCTION: LEGOBATMAN 0x0069a460
+u32 PC_SHADER_MATERIAL_FILTER::HasUnfilteredLayerFlag22() const {
+  return (*(u32 *)(descriptor + 0x1b8) >> 22) & 1;
+}
+
+// name is a pairing hint (saga-pc-guess): verify
+// FUNCTION: LEGOBATMAN 0x0069a4e0
+u32 PC_SHADER_MATERIAL_FILTER::HasSelector0() const {
+  return *(u32 *)(descriptor + 0x1bc) & 1;
+}
+
+// name is a pairing hint (saga-pc-guess): verify
+// FUNCTION: LEGOBATMAN 0x0069a4f0
+u32 PC_SHADER_MATERIAL_FILTER::HasSelector1() const {
+  return (*(u32 *)(descriptor + 0x1bc) >> 1) & 1;
 }
 
 // FUNCTION: LEGOBATMAN 0x0069a500
@@ -406,6 +478,31 @@ void BSGObj::buildShaderCode(const void *filter, BSGBuf *vs, BSGBuf *ps) {
 
 // FUNCTION: LEGOBATMAN 0x0069a950
 void Unk_0069a950(void) {}
+
+extern "C" int sprintf(char *, const char *, ...);
+int NuFileOpen(char *path, int mode);
+int NuFileWrite(int file, void *data, int size);
+void NuFileClose(int file);
+
+class ShaderBuilderGen {
+public:
+  void printFile(char *suffix, const char *name, const char *data, i32 size);
+
+  char pad0[4];
+  char save_dir[0x100]; // 0x4
+};
+
+// FUNCTION: LEGOBATMAN 0x0069a960
+void ShaderBuilderGen::printFile(char *suffix, const char *name,
+                                 const char *data, i32 size) {
+  char path[0x100];
+  sprintf(path, "%s\\%s%s", save_dir, name, suffix);
+  i32 file = NuFileOpen(path, 1);
+  if (file != 0) {
+    NuFileWrite(file, (void *)data, size);
+    NuFileClose(file);
+  }
+}
 
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc nu2api/shader_compiler.cpp

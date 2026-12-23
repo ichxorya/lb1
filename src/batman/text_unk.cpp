@@ -909,6 +909,200 @@ void TextCrawl_Draw(f32 dt, i32 paragraphs, f32 alpha, char *text) {
   NuQFntPopPrintMode();
 }
 
+struct TextViewPad {
+  u32 pad0;
+  u32 buttons_held; // 0x04
+};
+
+struct TextViewPlayer {
+  u8 pad0[0x112c];
+  TextViewPad *pad; // 0x112c
+};
+
+struct MENU_s {
+  u8 pad0[0x0a];
+  i16 selected_row; // 0x0a
+  u8 pad0c[2];
+  i16 first_row; // 0x0e
+  u8 pad10[2];
+  i16 last_row; // 0x12
+  u8 pad14[0x34 - 0x14];
+  i32 selected_item; // 0x34
+  u8 pad38[0x68 - 0x38];
+  i32 cancel_pressed; // 0x68
+  i32 up_held;        // 0x6c
+  i32 down_held;      // 0x70
+  u8 pad74[0x90 - 0x74];
+  f32 item_scale; // 0x90
+  f32 draw_x;     // 0x94
+  f32 draw_y;     // 0x98
+  u8 pad9c[0xa4 - 0x9c];
+  f32 centre_offset; // 0xa4
+};
+
+struct GameObject_s;
+extern GameObject_s *Player[8];
+void BackupMenu(void);
+
+// from saga-pc legoapi/text.cpp
+// FUNCTION: LEGOBATMAN 0x0059ea40
+void MenuUpdateViewTextStrings(MENU_s *menu) {
+  if (menu->cancel_pressed != 0) {
+    BackupMenu();
+    return;
+  }
+  if ((Player[0] == NULL || (((TextViewPlayer *)Player[0])->pad->buttons_held &
+                             g_unk0095f778) == 0) &&
+      (Player[1] == NULL || (((TextViewPlayer *)Player[1])->pad->buttons_held &
+                             g_unk0095f778) == 0)) {
+    return;
+  }
+  if (menu->up_held != 0) {
+    menu->selected_row -= 5;
+    if (menu->selected_row < menu->first_row) {
+      menu->selected_row = menu->last_row;
+    }
+    menu->selected_item = menu->selected_row - menu->first_row;
+  } else if (menu->down_held != 0) {
+    menu->selected_row += 5;
+    if (menu->selected_row > menu->last_row) {
+      menu->selected_row = menu->first_row;
+    }
+    menu->selected_item = menu->selected_row - menu->first_row;
+  }
+}
+
+// GLOBAL: LEGOBATMAN 0x0099e3cc
+extern f32 g_unk0099e3cc;
+// GLOBAL: LEGOBATMAN 0x0099e3dc
+extern f32 dme_sx;
+// GLOBAL: LEGOBATMAN 0x0099e3e0
+extern f32 dme_sy;
+// GLOBAL: LEGOBATMAN 0x00ad735c
+extern i32 dme_align;
+// GLOBAL: LEGOBATMAN 0x00ad72c8
+extern i32 MenuStopDraw;
+// GLOBAL: LEGOBATMAN 0x00ad6974
+extern i32 menu_flash;
+// GLOBAL: LEGOBATMAN 0x00ad7314
+extern f32 menu_pulsate;
+// GLOBAL: LEGOBATMAN 0x00ad7355
+extern u8 MENUFLASH0R;
+// GLOBAL: LEGOBATMAN 0x0099e3d7
+extern u8 MENUFLASH0G;
+// GLOBAL: LEGOBATMAN 0x0099e3d8
+extern u8 MENUFLASH0B;
+// GLOBAL: LEGOBATMAN 0x0099e3d9
+extern u8 MENUFLASH1R;
+// GLOBAL: LEGOBATMAN 0x00ad7356
+extern u8 MENUFLASH1G;
+// GLOBAL: LEGOBATMAN 0x0099e3da
+extern u8 MENUFLASH1B;
+// GLOBAL: LEGOBATMAN 0x00ad7351
+extern u8 MENUENTRYR;
+// GLOBAL: LEGOBATMAN 0x0099e3d2
+extern u8 MENUENTRYG;
+// GLOBAL: LEGOBATMAN 0x0099e3d3
+extern u8 MENUENTRYB;
+// GLOBAL: LEGOBATMAN 0x00ad6971
+extern u8 dme_r;
+// GLOBAL: LEGOBATMAN 0x00ad6972
+extern u8 dme_g;
+// GLOBAL: LEGOBATMAN 0x00ad6970
+extern u8 dme_b;
+// GLOBAL: LEGOBATMAN 0x00ad7358
+extern i32 dme_rgb;
+// GLOBAL: LEGOBATMAN 0x0099e3c4
+extern f32 MenuTextScale;
+// GLOBAL: LEGOBATMAN 0x00ad7304
+extern i32 MenuA;
+
+void GameDrawMenuEntry(MENU_s *menu, char *text);
+extern "C" void SmartTextEx(char *text, f32 x, f32 y, f32 z, f32 x_scale,
+                            f32 y_scale, f32 z_scale, u32 alignment, u8 red,
+                            u8 green, u8 blue, f32 max_width, i32 max_lines,
+                            void *message_box, i32 suppress_draw, i32 alpha);
+
+// from saga-pc legoapi/text.cpp
+// FUNCTION: LEGOBATMAN 0x0059eae0
+void MenuDrawViewTextStrings(MENU_s *menu) {
+  char text[2048];
+  i32 i;
+  menu->item_scale = 2.0f;
+  menu->centre_offset = g_unk0099e3cc * 2.0f;
+  menu->draw_x = -0.75f;
+  menu->draw_y = (f32)-menu->selected_row * menu->centre_offset;
+  for (i = 0; i < Text_MaxStrings_Overall; ++i) {
+    f32 y;
+    i32 red;
+    i32 green;
+    i32 blue;
+    dme_sx = 0.6f;
+    dme_sy = menu->item_scale;
+    dme_align = 0;
+    GameDrawMenuEntry(menu, " ");
+    y = menu->draw_y - menu->centre_offset;
+    if (MenuStopDraw != 0) {
+      continue;
+    }
+    if (!(y >= -1.25f && y < 1.25f)) {
+      continue;
+    }
+    if ((Text_StringBits[i / 32] & (1U << (i & 31))) != 0) {
+      if (i == menu->selected_item) {
+        if (menu_flash != 0) {
+          red = MENUFLASH0R;
+          green = MENUFLASH0G;
+          blue = MENUFLASH0B;
+        } else {
+          red = MENUFLASH1R;
+          green = MENUFLASH1G;
+          blue = MENUFLASH1B;
+        }
+        if (menu_pulsate > 0.0f) {
+          red = (i32)(MENUFLASH0R * (f64)menu_pulsate +
+                      MENUFLASH1R * (1.0 - menu_pulsate));
+          green = (i32)(MENUFLASH0G * (f64)menu_pulsate +
+                        MENUFLASH1G * (1.0 - menu_pulsate));
+          blue = (i32)(MENUFLASH0B * (f64)menu_pulsate +
+                       MENUFLASH1B * (1.0 - menu_pulsate));
+        }
+      } else {
+        red = MENUENTRYR;
+        green = MENUENTRYG;
+        blue = MENUENTRYB;
+      }
+    } else {
+      if (i == menu->selected_item) {
+        if (menu_flash != 0) {
+          red = green = blue = 255;
+        } else {
+          red = 255;
+          green = 191;
+          blue = 0;
+        }
+      } else {
+        red = 255;
+        green = blue = 0;
+      }
+    }
+    dme_r = (u8)red;
+    dme_g = (u8)green;
+    dme_b = (u8)blue;
+    dme_rgb = 1;
+    sprintf(text, "%i", i);
+    SmartTextEx(text, -0.76f, y, 1.0f, MenuTextScale, MenuTextScale,
+                MenuTextScale, 8, red, green, blue, 0.09000003f, 1, NULL, 0,
+                MenuA);
+    if (TTab[i] != NULL) {
+      dme_rgb = 1;
+      Text_ExpandAllButtonStrings(TTab[i], text);
+      SmartTextEx(text, -0.74f, y, 1.0f, MenuTextScale, MenuTextScale,
+                  MenuTextScale, 2, red, green, blue, 1.59f, 2, NULL, 0, MenuA);
+    }
+  }
+}
+
 struct TextResetView {
   char pad0[0x53ac];
   i32 enabled;

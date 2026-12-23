@@ -451,11 +451,16 @@ extern u8 g_unk009a7050[];
 // FUNCTION: LEGOBATMAN 0x00716400
 u8 *Unk_00716400(void) { return g_unk009a7050; }
 
+// FUNCTION: LEGOBATMAN 0x00716410
+NUMTX *Unk_00716410(void) { return &g_unk009a6fd0; }
+
 // GLOBAL: LEGOBATMAN 0x009a7090
 extern u8 g_unk009a7090[];
 
 // FUNCTION: LEGOBATMAN 0x00716420
 u8 *Unk_00716420(void) { return g_unk009a7090; }
+
+extern NUMTX g_unk009a7150;
 
 // from saga-pc nu2api/nu3d_includes.cpp
 // FUNCTION: LEGOBATMAN 0x00716430
@@ -467,6 +472,9 @@ void NuCameraGetClipMtx(NUMTX *viewport, NUMTX *scissor) {
     *scissor = vpc_sci_mtx;
   }
 }
+
+// FUNCTION: LEGOBATMAN 0x00716460
+NUMTX *Unk_00716460(void) { return &g_unk009a7150; }
 
 void NuVecMtxRotate(nuvec_s *out, nuvec_s *v, numtx_s *m);
 
@@ -490,6 +498,68 @@ extern i32 g_unk029f3fb4;
 
 // FUNCTION: LEGOBATMAN 0x007164b0
 void Unk_007164b0(void) { g_unk029f3fb4 = 0; }
+
+// The six clip-plane tables from 0x29e3c70, saved as one block
+struct CameraClipPlanesBlock {
+  f32 m[0x54];
+};
+
+// TCS layout, from saga-pc CAMERA_SAVED_STATE
+struct CameraSavedState { // size 0x410
+  NUCAMERA camera;
+  NUMTX view;
+  NUMTX projection;
+  NUMTX screen;
+  NUMTX view_projection;
+  NUMTX view_projection_scissor;
+  NUMTX view_projection_viewport;
+  NUMTX viewport;
+  NUMTX view_projection_screen;
+  NUMTX projection_screen;
+  i32 effects;
+  f32 zx;
+  f32 zy;
+  f32 zxs;
+  f32 zys;
+  CameraClipPlanesBlock planes;
+};
+
+// GLOBAL: LEGOBATMAN 0x029df990
+extern CameraSavedState CameraSavedStates[];
+// GLOBAL: LEGOBATMAN 0x009a7010
+extern NUMTX g_unk009a7010;
+// GLOBAL: LEGOBATMAN 0x009a7110
+extern NUMTX g_unk009a7110;
+// GLOBAL: LEGOBATMAN 0x029f3fb0
+extern i32 g_unk029f3fb0;
+
+// from saga-pc nu2api/nu3d_includes.cpp (NuCameraSaveState)
+// FUNCTION: LEGOBATMAN 0x007164c0
+i32 FUN_007164c0(void) {
+  i32 index = -1;
+  if (g_unk029f3fb4 < 16) {
+    CameraSavedState *state;
+    index = g_unk029f3fb4++;
+    state = &CameraSavedStates[index];
+    state->zx = zx;
+    state->camera = global_camera;
+    state->zy = zy;
+    state->zxs = g_unk029e3c6c;
+    state->zys = g_unk029edc9c;
+    state->view = g_unk009a6ed0;
+    state->projection = g_unk009a6f10;
+    state->screen = *(NUMTX *)g_unk009a6f90;
+    state->view_projection = g_unk009a6fd0;
+    state->view_projection_scissor = g_unk009a7010;
+    state->view_projection_viewport = *(NUMTX *)g_unk009a7050;
+    state->viewport = *(NUMTX *)g_unk009a7090;
+    state->view_projection_screen = *(NUMTX *)g_unk009a70d0;
+    state->projection_screen = g_unk009a7110;
+    state->effects = g_unk029f3fb0;
+    state->planes = *(CameraClipPlanesBlock *)g_unk029e3c70;
+  }
+  return index + 1;
+}
 
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc nu2api/nu3d_includes.cpp
@@ -528,6 +598,56 @@ void NuCameraTransformScreenClip(NUVEC *screen, NUVEC *world, i32 count,
     while (world < end) {
       NuVecMtxTransformH(screen++, world++, &vpc_vport_mtx);
     }
+  }
+}
+
+// from saga-pc nu2api/nu3d_includes.cpp
+// FUNCTION: LEGOBATMAN 0x007166f0
+void FUN_007166f0(NUVEC *screen, NUVEC *world, i32 count, NUMTX *matrix) {
+  NUMTX transform;
+  NUVEC *end = world + count;
+  if (matrix != NULL) {
+    NuMtxMulH(&transform, matrix, &g_unk009a7010);
+  } else {
+    transform = g_unk009a7010;
+  }
+  while (world < end) {
+    NuVecMtxTransformH(screen++, world++, &transform);
+  }
+}
+
+// from saga-pc nu2api/nu3d_includes.cpp
+// FUNCTION: LEGOBATMAN 0x00716770
+void FUN_00716770(NUVEC *screen, NUVEC *world, i32 count, NUMTX *matrix) {
+  NUMTX transform;
+  NUVEC *end = world + count;
+  if (matrix != NULL) {
+    NuMtxMulH(&transform, matrix, (NUMTX *)g_unk009a70d0);
+  } else {
+    transform = *(NUMTX *)g_unk009a70d0;
+  }
+  while (world < end) {
+    NuVecMtxTransformH(screen++, world++, &transform);
+  }
+}
+
+// 0x00692950 is a jmp thunk to NuVec4MtxTransformVU0.
+void FUN_00692950(NUVEC4 *out, NUVEC4 *in, NUMTX *m);
+
+// name is a pairing hint (saga-pc-guess): verify
+// from saga-pc nu2api/nu3d_includes.cpp
+// FUNCTION: LEGOBATMAN 0x007167f0
+extern "C" void NuCameraTransformScreenVU0(NUVEC4 *screen, NUVEC4 *world,
+                                           i32 count, NUMTX *matrix) {
+  NUMTX transform;
+  NUVEC4 *end = world + count;
+  if (matrix != NULL) {
+    NuMtxMulVU0(&transform, matrix, (NUMTX *)g_unk009a70d0);
+  } else {
+    transform = *(NUMTX *)g_unk009a70d0;
+  }
+  while (world < end) {
+    FUN_00692950(screen++, world++, &transform);
   }
 }
 
@@ -815,6 +935,36 @@ void BoxTreeRndrRec(NUVISIBOXTREE *tree, u8 *results, NUVISIBOXTREENODE *node,
   }
 }
 
+// GLOBAL: LEGOBATMAN 0x029f3fc8
+extern i32 g_unk029f3fc8;
+
+struct NuBoxTreeVisibility {
+  i32 instance_count;  // 0x00
+  u32 unknown_04;      // 0x04
+  NUVISIBOXTREE *tree; // 0x08
+  u32 unknown_0c[5];   // 0x0c
+  u8 *clip_results;    // 0x20
+  u32 unknown_24;      // 0x24
+  u32 state;           // 0x28
+};
+
+// name is a pairing hint (saga-pc-guess): verify
+// from saga-pc nu2api/nu3d_includes.cpp
+// FUNCTION: LEGOBATMAN 0x00717300
+void NuVisiBoxTree(NuBoxTreeVisibility *visibility, NUGSCN *scene) {
+  if (visibility->tree != NULL && g_unk029f3fc8 != 0) {
+    for (u32 i = 0; i < visibility->tree->root_count; ++i) {
+      NUVISIBOXTREE *tree = visibility->tree;
+      BoxTreeRndrRec(tree, visibility->clip_results,
+                     &tree->nodes[tree->roots[i]], visibility->instance_count,
+                     tree->far_clip[i], scene);
+    }
+    visibility->state |= 8;
+  } else {
+    visibility->state &= ~8;
+  }
+}
+
 extern void *g_timeBarTable[16];
 void Unk_006fceb0(void);
 
@@ -829,3 +979,20 @@ i32 TimeBarAddSet(void *timebar) {
   Unk_006fceb0();
   return 0;
 }
+
+// g_timeBarTable[0] is the slot TimeBarAddSet reports as -1.
+// FUNCTION: LEGOBATMAN 0x007173a0
+static __declspec(noinline) void TimeBarRemoveSet(i32 set) {
+  g_timeBarTable[set + 1] = NULL;
+}
+
+// Keeps TimeBarRemoveSet alive and static: its callers are not known.
+void Unk_InlineUser_007173a0(i32 set) { TimeBarRemoveSet(set); }
+
+// FUNCTION: LEGOBATMAN 0x007173b0
+static __declspec(noinline) void *TimeBarGetSet(i32 set) {
+  return g_timeBarTable[set + 1];
+}
+
+// Keeps TimeBarGetSet alive and static: its callers are not known.
+void *Unk_InlineUser_007173b0(i32 set) { return TimeBarGetSet(set); }

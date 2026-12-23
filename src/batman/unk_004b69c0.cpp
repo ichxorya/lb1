@@ -79,11 +79,11 @@ static void UpdateMissionIconX(MISSIONSYS *system, i32 initialize) {
   }
 }
 
-// Keeps UpdateMissionIconX alive until its real callers are matched.
-void Unk_Caller_004b6a70(MISSIONSYS *system) { UpdateMissionIconX(system, 1); }
-
 struct MS_MISSION {
-  u8 pad00[0x10];
+  i16 find_character; // 0x00
+  u8 pad02[2];
+  i16 name_id; // 0x04
+  u8 pad06[0xa];
   u16 time;
   u8 pad12[6];
 };
@@ -96,7 +96,8 @@ struct MS_ACTIVE {
 struct MS_SYS {
   MS_MISSION *missions;
   MS_ACTIVE *active_mission;
-  u8 pad08[0x15];
+  u8 pad08[0x14];
+  u8 count; // 0x1c
   u8 state;
 };
 extern MS_SYS *MissionSys;
@@ -149,6 +150,21 @@ extern MS_LDATA *LDataList;
 extern MS_LDATA *NewLData;
 static f32 MissionsAlpha;        // 0x009cb020
 static f32 MissionIconScale[20]; // 0x009caf30
+
+// from saga-pc legogame/missions.cpp
+// FUNCTION: LEGOBATMAN 0x004b6b80
+void MenuInitMissions(MENU *menu) {
+  MISSIONSYS *system = (MISSIONSYS *)MissionSys;
+  i32 index;
+  MissionsAlpha = 0.0f;
+  if (system == 0) {
+    return;
+  }
+  for (index = 0; index < system->count; ++index) {
+    MissionIconScale[index] = index == MissionMenuSelection ? 1.0f : 0.0f;
+  }
+  UpdateMissionIconX(system, 1);
+}
 
 void InitMission(MISSIONSYS *system, i32 index);
 void GameAudio_PlaySfx(i32 sfx, nuvec_s *position, i32 flags, i32 volume);
@@ -239,6 +255,195 @@ void MenuUpdateMissions(MENU *menu) {
   }
 }
 
+struct IconDrawName;
+struct nuhspecial_s;
+struct Unk4b7890Player {
+  char pad0[0x1e8];
+  u64 collision_identity_mask; // 0x1e8
+  u64 collision_contact_mask;  // 0x1f0
+  char pad1f8[4];
+  u32 b1fc; // 0x1fc
+  char pad200[0x24c - 0x200];
+  i8 player_index; // 0x24c
+  char pad24d[0x257 - 0x24d];
+  u8 dead; // 0x257
+  char pad258[0x1144 - 0x258];
+  IconDrawName *icon_name; // 0x1144
+  char pad1148[0x1648 - 0x1148];
+};
+extern Unk4b7890Player *Player[];
+
+struct MS_SAVE {
+  u8 pad00[0x7c60];
+  f32 best_times[20]; // 0x7c60
+  u8 completed[20];   // 0x7cb0
+};
+// GLOBAL: LEGOBATMAN 0x009c59cc
+extern MS_SAVE *g_unk009c59cc;
+// GLOBAL: LEGOBATMAN 0x00ab092c
+extern i32 g_unk00ab092c; // gold brick for mission
+// GLOBAL: LEGOBATMAN 0x00941624
+extern f32 MissionIconBaseSize;
+// GLOBAL: LEGOBATMAN 0x00941628
+extern f32 MissionIconSelectedSize;
+// GLOBAL: LEGOBATMAN 0x00941634
+extern f32 MissionIconY;
+// GLOBAL: LEGOBATMAN 0x00941638
+extern f32 MissionNameY;
+// GLOBAL: LEGOBATMAN 0x0094163c
+extern f32 MissionNameScale;
+// GLOBAL: LEGOBATMAN 0x00941640
+extern f32 MissionBestBrickX;
+// GLOBAL: LEGOBATMAN 0x00941644
+extern f32 MissionBestTimeX;
+// GLOBAL: LEGOBATMAN 0x00941648
+extern f32 MissionBestTimeY;
+// GLOBAL: LEGOBATMAN 0x0094164c
+extern f32 MissionBestTimeScale;
+// GLOBAL: LEGOBATMAN 0x0093e9e4
+extern f32 HubEpisodeTitleY;
+// GLOBAL: LEGOBATMAN 0x009437e8
+extern f32 g_unk009437e8; // drop-in alpha
+// GLOBAL: LEGOBATMAN 0x00943810
+extern f32 g_unk00943810; // player icon size
+// GLOBAL: LEGOBATMAN 0x00943814
+extern f32 g_unk00943814; // player icon x
+// GLOBAL: LEGOBATMAN 0x009cda80
+extern i16 MissionMenuInstructionText;
+// GLOBAL: LEGOBATMAN 0x009cd8bc
+extern i16 g_unk009cd8bc;
+// GLOBAL: LEGOBATMAN 0x009cd878
+extern "C" i16 g_unk009cd878;
+// GLOBAL: LEGOBATMAN 0x009cda70
+extern i16 g_unk009cda70;
+// GLOBAL: LEGOBATMAN 0x009cda6c
+extern i16 g_unk009cda6c;
+// GLOBAL: LEGOBATMAN 0x009cd8c4
+extern i16 g_unk009cd8c4;
+// GLOBAL: LEGOBATMAN 0x00aca814
+extern i16 HubFreePlayModel[2];
+
+void Hub_DrawImportantBrick(i32 object, f32 x, f32 y, f32 alpha, i32 count,
+                            i32 total);
+void Text3DEx(char *text, f32 x, f32 y, f32 z, f32 sx, f32 sy, f32 sz,
+              u32 alignment, u32 red, u32 green, u32 blue, u8 alpha);
+extern "C" void SmartTextEx(char *text, f32 x, f32 y, f32 z, f32 x_scale,
+                            f32 y_scale, f32 z_scale, u32 alignment, u8 red,
+                            u8 green, u8 blue, f32 max_width, i32 max_lines,
+                            void *message_box, i32 suppress_draw, i32 alpha);
+extern "C" int NuSPrintf(char *buf, char *fmt, ...);
+void FUN_0061f8f0(i32 id, IconDrawName *name, f32 x, f32 y, f32 z, f32 scale,
+                  i32 special_index, f32 alpha_a, f32 alpha_b, i32 draw_icon,
+                  nuhspecial_s *special);
+void DrawPlayerIconPrompts(i32 active0, i32 select0, f32 alpha0, i32 other0,
+                           i32 back0, i32 alternate0, i32 selecting0,
+                           i32 active1, i32 select1, f32 alpha1, i32 other1,
+                           i32 back1, i32 alternate1, i32 selecting1);
+
+// from saga-pc legogame/missions.cpp
+// FUNCTION: LEGOBATMAN 0x004b6f50
+void MenuDrawMissions(MENU *menu) {
+  f32 alpha;
+  f32 opacity;
+  f32 size;
+  f32 absolute_x;
+  i32 i;
+  char time[64];
+  char text[64];
+  i32 select0;
+  i32 back0;
+  i32 status0;
+  i32 select1;
+  i32 back1;
+  i32 status1;
+  char *temp3;
+  if (MenuStopDraw) {
+    return;
+  }
+  alpha = MenuAlpha;
+  temp3 = TTab[MissionSys->missions[MissionMenuSelection].name_id];
+  SmartTextEx(temp3, 0.0f, MissionNameY, 1.0f, MissionNameScale,
+              MissionNameScale, MissionNameScale, 0, 255, 191, 0, 1.7f, 1, 0, 0,
+              (i32)(128.0f * MissionsAlpha * alpha));
+  SmartTextEx(TTab[MissionMenuInstructionText], 0.0f, 0.525f, 1.0f,
+              MissionNameScale, MissionNameScale, MissionNameScale, 0, 255, 255,
+              255, 1.25f, 1, 0, 0, (i32)(96.0f * alpha));
+  if (g_unk009c59cc->completed[MissionMenuSelection] != 0) {
+    opacity = alpha * MissionsAlpha;
+    if (opacity > 0.0f) {
+      if (g_unk00ab092c != 0) {
+        Hub_DrawImportantBrick(0xb5, MissionBestBrickX, HubEpisodeTitleY + 0.1f,
+                               opacity, -1, -1);
+      }
+      Text_MakeTime(g_unk009c59cc->best_times[MissionMenuSelection], 0, 1, 1,
+                    time);
+      NuSPrintf(text, "~0(~2%s~0)", time);
+      Text3DEx(text, MissionBestTimeX, MissionBestTimeY, 1.0f,
+               MissionBestTimeScale, MissionBestTimeScale, MissionBestTimeScale,
+               0, 0, 255, 0, (u8)(opacity * 128.0f));
+    }
+  }
+  for (i = 0; i < MissionSys->count; ++i) {
+    opacity = (MissionIconScale[i] * 0.3f + 0.7f) * alpha;
+    absolute_x = NuFabs(MissionIconX[i] - 0.0f);
+    if (!(absolute_x > 1.0f)) {
+      if (absolute_x > 0.5f) {
+        opacity *= 1.0f - (absolute_x - 0.5f) * 2.0f;
+      }
+      if (opacity > 0.0f) {
+        FUN_0061f8f0(MissionSys->missions[i].find_character, 0, MissionIconX[i],
+                     MissionIconY, 0.0f,
+                     MissionIconBaseSize +
+                         MissionIconScale[i] *
+                             (MissionIconSelectedSize - MissionIconBaseSize),
+                     g_unk009c59cc->completed[i] != 0 ? 0x87 : 0x86, opacity,
+                     (i == MissionMenuSelection && menu_flash ? 0.7f : 1.0f) *
+                         opacity,
+                     1, 0);
+      }
+    }
+  }
+  size = MissionActivePlayer[0] ? 1.0f : g_unk009437e8;
+  FUN_0061f8f0(HubFreePlayModel[0], Player[0] ? Player[0]->icon_name : 0,
+               -g_unk00943814, STATSPOSY, 0.0f, g_unk00943810, 0x85, size, size,
+               1, 0);
+  size = MissionActivePlayer[1] ? 1.0f : g_unk009437e8;
+  FUN_0061f8f0(HubFreePlayModel[1], Player[1] ? Player[1]->icon_name : 0,
+               g_unk00943814, STATSPOSY, 0.0f, g_unk00943810, 0x84, size, size,
+               1, 0);
+  if (MissionActivePlayer[0] != 0 && MissionActivePlayer[1] != 0) {
+    const i16 select = g_unk009cd8bc;
+    const i16 back = g_unk009cd878;
+    const i16 status = g_unk009cda70;
+    const i16 unselect = g_unk009cd8c4;
+    if (MissionSelected(0) != 0) {
+      select0 = -1;
+      back0 = unselect;
+      status0 = g_unk009cda6c;
+    } else {
+      select0 = select;
+      back0 = back;
+      status0 = status;
+    }
+    if (MissionSelected(1) != 0) {
+      select1 = -1;
+      back1 = unselect;
+      status1 = g_unk009cda6c;
+    } else {
+      select1 = select;
+      back1 = back;
+      status1 = status;
+    }
+  } else {
+    select0 = select1 = g_unk009cd8bc;
+    back0 = back1 = g_unk009cd878;
+    status0 = status1 = g_unk009cda70;
+  }
+  DrawPlayerIconPrompts(MissionActivePlayer[0], select0, 1.0f, -1, back0, -1,
+                        status0, MissionActivePlayer[1], select1, 1.0f, -1,
+                        back1, -1, status1);
+}
+
 struct MENU {
   f32 menu_time;
 };
@@ -295,23 +500,10 @@ struct Unk4b7890Obj {
   char pad0[0x1d];
   u8 mode;
 };
-struct Unk4b7890Player {
-  char pad0[0x1e8];
-  u64 collision_identity_mask; // 0x1e8
-  u64 collision_contact_mask;  // 0x1f0
-  char pad1f8[4];
-  u32 b1fc; // 0x1fc
-  char pad200[0x24c - 0x200];
-  i8 player_index; // 0x24c
-  char pad24d[0x257 - 0x24d];
-  u8 dead; // 0x257
-  char pad258[0x1648 - 0x258];
-};
 void SetBonusWinner(i32 player);
 extern "C" void NewMenuBatte(i32 a, i32 b, i32 c);
 void ClearUnk5d31f0Slots(void);
 void GameAudio_PlaySfx(i32 sfx, nuvec_s *position, i32 flags, i32 volume);
-extern Unk4b7890Player *Player[];
 
 // FUNCTION: LEGOBATMAN 0x004b7890
 void FUN_004b7890(Unk4b7890Obj *obj, i32 mode, i32 b) {

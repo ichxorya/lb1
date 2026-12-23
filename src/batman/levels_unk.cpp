@@ -918,7 +918,7 @@ static inline void Unk0050b6a0Set(f32 *v, f32 x, f32 y, f32 z, f32 w) {
 // The original subtracts in 16 bits: its NuASin returns a u16 angle.
 static __forceinline i16 Unk0050b6a0Angle(f32 sine) {
   i16 a = 0x4000;
-  a -= ((u16 (*)(f32))NuASin)(sine);
+  a -= ((u16(*)(f32))NuASin)(sine);
   return a;
 }
 
@@ -1203,6 +1203,9 @@ void FUN_0050ab50(void) {
 
 // FUNCTION: LEGOBATMAN 0x005104d0
 void Unk_005104d0(void) {}
+
+// FUNCTION: LEGOBATMAN 0x005104e0
+void Unk_005104e0(void) { g_unk009cefb8->pad4 = 1; }
 
 // FUNCTION: LEGOBATMAN 0x005104f0
 void Unk_005104f0(void) {}
@@ -2487,6 +2490,7 @@ public:
   void DumpLevel(WORLDINFO_s *world);
   void Update(f32 dt);
   static i32 AllowPlayerDropOut();
+  static f32 FUN_00512f20();
   static i32 AreVillainLevelsAvailable();
   void InitializePerm(SecurityCameraType type, variptr_u *buffer,
                       variptr_u *buffer_end);
@@ -2527,6 +2531,10 @@ struct __declspec(align(16)) VuMtx {
 
   void SetTranslation(const VuVector &v);
   VuMtx FUN_00512c90(const VuMtx &b) const;
+  void FUN_00512c30(i32 *rot);
+  VuMtx &FUN_00512c50(const VuMtx &b);
+  void FUN_005133e0();
+  void FUN_00516690();
 };
 
 // FUNCTION: LEGOBATMAN 0x00512830
@@ -2582,6 +2590,15 @@ void VuMtx::SetTranslation(const VuVector &v) {
     t[i] = src[i];
   }
   t[3] = 1.0f;
+}
+
+// FUNCTION: LEGOBATMAN 0x00512c30
+void VuMtx::FUN_00512c30(i32 *rot) { FUN_00512830(m, rot); }
+
+// FUNCTION: LEGOBATMAN 0x00512c50
+VuMtx &VuMtx::FUN_00512c50(const VuMtx &b) {
+  NuMtxCopyInline(m, (f32 *)b.m);
+  return *this;
 }
 
 struct Unk00512e70 {
@@ -2702,6 +2719,11 @@ void Unk00513130::Update(f32 x) {
   }
 }
 
+extern f32 g_unk00969630[16];
+
+// FUNCTION: LEGOBATMAN 0x005133e0
+void VuMtx::FUN_005133e0() { NuMtxCopyInline(m, g_unk00969630); }
+
 // FUNCTION: LEGOBATMAN 0x005133f0
 void *FUN_005133f0(const char *a, const char *b, int c) {
   return g_dynamicMaterialManager.GetMaterial(a, b, c);
@@ -2764,6 +2786,7 @@ extern "C" SCMTL_s *NuSpecialGetMtl(nuhspecial_s *special, int index);
 class HiresTextureManager {
 public:
   i32 GetTexture_Internal(char *name, WORLDINFO_s *world);
+  static HiresTextureManager *FUN_00512f70();
 
   // GLOBAL: LEGOBATMAN 0x00ad2d78
   static HiresTextureManager m_oSingleton;
@@ -2803,6 +2826,14 @@ public:
 };
 
 i32 Episode_CountOpenAreas(i32 episode, i32 area);
+
+// FUNCTION: LEGOBATMAN 0x00512f20
+f32 SecurityCamera::FUN_00512f20() { return m_noFocusCameraTime; }
+
+// FUNCTION: LEGOBATMAN 0x00512f70
+HiresTextureManager *HiresTextureManager::FUN_00512f70() {
+  return &m_oSingleton;
+}
 
 // FUNCTION: LEGOBATMAN 0x00512f80
 i32 SecurityCamera::AllowPlayerDropOut() {
@@ -3390,6 +3421,30 @@ void ShopComputer::FUN_005160a0() {
   *(f32 *)(base + 0x4d8) = out;
   *(f32 *)(base + 0x334) = out;
 }
+
+// Stand-in for 0x00514520 (lives in unk_00514340.cpp): that TU's copy of the
+// header static.
+static __declspec(noinline) void Unk_00514520(f32 *dst, f32 *src) {
+  dst[0] = src[0];
+  dst[1] = src[1];
+  dst[2] = src[2];
+  dst[3] = src[3];
+  dst[4] = src[4];
+  dst[5] = src[5];
+  dst[6] = src[6];
+  dst[7] = src[7];
+  dst[8] = src[8];
+  dst[9] = src[9];
+  dst[10] = src[10];
+  dst[11] = src[11];
+  dst[12] = src[12];
+  dst[13] = src[13];
+  dst[14] = src[14];
+  dst[15] = src[15];
+}
+
+// FUNCTION: LEGOBATMAN 0x00516690
+void VuMtx::FUN_00516690() { Unk_00514520(m, g_unk00969630); }
 
 // FUNCTION: LEGOBATMAN 0x005166a0
 void ShopComputer::InitializePerm(char *name, variptr_u *buf, variptr_u *end) {
@@ -5352,6 +5407,49 @@ void FUN_0060eff0(WORLDINFO_s *world) {
   }
   if (g_unk00ab39dc != -1) {
     g_unk00ab39e0 = 1;
+  }
+}
+
+// GLOBAL: LEGOBATMAN 0x00acb710
+extern GameObject_s *g_unk00acb710; // CutDeadVehiclePlayer
+// GLOBAL: LEGOBATMAN 0x00ab089c
+extern u32 ResetBits;
+// GLOBAL: LEGOBATMAN 0x00ab3980
+extern GameObject_s *player;
+// GLOBAL: LEGOBATMAN 0x00ab3984
+extern GameObject_s *player2;
+// GLOBAL: LEGOBATMAN 0x009c5a5c
+extern i32 g_unk009c5a5c;
+// GLOBAL: LEGOBATMAN 0x009c5a58
+extern i32 g_unk009c5a58;
+// GLOBAL: LEGOBATMAN 0x009652c4
+extern i32 pickup_gizmotype_id;
+extern WORLDINFO_s *WORLD;
+void *NewCutScene(void *a, void *cutscene_sys, char *name, i32 b);
+void NewGameMode();
+void GizmoTypeStoreProgress(GIZMOSYS_s *gizmo_sys, void *world,
+                            i32 progress_index, i32 type_id, char *name);
+
+// FUNCTION: LEGOBATMAN 0x0060f050
+void FUN_0060f050(WORLDINFO_s *world, char *cutscene) {
+  g_unk00acb710 = NULL;
+  if (world != NULL &&
+      NewCutScene(NULL, world->cutscene_sys, cutscene, 0) != NULL) {
+    ResetBits |= 7;
+    if (player != NULL && ((u8 *)player)[0x257] != 0) {
+      g_unk00acb710 = player;
+    } else if (player2 != NULL && ((u8 *)player2)[0x257] != 0) {
+      g_unk00acb710 = player2;
+    }
+    g_unk009c5a5c = 1;
+  } else {
+    NewGameMode();
+    ResetBits |= 0x17;
+    g_unk009c5a58 = 1;
+    g_unk00a97d5c = 1;
+    GizmoTypeStoreProgress(WORLD->gizmoSys2b0c, WORLD,
+                           ((i8 *)WORLD->current_level)[0xd8],
+                           pickup_gizmotype_id, NULL);
   }
 }
 

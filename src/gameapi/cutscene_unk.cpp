@@ -33,7 +33,9 @@ struct CUTSCENEPLAYEROBJ_s {
 };
 
 struct instnugcutscene_s {
-  u8 pad0[0x88];
+  u8 pad0[0x18];
+  NUMTX matrix; // 0x18
+  u8 pad58[0x88 - 0x58];
   u32 flags88; // 0x88: 2 playing, 8 loop
   u8 pad8c[0x90 - 0x8c];
   f32 current_frame; // 0x90
@@ -713,6 +715,142 @@ void CS_fadescreen(NUFPAR *parser) { CS_fade(parser, 0); }
 // FUNCTION: LEGOBATMAN 0x00619740
 void CS_fadefog(NUFPAR *parser) { CS_fade(parser, 1); }
 
+struct CUT_LOAD_SUBTITLE {
+  i16 text_id;     // 0x00
+  u8 red;          // 0x02
+  u8 green;        // 0x03
+  u8 blue;         // 0x04
+  u8 alpha;        // 0x05
+  u8 alignment;    // 0x06: 1 top, 2 left, 4 bottom, 8 right
+  u8 pad7;         // 0x07
+  f32 start_frame; // 0x08
+  f32 end_frame;   // 0x0c
+  f32 x;           // 0x10
+  f32 y;           // 0x14
+  f32 x_scale;     // 0x18
+  f32 y_scale;     // 0x1c
+  f32 max_width;   // 0x20
+  f32 fade_time;   // 0x24
+};
+
+// GLOBAL: LEGOBATMAN 0x00963968
+extern u8 CUTSUBTITLEDEFAULT_R;
+// GLOBAL: LEGOBATMAN 0x00963969
+extern u8 CUTSUBTITLEDEFAULT_G;
+// GLOBAL: LEGOBATMAN 0x0096396a
+extern u8 CUTSUBTITLEDEFAULT_B;
+// GLOBAL: LEGOBATMAN 0x0096396b
+extern u8 CUTSUBTITLEDEFAULT_A;
+// GLOBAL: LEGOBATMAN 0x00acb7bc
+extern u8 CUTSUBTITLEDEFAULT_ALIGN;
+// GLOBAL: LEGOBATMAN 0x00acb7c0
+extern f32 CUTSUBTITLEDEFAULT_X;
+// GLOBAL: LEGOBATMAN 0x0096396c
+extern f32 CUTSUBTITLEDEFAULT_Y;
+// GLOBAL: LEGOBATMAN 0x00963970
+extern f32 CUTSUBTITLEDEFAULT_SCALEX;
+// GLOBAL: LEGOBATMAN 0x00963974
+extern f32 CUTSUBTITLEDEFAULT_SCALEY;
+// GLOBAL: LEGOBATMAN 0x00963978
+extern f32 CUTSUBTITLEDEFAULT_FITWIDTH;
+// GLOBAL: LEGOBATMAN 0x00a957f8
+extern char **TTab;
+
+i32 Text_GetMaxOverallStrings(void);
+
+// FUNCTION: LEGOBATMAN 0x00619760
+void CS_subtitle(NUFPAR *fp) {
+  if (CS_CutInfo->subtitle_data == NULL)
+    CS_CutInfo->subtitle_data = (void *)CS_buffptr->addr;
+  CUT_LOAD_SUBTITLE *subtitle =
+      &((CUT_LOAD_SUBTITLE *)
+            CS_CutInfo->subtitle_data)[CS_CutInfo->subtitle_count];
+  subtitle->text_id = -1;
+  subtitle->red = CUTSUBTITLEDEFAULT_R;
+  subtitle->green = CUTSUBTITLEDEFAULT_G;
+  subtitle->blue = CUTSUBTITLEDEFAULT_B;
+  subtitle->alpha = CUTSUBTITLEDEFAULT_A;
+  subtitle->alignment = CUTSUBTITLEDEFAULT_ALIGN;
+  subtitle->start_frame = 0.0f;
+  subtitle->end_frame = 0.0f;
+  subtitle->x = CUTSUBTITLEDEFAULT_X;
+  subtitle->y = CUTSUBTITLEDEFAULT_Y;
+  subtitle->x_scale = CUTSUBTITLEDEFAULT_SCALEX;
+  subtitle->y_scale = CUTSUBTITLEDEFAULT_SCALEY;
+  subtitle->max_width = CUTSUBTITLEDEFAULT_FITWIDTH;
+  subtitle->fade_time = 0.0f;
+  while (NuFParGetWord(fp) != 0) {
+    if (NuStrICmp(fp->word_buf, "text_id") == 0) {
+      subtitle->text_id = (i16)NuFParGetInt(fp);
+    } else if (NuStrICmp(fp->word_buf, "colour") == 0) {
+      subtitle->red = (u8)(NuFParGetFloat(fp) * 255.0f);
+      subtitle->green = (u8)(NuFParGetFloat(fp) * 255.0f);
+      subtitle->blue = (u8)(NuFParGetFloat(fp) * 255.0f);
+      subtitle->alpha = (u8)(NuFParGetFloat(fp) * 128.0f);
+    } else if (NuStrICmp(fp->word_buf, "r") == 0) {
+      subtitle->red = (u8)(NuFParGetFloat(fp) * 255.0f);
+    } else if (NuStrICmp(fp->word_buf, "g") == 0) {
+      subtitle->green = (u8)(NuFParGetFloat(fp) * 255.0f);
+    } else if (NuStrICmp(fp->word_buf, "b") == 0) {
+      subtitle->blue = (u8)(NuFParGetFloat(fp) * 255.0f);
+    } else if (NuStrICmp(fp->word_buf, "a") == 0) {
+      subtitle->alpha = (u8)(NuFParGetFloat(fp) * 128.0f);
+    } else if (NuStrICmp(fp->word_buf, "align") == 0) {
+      if (NuStrICmp(fp->word_buf, "centre") == 0) {
+        subtitle->alignment = 0;
+      } else if (NuStrICmp(fp->word_buf, "top") == 0) {
+        subtitle->alignment = 1;
+      } else if (NuStrICmp(fp->word_buf, "top_right") == 0) {
+        subtitle->alignment = 1 | 8;
+      } else if (NuStrICmp(fp->word_buf, "right") == 0) {
+        subtitle->alignment = 8;
+      } else if (NuStrICmp(fp->word_buf, "bottom_right") == 0) {
+        subtitle->alignment = 4 | 8;
+      } else if (NuStrICmp(fp->word_buf, "bottom") == 0) {
+        subtitle->alignment = 4;
+      } else if (NuStrICmp(fp->word_buf, "bottom_left") == 0) {
+        subtitle->alignment = 4 | 2;
+      } else if (NuStrICmp(fp->word_buf, "left") == 0) {
+        subtitle->alignment = 2;
+      } else if (NuStrICmp(fp->word_buf, "top_left") == 0) {
+        subtitle->alignment = 1 | 2;
+      }
+    } else if (NuStrICmp(fp->word_buf, "start_time") == 0) {
+      subtitle->start_frame = NuFabs(NuFParGetFloat(fp));
+    } else if (NuStrICmp(fp->word_buf, "end_time") == 0) {
+      subtitle->end_frame = NuFabs(NuFParGetFloat(fp));
+    } else if (NuStrICmp(fp->word_buf, "pos") == 0) {
+      subtitle->x = NuFParGetFloat(fp);
+      subtitle->y = NuFParGetFloat(fp);
+    } else if (NuStrICmp(fp->word_buf, "x") == 0) {
+      subtitle->x = NuFParGetFloat(fp);
+    } else if (NuStrICmp(fp->word_buf, "y") == 0) {
+      subtitle->y = NuFParGetFloat(fp);
+    } else if (NuStrICmp(fp->word_buf, "scale") == 0) {
+      subtitle->y_scale = subtitle->x_scale = NuFParGetFloat(fp);
+    } else if (NuStrICmp(fp->word_buf, "x_scale") == 0) {
+      subtitle->x_scale = NuFParGetFloat(fp);
+    } else if (NuStrICmp(fp->word_buf, "y_scale") == 0) {
+      subtitle->y_scale = NuFParGetFloat(fp);
+    } else if (NuStrICmp(fp->word_buf, "fit_width") == 0) {
+      subtitle->max_width = NuFabs(NuFParGetFloat(fp));
+    } else if (NuStrICmp(fp->word_buf, "fade_time") == 0) {
+      subtitle->fade_time = NuFabs(NuFParGetFloat(fp));
+    }
+  }
+  if (subtitle->text_id >= 0 &&
+      subtitle->text_id < Text_GetMaxOverallStrings() &&
+      TTab[subtitle->text_id] != NULL &&
+      subtitle->end_frame > subtitle->start_frame) {
+    if (subtitle->fade_time > 0.0f &&
+        subtitle->fade_time * 2.0f >
+            subtitle->end_frame - subtitle->start_frame)
+      subtitle->fade_time = 0.0f;
+    CS_buffptr->addr += sizeof(CUT_LOAD_SUBTITLE);
+    CS_CutInfo->subtitle_count++;
+  }
+}
+
 // Keeps the header-static copies above alive until their real callers are
 // matched.
 void Unk_InlineUser_cutscene_unk(f32 *v, f32 a, i32 i) {
@@ -1335,6 +1473,48 @@ static void CutSceneUpdateTextureAnimationsPrivate(CUTINFO *cut) {
   }
 }
 
+typedef struct cut_load_character_s CUT_LOAD_CHARACTER;
+struct cut_load_character_s {
+  u8 pad0[0x5c];
+  u8 flags; // 0x5c: 2 model only
+};
+struct CutEvalCharacterInstance {
+  struct CutEvalObject *model;
+};
+struct CutEvalObject {
+  u8 pad0[0x5c];
+  NUVEC position; // 0x5c
+  u8 pad68[0xb8 - 0x68];
+  NUMTX transform; // 0xb8
+};
+
+void NuGCutCharAnimProcess(CUT_LOAD_CHARACTER *character, f32 frame,
+                           NUMTX *matrix, i32 *visible, u32 *animation_index,
+                           f32 *animation_rate, f32 *blend_time,
+                           f32 *start_frame, i32 *layer_mask);
+void NuMtxMul(NUMTX *m, NUMTX *m0, NUMTX *m1);
+
+// FUNCTION: LEGOBATMAN 0x0061b290
+void CutScene_EvalCharacter(instnugcutscene_s *owner, void *load,
+                            CutEvalCharacterInstance *instance,
+                            CUT_LOAD_CHARACTER *character, f32 frame) {
+  CutEvalObject *object = 0;
+  NUMTX matrix;
+  i32 visible;
+  if ((character->flags & 2) == 0) {
+    object = instance->model;
+  }
+  NuGCutCharAnimProcess(character, frame, &matrix, &visible, 0, 0, 0, 0, 0);
+  instnugcutscene_s *state = owner;
+  if ((state->flags88 & 0x80) != 0) {
+    NuMtxMul(&matrix, &matrix, &state->matrix);
+  }
+  if (object != 0) {
+    object->transform = matrix;
+    object->position = *(NUVEC *)&matrix.m30;
+  }
+}
+
 // FUNCTION: LEGOBATMAN 0x0061b340
 static i32 CutScenePlayOncePrivate(CutWorld *world, CUTINFO *cut) {
   CUTSYS *system = world->cutscene_sys;
@@ -1559,6 +1739,53 @@ i32 FUN_0061b620(char *a, char *b) {
   return 0;
 }
 
+struct AnimHdrView;
+typedef struct cut_load_locator_s CUT_LOAD_LOCATOR;
+struct cut_load_locator_s {
+  u8 pad0[0x40];
+  NUVEC pivot; // 0x40
+  u8 pad4c[0x50 - 0x4c];
+  AnimHdrView *animation; // 0x50
+  u8 pad54[0x58 - 0x54];
+  u8 flags; // 0x58
+};
+struct DcoCutScene {
+  u8 pad0[4];
+  i16 blaster_object_0; // 0x4
+  i16 blaster_object_1; // 0x6
+};
+extern DcoCutScene *CutSceneSys;
+
+void NuAnimDataCalcTimeV2(AnimHdrView *animation, f32 frame,
+                          NUANIM_TIME2 *time);
+i32 NuGCutLocatorIsVisble(CUT_LOAD_LOCATOR *locator, f32 frame,
+                          NUANIM_TIME2 *time, f32 *scale, f32 *rate);
+f32 *NuGCutLocatorCalcMtx(CUT_LOAD_LOCATOR *locator, f32 frame, NUMTX *matrix,
+                          NUANIM_TIME2 *time);
+void NuMtxPreTranslate(numtx_s *m, nuvec_s *t);
+i32 Draw3DObjectMtx(struct WORLDINFO_s *world, i32 object_index, numtx_s *mtx);
+
+// FUNCTION: LEGOBATMAN 0x0061b690
+void LocatorFunction_Blaster(void *owner, void *system, void *instance,
+                             CUT_LOAD_LOCATOR *locator, f32 frame,
+                             NUMTX *parent, i32 unused) {
+  NUANIM_TIME2 time;
+  NuAnimDataCalcTimeV2(locator->animation, frame, &time);
+  if (NuGCutLocatorIsVisble(locator, frame, &time, 0, 0) == 0) {
+    return;
+  }
+  NUMTX matrix;
+  NuGCutLocatorCalcMtx(locator, frame, &matrix, &time);
+  if ((locator->flags & 4) != 0) {
+    NuMtxPreTranslate(&matrix, &locator->pivot);
+  }
+  if (parent != 0) {
+    NuMtxMul(&matrix, &matrix, parent);
+  }
+  Draw3DObjectMtx(0, CutSceneSys->blaster_object_0, &matrix);
+  Draw3DObjectMtx(0, CutSceneSys->blaster_object_1, &matrix);
+}
+
 struct CutResetState {
   i32 pad0;
   f32 blend_progress; // 0x4
@@ -1706,6 +1933,9 @@ void bgLoadStreamCutScene_0061b970(void *);
 void bgAckStreamCutScene_0061b960(void *);
 struct BGPROCREQ *bgPostRequest(void *fn, void *param, void *data, int size);
 void NuGCutSceneSysPostBackgroundLoad_006c91b0();
+
+// FUNCTION: LEGOBATMAN 0x0061b960
+void bgAckStreamCutScene_0061b960(void *param) { g_streamCutIssued_acb7fc = 0; }
 
 // FUNCTION: LEGOBATMAN 0x0061b990
 void CutScenes_BGLoadManager() {

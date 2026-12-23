@@ -81,6 +81,10 @@ Same-TU inlining, header statics, what VC8 knows about the rest of the TU, and T
   of byte-identical functions (calls masked) and names the copy already matched,
   so each remaining copy is an annotation in its own TU. A prototype used from C
   and C++ TUs wants `struct tag` parameter types (NuVecNorm).
+- [confirmed] **A 10-byte `mov eax, offset global; jmp copy`** is `NuMtxCopyInline(dst, global)`
+  with `dst` passed on untouched in `ecx`. So the function itself takes `dst` in `ecx`: a
+  member function (0x00499ff0), `__fastcall` (0x005c71c0, and 0x00728910 with `NuMtxCopyRaw`),
+  or a `static __declspec(noinline)` with an `Unk_InlineUser_` caller (0x00426fc0, 0x004fe0b0).
 
 ## VC8's own STL
 
@@ -100,6 +104,10 @@ Do not write them by hand: one explicit instantiation under the annotation match
 - [confirmed] **A forwarder that loads an argument early only to fill a tag slot**
   (`mov ecx, [dest]`) is the inlined chain: call an inline wrapper with `_Move_cat(dest)`,
   which takes `T *const &`, as an unused argument (0x006fb740, 0x006fb770, 0x006fa5d0).
+- [confirmed] **A 7-byte `push ecx; mov al, [esp+3]; pop ecx; ret`** returns an empty tag struct
+  nobody set: instantiate `std::_Ptr_cat<T *, T *>` (0x0069df40, 0x0069df90) or `std::_Move_cat`
+  (0x0069e040). With no STL type known, `struct Cat {}; Cat f(void) { Cat c; return c; }`
+  gives the same bytes (0x006f3440, 0x006f3450).
 
 ## translation unit boundaries
 

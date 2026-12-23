@@ -306,16 +306,38 @@ extern NUVEC g_unk00965854;
 extern NUVEC g_unk029f1bdc;
 // GLOBAL: LEGOBATMAN 0x029f1be8
 extern i32 g_unk029f1be8;
+// GLOBAL: LEGOBATMAN 0x029f1bec
+extern NUVEC4 g_unk029f1bec;
 // GLOBAL: LEGOBATMAN 0x029f1bfc
 extern i32 g_unk029f1bfc;
 i32 NuRndrSetSpecularLightPS(const NUVEC *direction, const NUVEC4 *intensity);
 
 static __forceinline i32 LightingSetSpecularLight(NUVEC *direction,
                                                   NUVEC4 *intensity) {
-  g_unk029f1bdc = *direction;
-  g_unk029f1be8 = 0;
-  g_unk029f1bfc = 0;
+  if (direction != NULL) {
+    g_unk029f1bdc = *direction;
+    g_unk029f1be8 = 0;
+  } else {
+    g_unk029f1be8 = 1;
+  }
+  if (intensity != NULL) {
+    g_unk029f1bec = *intensity;
+    g_unk029f1bfc = 1;
+  } else {
+    g_unk029f1bfc = 0;
+  }
   return NuRndrSetSpecularLightPS(direction, intensity);
+}
+
+// FUNCTION: LEGOBATMAN 0x0063dad0
+static void FUN_0063dad0(NUVEC *direction, NUVEC4 *intensity) {
+  LightingSetSpecularLight(direction, intensity);
+}
+
+// Keeps FUN_0063dad0 alive and static until its caller is in this file.
+void Unk_InlineUser_0063dad0(NUVEC *a, NUVEC4 *b, NUVEC *c, NUVEC4 *d) {
+  FUN_0063dad0(a, b);
+  FUN_0063dad0(c, d);
 }
 
 static __forceinline void PanelLightScale(NUVEC *out, const NUVEC *in, f32 s) {
@@ -359,6 +381,18 @@ void FUN_0063e260(void *c, void *b, void *a) {
     rtlApplySetScale(a, b, c, 0, -1, 1.0f, 0);
   }
 }
+
+// GLOBAL: LEGOBATMAN 0x00851479
+extern const char g_str00851479[];
+
+// FUNCTION: LEGOBATMAN 0x0063e2a0
+const char *FUN_0063e2a0(void) { return g_str00851479; }
+
+// FUNCTION: LEGOBATMAN 0x0063e2b0
+char *rtlGetEnvSceneName(void) { return g_unk00960894->config_file; }
+
+// FUNCTION: LEGOBATMAN 0x0063e2c0
+void *FUN_0063e2c0(void) { return g_unk00960894->rtl_set; }
 
 // from saga-pc legoapi/lighting.cpp
 // FUNCTION: LEGOBATMAN 0x0063e2d0
@@ -1279,6 +1313,23 @@ void FUN_0063fd30(Unk63fd30Owner *owner) {
   }
 }
 
+// GLOBAL: LEGOBATMAN 0x00a95fe0
+extern f32 FRAMETIME;
+void FUN_0058e6f0(struct RtlUpdView *view, f32 v);
+
+// from saga-pc legoapi/lighting.cpp LightProcessCharacters
+// FUNCTION: LEGOBATMAN 0x0063fe20
+void FUN_0063fe20(void *set) {
+  FUN_0058e6f0((struct RtlUpdView *)set, FRAMETIME);
+  GameObject_s *object = Obj;
+  for (i32 i = 0; i < HIGHGAMEOBJECT; ++i, ++object) {
+    if ((object->flags1fc & 1) && (object->flags1fc & 0x1000)) {
+      ((LgoObj *)object)->flags |= 0x800;
+      LightGameObject((LgoObj *)object, set);
+    }
+  }
+}
+
 // FUNCTION: LEGOBATMAN 0x0063fe90
 void Unk_0063fe90(void) {}
 
@@ -1652,8 +1703,36 @@ void FreeGameObjectLights() {
 
 // GLOBAL: LEGOBATMAN 0x00ad0c18
 extern nuhspecial_s snake_hspecials[3];
+struct SnakeSegment_s {
+  NUVEC position;
+  f32 ground_height; // 0x0c
+  i32 yaw;           // 0x10
+  i32 pitch;         // 0x14
+};
+
+struct SnakeBody_s {
+  SnakeSegment_s segments[11];
+  f32 scale;         // 0x108
+  u16 segment_count; // 0x10c
+  u16 flags;         // 0x10e
+};
+
+struct SnakeObject_s {
+  u8 pad0[0x19c];
+  NUVEC lower_position; // 0x19c
+  u8 pad1a8[0x246 - 0x1a8];
+  u16 movement_angle; // 0x246
+  u8 pad248[0x530 - 0x248];
+  u8 lighting_packet[0x152c - 0x530]; // 0x530
+  f32 collision_scale;                // 0x152c
+  u8 pad1530[0x15f0 - 0x1530];
+  SnakeBody_s *snake_body; // 0x15f0
+};
+
 // GLOBAL: LEGOBATMAN 0x00ad0c40
-extern u32 snakebodies[0x440 / 4];
+extern SnakeBody_s snakebodies[4];
+// GLOBAL: LEGOBATMAN 0x00966538
+static f32 SnakeBodyDefaultScale = 1.0f;
 
 struct CHARACTERDATA_s {
   u32 pad0;
@@ -1713,6 +1792,27 @@ void InitSnakes(WORLDINFO_s *world) {
   NuSpecialFind(world->scn140, &snake_hspecials[2], "Snake_bit_3", 1);
 }
 
+// from saga-pc legoapi/snake.cpp CreateSnakeBody
+// FUNCTION: LEGOBATMAN 0x00641a40
+SnakeBody_s *FUN_00641a40(SnakeObject_s *object, i32 segment_count) {
+  for (i32 slot = 0; slot < 4; slot++) {
+    SnakeBody_s *body = &snakebodies[slot];
+    if ((body->flags & 1) == 0) {
+      object->snake_body = body;
+      body->scale = SnakeBodyDefaultScale;
+      body->flags |= 1;
+      body->segment_count = (u16)segment_count;
+      for (i32 index = 0; index < body->segment_count; index++) {
+        body->segments[index].yaw = object->movement_angle;
+        body->segments[index].pitch = 0;
+        body->segments[index].ground_height = 1000000000.0f;
+      }
+      return body;
+    }
+  }
+  return NULL;
+}
+
 i32 edppLoadPage(char *path, i32 a, nugscn_s *scene);
 void *InitGameDebris(variptr_u *buffer, variptr_u *buffer_end, i32 count,
                      i32 flags, char **debris_name, i32 page);
@@ -1739,32 +1839,6 @@ void FUN_006921e0(NUMTX *m, i32 *a);
 void NuMtxPreScale(NUMTX *m, NUVEC *s);
 i32 NuSpecialExistsFn(nuhspecial_s *sp);
 i32 NuSpecialDrawAt(nuhspecial_s *sp, NUMTX *mtx);
-
-struct SnakeSegment_s {
-  NUVEC position;
-  f32 ground_height; // 0x0c
-  i32 yaw;           // 0x10
-  i32 pitch;         // 0x14
-};
-
-struct SnakeBody_s {
-  SnakeSegment_s segments[11];
-  f32 scale;         // 0x108
-  u16 segment_count; // 0x10c
-  u16 pad10e;
-};
-
-struct SnakeObject_s {
-  u8 pad0[0x19c];
-  NUVEC lower_position; // 0x19c
-  u8 pad1a8[0x246 - 0x1a8];
-  u16 movement_angle; // 0x246
-  u8 pad248[0x530 - 0x248];
-  u8 lighting_packet[0x152c - 0x530]; // 0x530
-  f32 collision_scale;                // 0x152c
-  u8 pad1530[0x15f0 - 0x1530];
-  SnakeBody_s *snake_body; // 0x15f0
-};
 
 struct GameObject_s;
 void NuVecRotateY(nuvec_s *v, nuvec_s *v0, i32 angle);
@@ -2173,7 +2247,6 @@ struct Unk6425e0Obj {
   Unk6425e0P138 *p138;
 };
 extern Unk6425e0Cam *GameCam;
-extern f32 FRAMETIME;
 extern "C" void AddVariableShotDebrisEffectTimed1(i32 effect, f32 *pos,
                                                   i32 count, f32 time, i32 a,
                                                   i32 b, i32 c);

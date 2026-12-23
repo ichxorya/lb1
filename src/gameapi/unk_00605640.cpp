@@ -184,15 +184,21 @@ static void Whipper_Place(WHIPPER *w) {
     w->p8c = 0;
 }
 
-// Keeps Whipper_Place alive and static until its caller (0x00605a50) is in
-// this file.
-void Unk_InlineUser_006059a0(char *world, u32 *bits) {
-  char *base = *(char **)(world + 0x5204);
-  if (world != 0 && base != 0) {
-    for (i32 i = 0; i < *(i32 *)(world + 0x5208); i++) {
-      Whipper_Place((WHIPPER *)(*(char **)(world + 0x5204) + i * 0x90));
-      if (bits != 0 && i < 0x20)
-        ((WHIPPER *)(base + i * 0x90))->active = (bits[i >> 5] >> (i & 31)) & 1;
+// FUNCTION: LEGOBATMAN 0x00605a50
+void Whippers_Reset(void *world_ptr, void *unused, void *progress_ptr) {
+  WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+  WHIPPERPROGRESS *progress = (WHIPPERPROGRESS *)progress_ptr;
+  if (world == NULL || world->whippers == NULL)
+    return;
+  WHIPPER *record = world->whippers;
+  for (i32 i = 0; i < world->whipper_count; ++i, ++record) {
+    Whipper_Place(&world->whippers[i]);
+    if (progress != NULL && i < 32) {
+      i32 word = i / 32;
+      u32 bit = 1 << (i & 31);
+      record->visible = (progress->visible[word] & bit) != 0;
+      record->active = (progress->active[word] & bit) != 0;
+      record->whipped = (progress->whipped[word] & bit) != 0;
     }
   }
 }

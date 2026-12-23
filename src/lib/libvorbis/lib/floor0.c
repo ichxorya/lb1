@@ -231,6 +231,11 @@ vorbis_func_floor floor0_exportbundle={
 extern float COS_LOOKUP[];
 #define COS_LOOKUP_SZ 128
 
+// SYNTHETIC: LEGOBATMAN 0x00556f40 vorbis_ftoi
+
+// Keeps the out-of-line copy of vorbis_ftoi (os.h).
+int (*Unk_InlineUser_00556f40(void))(double) { return vorbis_ftoi; }
+
 // FUNCTION: LEGOBATMAN 0x00556f50
 void Unk_00556f50(void) {}
 
@@ -253,6 +258,14 @@ float FUN_00556fc0(float a){
   int i=vorbis_ftoi(d-.5);
 
   return FUN_00556fc0_table[i]+ (d-i)*(FUN_00556fc0_table[i+1]-FUN_00556fc0_table[i]);
+}
+
+// GLOBAL: LEGOBATMAN 0x0095d768
+extern float FUN_00557020_table[];
+
+// FUNCTION: LEGOBATMAN 0x00557020
+float FUN_00557020(int i){
+  return FUN_00557020_table[i];
 }
 
 extern float FUN_00557030_table1[];

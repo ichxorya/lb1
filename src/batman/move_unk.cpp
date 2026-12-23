@@ -301,7 +301,8 @@ struct MovePart {
   nuvec_s velocity; // 0x80
   char pad8c[0xbc - 0x8c];
   nuvec_s guided_target; // 0xbc
-  char padc8[0xd8 - 0xc8];
+  char padc8[0xd4 - 0xc8];
+  GameObject_s *owner;     // 0xd4
   GameObject_s *recipient; // 0xd8
   char padd8[0xe8 - 0xdc];
   f32 gravity; // 0xe8
@@ -2510,6 +2511,33 @@ void BobaRocket_Move(MovePart *part, f32 elapsed) {
     delta.y = -part->velocity.y;
     delta.z = -part->velocity.z;
     AddGameDebrisMom((APIDEBRISSYS_s *)WORLD->p138, 5, &next, count, &delta);
+  }
+}
+
+struct EXPLOSION {
+  u8 pad0[8];
+  GameObject_s *owner; // 0x08
+  u8 pad0c[0x24 - 0xc];
+  u32 flags; // 0x24
+};
+EXPLOSION *FUN_00415d00(nuvec_s *position, i32 flags, f32 radius);
+// GLOBAL: LEGOBATMAN 0x0085158c
+extern f32 g_unk0085158c;
+
+// FUNCTION: LEGOBATMAN 0x004cb2e0
+// from saga-pc legogame/move.cpp BobaRocket_Kill
+void BobaRocket_Kill(MovePart *part) {
+  EXPLOSION *explosion = FUN_00415d00(&part->position, 0x27, g_unk0085158c);
+  GameObject_s *owner;
+  if (explosion == 0 || g_unk00ad1178 == 0) {
+    return;
+  }
+  owner = part->owner;
+  if (owner != 0 && (owner == Player[0] || owner == Player[1]) &&
+      (owner->flags1fc & 1) != 0 && (owner->flags1fc & 0x1000) != 0 &&
+      (owner->b24c == 0 || owner->b24c == 1)) {
+    explosion->flags |= 0x10000;
+    explosion->owner = owner;
   }
 }
 

@@ -846,7 +846,6 @@ pc_addr,mac_addr,mac_name,demangled,method,round
 004aabe0,000c47cc,__Z17LC_BL_slide_speedP8nufpar_s,LC_BL_slide_speed(nufpar_s*),confirmed,0
 004aac00,000c47f2,__Z25LC_BL_lateral_slide_speedP8nufpar_s,LC_BL_lateral_slide_speed(nufpar_s*),confirmed,0
 004aacb0,000c4818,__Z18Credits_LoadImagesP11WORLDINFO_s,Credits_LoadImages(WORLDINFO_s*),strings,0
-004ab2f0,000c5d1e,__Z17ResetStatusScreenP11WORLDINFO_s,ResetStatusScreen(WORLDINFO_s*),order,1
 004ab420,000c5e08,__Z11FixUpLevelsv,FixUpLevels(),strings,0
 004adf10,000c48f6,__Z14WorldInfo_LoadP11WORLDINFO_s,WorldInfo_Load(WORLDINFO_s*),strings,0
 004b01d0,000cb47c,__Z10Batte_mainiPPc,"Batte_main(int, char**)",strings,0
@@ -860,7 +859,6 @@ pc_addr,mac_addr,mac_name,demangled,method,round
 004c70e0,000d8fac,__Z18DrawLightningBoltsP12GameObject_sS0_i,"DrawLightningBolts(GameObject_s*, GameObject_s*, int)",gapfill,1
 004c7390,000eea68,__Z13ForcePushCodeP12GameObject_sii,"ForcePushCode(GameObject_s*, int, int)",strings,0
 004c83e0,000d9220,__Z19FindForcePushTargetP12GameObject_sii,"FindForcePushTarget(GameObject_s*, int, int)",strings,0
-004cb910,000f0df8,__Z14Move_CHARACTERP12GameObject_s,Move_CHARACTER(GameObject_s*),strings,0
 004ccf20,000db9f4,__Z12PartStop_PooP6PART_s,PartStop_Poo(PART_s*),strings,0
 004ce720,000ec10e,__Z15TractorBeamCodeP12GameObject_s,TractorBeamCode(GameObject_s*),strings,0
 004ceac0,000e1974,__Z15Animate_VEHICLEP12GameObject_s,Animate_VEHICLE(GameObject_s*),confirmed,0
@@ -1077,8 +1075,6 @@ pc_addr,mac_addr,mac_name,demangled,method,round
 00512fe0,000fb3fe,__ZN14SecurityCamera13ActivateLevelEP11WORLDINFO_s,SecurityCamera::ActivateLevel(WORLDINFO_s*),strings,0
 00513070,000fafa0,__ZN14SecurityCamera9DumpLevelEP11WORLDINFO_s,SecurityCamera::DumpLevel(WORLDINFO_s*),confirmed,0
 005130e0,000fb00c,__ZN14SecurityCamera25AreVillainLevelsAvailableEv,SecurityCamera::AreVillainLevelsAvailable(),confirmed,0
-00513130,000fb066,__ZN14SecurityCamera16UpdateCharactersEf,SecurityCamera::UpdateCharacters(float),order,1
-00513240,000fb142,__ZN14SecurityCamera6UpdateEf,SecurityCamera::Update(float),order,1
 00513430,000fb63a,__ZN14SecurityCamera14InitializePermENS_18SecurityCameraTypeEP9variptr_uS2_,"SecurityCamera::InitializePerm(SecurityCamera::SecurityCameraType, variptr_u*, variptr_u*)",strings,0
 00513580,000fb47c,__ZN14SecurityCamera15InitializeLevelEP11WORLDINFO_s,SecurityCamera::InitializeLevel(WORLDINFO_s*),confirmed,0
 00514bd0,001066a8,__ZN12ShopComputer15InitializeLevelEP11WORLDINFO_s,ShopComputer::InitializeLevel(WORLDINFO_s*),strings,0
@@ -1224,14 +1220,9 @@ pc_addr,mac_addr,mac_name,demangled,method,round
 00533670,001d6d36,_oaEndBenchmark,_oaEndBenchmark,confirmed,0
 005336a0,001d6d8e,__Z7Cleanupv,Cleanup(),confirmed,0
 005339b0,001d6e1c,_oaGetNextCommand,_oaGetNextCommand,confirmed,0
-00533a00,001d6ed4,_oaAddFrameValue,_oaAddFrameValue,order,1
 00533a80,001d6f4e,_oaInit,_oaInit,confirmed,0
 00533cb0,001b067a,_NuSoundSystemResume,_NuSoundSystemResume,confirmed,0
 00534ff0,001b2198,_NuSoundInitPS,_NuSoundInitPS,strings,0
-00535110,001b230a,_NuSoundPlayPri,_NuSoundPlayPri,order,2
-005351e0,001b23be,_NuSoundPlay,_NuSoundPlay,order,2
-005352a0,001b2540,_NuSoundPlay3d,_NuSoundPlay3d,order,2
-00535470,001b27a8,__ZN10NUAPIAudio17InstanceSetVolumeEil,"NUAPIAudio::InstanceSetVolume(int, long)",order,2
 005354c0,001b27ea,_NuSoundPlay3dLoopSfx,_NuSoundPlay3dLoopSfx,gapfill,1
 00535b60,001b169c,_NuSoundAddRumble,_NuSoundAddRumble,calls,1
 00535c10,001b1700,_NuSoundStopStereo,_NuSoundStopStereo,strings,0
@@ -1907,7 +1898,7 @@ pc_addr,mac_addr,mac_name,demangled,method,round
 0059a7a0,00255582,_SetMiniAnimTimeRandom,_SetMiniAnimTimeRandom,confirmed,0
 0059a7f0,0025560e,_SetAnimTimeRandom,_SetAnimTimeRandom,confirmed,0
 0059a840,0025569a,_GetAnimTimeRandom,_GetAnimTimeRandom,confirmed,0
-0059ab00,00257b3a,_UpdateAnimPacket,_UpdateAnimPacket,calls,1
+0059ab00,00257b3a,_UpdateAnimPacket,_UpdateAnimPacket,confirmed,0
 0059b220,002558c0,_AnimPacket_MiniToFull,_AnimPacket_MiniToFull,confirmed,0
 0059b2a0,00255936,_AnimPacket_FullToMini,_AnimPacket_FullToMini,confirmed,0
 0059b310,002593ae,_UpdateMiniAnimPacket,_UpdateMiniAnimPacket,confirmed,0
@@ -2335,7 +2326,6 @@ pc_addr,mac_addr,mac_name,demangled,method,round
 005c5d80,002ecc3e,__ZNK18InteractiveDisplay24GetCharacterIconMaterialEP11WORLDINFO_sii,"InteractiveDisplay::GetCharacterIconMaterial(WORLDINFO_s*, int, int) const",confirmed,0
 005c5df0,002eccba,__ZNK18InteractiveDisplay16GetFrameMaterialEP11WORLDINFO_si,"InteractiveDisplay::GetFrameMaterial(WORLDINFO_s*, int) const",confirmed,0
 005c6020,002eeaa4,__ZNK18InteractiveDisplay10RenderTextEPcRK5VuVecfihhhhhi,"InteractiveDisplay::RenderText(char*, VuVec const&, float, int, unsigned char, unsigned char, unsigned char, unsigned char, unsigned char, int) const",gapfill,1
-005c6270,002ecd9c,__ZN18InteractiveDisplay15InitializeLevelEP11WORLDINFO_s,InteractiveDisplay::InitializeLevel(WORLDINFO_s*),order,1
 005c64e0,002ecf4c,__ZNK18InteractiveDisplay9IsVisibleEv,InteractiveDisplay::IsVisible() const,confirmed,0
 005c65f0,002ecd10,__ZN18InteractiveDisplay16UpdateWhiteNoiseEf,InteractiveDisplay::UpdateWhiteNoise(float),confirmed,0
 005c6660,002f043a,__ZNK18InteractiveDisplay16RenderWhiteNoiseEf,InteractiveDisplay::RenderWhiteNoise(float) const,calls,1
@@ -2345,6 +2335,7 @@ pc_addr,mac_addr,mac_name,demangled,method,round
 005c6c80,002effda,__ZN18InteractiveDisplay19RenderStrobePatternEv,InteractiveDisplay::RenderStrobePattern(),confirmed,0
 005c6de0,002ecd8a,__ZN18InteractiveDisplay21UpdateBackgroundAlphaEf,InteractiveDisplay::UpdateBackgroundAlpha(float),confirmed,0
 005c71d0,002ed046,__ZN18InteractiveDisplay14InitializePermEPcP9variptr_uS2_,"InteractiveDisplay::InitializePerm(char*, variptr_u*, variptr_u*)",confirmed,0
+005c7300,002ecd9c,__ZN18InteractiveDisplay15InitializeLevelEP11WORLDINFO_s,InteractiveDisplay::InitializeLevel(WORLDINFO_s*),gapfill,1
 005c7480,002f0590,__ZN18InteractiveDisplay6RenderEv,InteractiveDisplay::Render(),confirmed,0
 005c7490,002f10e8,__ZN18InteractiveDisplay23UpdateInGameSurfaceDataEv,InteractiveDisplay::UpdateInGameSurfaceData(),gapfill,1
 005c7fa0,002f227c,__ZN18InteractiveDisplay6UpdateEf,InteractiveDisplay::Update(float),confirmed,0
@@ -2397,7 +2388,6 @@ pc_addr,mac_addr,mac_name,demangled,method,round
 005cc3e0,002b70d2,__Z16GizBuildit_ResetP12GIZBUILDIT_sPv,"GizBuildit_Reset(GIZBUILDIT_s*, void*)",calls,1
 005cc7e0,002b7950,__Z17GizBuildIts_ResetPvS_S_,"GizBuildIts_Reset(void*, void*, void*)",confirmed,0
 005cc8c0,002b640c,__Z23GizBuildIts_EarlyUpdatePvS_f,"GizBuildIts_EarlyUpdate(void*, void*, float)",confirmed,0
-005cc940,00057c18,__Z17ActivateCharacterPcP7nuvec_sii,"ActivateCharacter(char*, nuvec_s*, int, int)",gapfill,1
 005ccc30,002b686a,__Z24GizBuildIts_GetMaxGizmosPv,GizBuildIts_GetMaxGizmos(void*),confirmed,0
 005ccc50,002b6880,__Z21GizBuildIts_AddGizmosP10GIZMOSYS_siPvS1_,"GizBuildIts_AddGizmos(GIZMOSYS_s*, int, void*, void*)",confirmed,0
 005cccb0,002b68e2,__Z25GizmoBuildit_GetGizmoNameP7GIZMO_s,GizmoBuildit_GetGizmoName(GIZMO_s*),confirmed,0
@@ -2438,7 +2428,7 @@ pc_addr,mac_addr,mac_name,demangled,method,round
 005cfd10,002f6074,__Z12ObjLandReadyP12GameObject_s,ObjLandReady(GameObject_s*),gapfill,1
 005d3210,002adeaa,__Z10AddGameMsgP10ADDGAMEMSG,AddGameMsg(ADDGAMEMSG*),calls,1
 005d3640,002ae2fe,__Z14AddGameMessagePcP7nuvec_sfS1_fhhhjf,"AddGameMessage(char*, nuvec_s*, float, nuvec_s*, float, unsigned char, unsigned char, unsigned char, unsigned int, float)",confirmed,0
-005d3f60,002aeab8,__Z12FindGameMsgsiiiiP13GAMEMESSAGE_sPS0_,"FindGameMsgs(int, int, int, int, GAMEMESSAGE_s*, GAMEMESSAGE_s**)",gapfill,1
+005d3f60,002aeab8,__Z12FindGameMsgsiiiiP13GAMEMESSAGE_sPS0_,"FindGameMsgs(int, int, int, int, GAMEMESSAGE_s*, GAMEMESSAGE_s**)",confirmed,0
 005d3fd0,002aeb64,__Z15AddGameMsgCountP7nuvec_siihhhf,"AddGameMsgCount(nuvec_s*, int, int, unsigned char, unsigned char, unsigned char, float)",confirmed,0
 005d4750,002eaeae,__Z14Hint_CurrentIdv,Hint_CurrentId(),gapfill,1
 005d4770,002eaecc,__Z13Hint_FindHinti,Hint_FindHint(int),confirmed,0
@@ -2621,21 +2611,19 @@ pc_addr,mac_addr,mac_name,demangled,method,round
 005e9b00,00271612,__ZN10NetMessage8PushBackEPKvii,"NetMessage::PushBack(void const*, int, int)",confirmed,0
 005e9b90,00271514,__ZN10NetMessage8PopFrontEPKvii,"NetMessage::PopFront(void const*, int, int)",confirmed,0
 005eabf0,0026c3c4,__Z19BoltTypes_ConfigureP11WORLDINFO_sPc,"BoltTypes_Configure(WORLDINFO_s*, char*)",strings,0
-005edc20,0030d79c,__Z24PlayerItemBlowup_SetInfoP22PLAYERITEMBLOWUPINFO_sP11WORLDINFO_sP13GIZMOBLOWUP_s,"PlayerItemBlowup_SetInfo(PLAYERITEMBLOWUPINFO_s*, WORLDINFO_s*, GIZMOBLOWUP_s*)",gapfill,3
 005ee030,0030daa2,__Z30PlayerItemType_FindFromSpecialP12nuhspecial_s,PlayerItemType_FindFromSpecial(nuhspecial_s*),gapfill,1
 005ee0f0,0030db5a,__Z29PlayerItemType_FindIXFromNamePc,PlayerItemType_FindIXFromName(char*),calls,1
 005ee1a0,0030dc0c,__Z25PlayerItemType_FindFromIxi,PlayerItemType_FindFromIx(int),confirmed,0
 005ee210,0030dc84,__Z30PlayerItemTypeSys_ParseLocatorP8nufpar_sP16PLAYERITEMTYPE_si,"PlayerItemTypeSys_ParseLocator(nufpar_s*, PLAYERITEMTYPE_s*, int)",strings,0
 005ee5a0,0031300c,__Z22PlayerItemTypeSys_LoadPcP8nugscn_sP9variptr_uS3_,"PlayerItemTypeSys_Load(char*, nugscn_s*, variptr_u*, variptr_u*)",strings,0
 005f0250,00315482,__Z28PlayerItemTypeSys_LoadGlobalPcP8nugscn_sP9variptr_uS3_,"PlayerItemTypeSys_LoadGlobal(char*, nugscn_s*, variptr_u*, variptr_u*)",gapfill,1
-005f0480,003100f2,__Z24PlayerItem_ReleaseBlowupP22PLAYERITEMBLOWUPINFO_si,"PlayerItem_ReleaseBlowup(PLAYERITEMBLOWUPINFO_s*, int)",gapfill,2
+005f0480,003100f2,__Z24PlayerItem_ReleaseBlowupP22PLAYERITEMBLOWUPINFO_si,"PlayerItem_ReleaseBlowup(PLAYERITEMBLOWUPINFO_s*, int)",gapfill,3
 005f1120,0030edd0,__Z34PlayerItems_GetAllCarriedItemFlagsP12GameObject_s,PlayerItems_GetAllCarriedItemFlags(GameObject_s*),confirmed,0
 005f1140,0030edec,__Z30PlayerItems_DontPickUpItemTypeP12GameObject_sP16PLAYERITEMTYPE_s,"PlayerItems_DontPickUpItemType(GameObject_s*, PLAYERITEMTYPE_s*)",gapfill,2
 005f1330,0030ef86,__Z23PlayerItems_CurrentItemP12GameObject_s,PlayerItems_CurrentItem(GameObject_s*),gapfill,1
-005f3440,003101a8,__Z22PlayerItems_RemoveItemP12GameObject_sP12PLAYERITEM_si,"PlayerItems_RemoveItem(GameObject_s*, PLAYERITEM_s*, int)",calls,2
+005f3440,003101a8,__Z22PlayerItems_RemoveItemP12GameObject_sP12PLAYERITEM_si,"PlayerItems_RemoveItem(GameObject_s*, PLAYERITEM_s*, int)",gapfill,2
 005f3670,003102c4,__Z23PlayerItems_RemoveItemsP12GameObject_siiiy,"PlayerItems_RemoveItems(GameObject_s*, int, int, int, unsigned long long)",gapfill,1
-005f3720,003108da,__Z20PlayerItems_DropItemP12GameObject_sP12PLAYERITEM_siP7nuvec_s,"PlayerItems_DropItem(GameObject_s*, PLAYERITEM_s*, int, nuvec_s*)",order,2
-005f39c0,00310c56,__Z33PlayerItems_WhipSnatchCurrentItemP12GameObject_sS0_i,"PlayerItems_WhipSnatchCurrentItem(GameObject_s*, GameObject_s*, int)",order,2
+005f3720,003108da,__Z20PlayerItems_DropItemP12GameObject_sP12PLAYERITEM_siP7nuvec_s,"PlayerItems_DropItem(GameObject_s*, PLAYERITEM_s*, int, nuvec_s*)",calls,2
 005f3ae0,00310e54,__Z27PlayerItems_DropCurrentItemP12GameObject_siP7nuvec_s,"PlayerItems_DropCurrentItem(GameObject_s*, int, nuvec_s*)",gapfill,1
 005f4270,00311ee4,__Z19PlayerItems_AddItemP12GameObject_sP16PLAYERITEMTYPE_sP13GIZMOBLOWUP_siiif,"PlayerItems_AddItem(GameObject_s*, PLAYERITEMTYPE_s*, GIZMOBLOWUP_s*, int, int, int, float)",gapfill,1
 005f6df0,002a5c0e,__Z12AddExplosionP7nuvec_sffP12GameObject_siii,"AddExplosion(nuvec_s*, float, float, GameObject_s*, int, int, int)",confirmed,0
@@ -2777,7 +2765,6 @@ pc_addr,mac_addr,mac_name,demangled,method,round
 00604ff0,002ac700,__Z26GameAnimSet_DrawReflectionP13GAMEANIMSET_sifP7numtx_s,"GameAnimSet_DrawReflection(GAMEANIMSET_s*, int, float, numtx_s*)",confirmed,0
 006054d0,002acbee,__Z27GameAnimSys_ReStoreProgressP13GAMEANIMSYS_si,"GameAnimSys_ReStoreProgress(GAMEANIMSYS_s*, int)",gapfill,1
 00605760,0034992a,__Z13Whippers_LoadPvS_,"Whippers_Load(void*, void*)",confirmed,0
-006058c0,00349acc,__Z20Whippers_InitTerrainP11WORLDINFO_s,Whippers_InitTerrain(WORLDINFO_s*),order,1
 00605950,00349b54,__Z27Whippers_ReserveBufferSpacePv,Whippers_ReserveBufferSpace(void*),confirmed,0
 00605b20,00349db6,__Z16Whipper_ActivateP7GIZMO_si,"Whipper_Activate(GIZMO_s*, int)",confirmed,0
 00605b40,00349de0,__Z19Whipper_ActivateRevP7GIZMO_sii,"Whipper_ActivateRev(GIZMO_s*, int, int)",confirmed,0
@@ -3740,8 +3727,8 @@ pc_addr,mac_addr,mac_name,demangled,method,round
 0066e800,0031bc32,__Z13Plug_ActivateP7GIZMO_si,"Plug_Activate(GIZMO_s*, int)",confirmed,0
 0066e830,0031bc72,__Z18Plug_SetVisibilityP7GIZMO_si,"Plug_SetVisibility(GIZMO_s*, int)",confirmed,0
 0066e850,0031bc9c,__Z16Plug_ActivateRevP7GIZMO_sii,"Plug_ActivateRev(GIZMO_s*, int, int)",confirmed,0
-0066e8b0,0031bdca,__Z16Plug_MakeDrawMtxP6PLUG_sP7numtx_s,"Plug_MakeDrawMtx(PLUG_s*, numtx_s*)",order,1
-0066e9c0,0031bf74,__Z12Plugs_UpdatePvS_f,"Plugs_Update(void*, void*, float)",order,1
+0066e8b0,0031bce4,__Z16Plug_FindNearestP9PLUGSYS_sP7nuvec_sPfitP6PLUG_s,"Plug_FindNearest(PLUGSYS_s*, nuvec_s*, float*, int, unsigned short, PLUG_s*)",confirmed,0
+0066e9c0,0031bf74,__Z12Plugs_UpdatePvS_f,"Plugs_Update(void*, void*, float)",confirmed,0
 0066ebf0,0031c23e,__Z9Plug_PlugP6PLUG_sP12GameObject_si,"Plug_Plug(PLUG_s*, GameObject_s*, int)",order,1
 0066ec30,0031c292,__Z10Plugs_DrawPvS_f,"Plugs_Draw(void*, void*, float)",confirmed,0
 0066ec40,0031c298,__Z18Plugs_GetMaxGizmosPv,Plugs_GetMaxGizmos(void*),confirmed,0
@@ -4063,7 +4050,6 @@ pc_addr,mac_addr,mac_name,demangled,method,round
 006951f0,001d5d6a,__ZN17ShaderManagerHLSLC2ER21VirtualStackAllocator,ShaderManagerHLSL::ShaderManagerHLSL(VirtualStackAllocator&),strings,0
 00697cf0,001ca328,__ZNK14PreInterpretor8Variable17getSemanticStringEv,PreInterpretor::Variable::getSemanticString() const,strings,0
 006981a0,001caa68,__ZN14PreInterpretor15getDefineMarkerERKNS_8VariableE,PreInterpretor::getDefineMarker(PreInterpretor::Variable const&),strings,0
-00698350,00359ff0,___eprintf,___eprintf,gapfill,1
 00698550,001ca4bc,__ZN14PreInterpretorC2ER21VirtualStackAllocator12SFShaderLang,"PreInterpretor::PreInterpretor(VirtualStackAllocator&, SFShaderLang)",strings,0
 00698b10,001ca886,__ZN14PreInterpretor9addSymbolEPKcS1_b,"PreInterpretor::addSymbol(char const*, char const*, bool)",confirmed,0
 00698c30,001cc22a,__ZN14PreInterpretor13printUniformsER12StringBuffer,PreInterpretor::printUniforms(StringBuffer&),strings,0
@@ -4072,7 +4058,6 @@ pc_addr,mac_addr,mac_name,demangled,method,round
 00699da0,001d12a2,__ZN12StringBuffer6appendEPKci,"StringBuffer::append(char const*, int)",gapfill,2
 00699f20,001d12fa,__ZN12StringBuffer6appendEPKc,StringBuffer::append(char const*),gapfill,1
 00699f50,001d1326,__ZN12StringBuffer6appendEi,StringBuffer::append(int),gapfill,1
-0069a520,001cfbb0,__ZN16ShaderBuilderGen19printCgHlslPropertyEPK17nushadermtldesc_s19SHADERSEMANTIC_enumPci,"ShaderBuilderGen::printCgHlslProperty(nushadermtldesc_s const*, SHADERSEMANTIC_enum, char*, int)",strings,0
 0069a800,001d0220,__ZN16ShaderBuilderGen15buildShaderCodeEPK19ShaderMtlDescFilterP12StringBufferS4_,"ShaderBuilderGen::buildShaderCode(ShaderMtlDescFilter const*, StringBuffer*, StringBuffer*)",strings,0
 0069a960,001cd7a8,__ZN16ShaderBuilderGen9printFileEPcPKcS2_i,"ShaderBuilderGen::printFile(char*, char const*, char const*, int)",strings,0
 0069c830,001d1a6c,__ZN17HLSLShaderBuilder11buildHeaderEPK19ShaderMtlDescFilterR14PreInterpretor,"HLSLShaderBuilder::buildHeader(ShaderMtlDescFilter const*, PreInterpretor&)",confirmed,0
@@ -4210,8 +4195,8 @@ pc_addr,mac_addr,mac_name,demangled,method,round
 006ba4b0,0023f79c,_Action_CirclePlayer,_Action_CirclePlayer,strings,0
 006ba710,0023f53c,_Action_CircleOpponent,_Action_CircleOpponent,strings,0
 006ba970,0023f06c,_Action_MoveAwayFromOpponent,_Action_MoveAwayFromOpponent,confirmed,0
-006baab0,0023f17a,_Action_MoveAwayFromPlayer2,_Action_MoveAwayFromPlayer2,order,1
-006babf0,0023f286,_Action_MoveAwayFromPlayer,_Action_MoveAwayFromPlayer,order,1
+006baab0,0023f286,_Action_MoveAwayFromPlayer,_Action_MoveAwayFromPlayer,confirmed,0
+006babf0,0023f17a,_Action_MoveAwayFromPlayer2,_Action_MoveAwayFromPlayer2,confirmed,0
 006bad30,0023f392,_Action_RetreatFromOpponent,_Action_RetreatFromOpponent,confirmed,0
 006bae30,0023f468,_Action_RetreatFromNearestOpponent,_Action_RetreatFromNearestOpponent,confirmed,0
 006bc410,0024fefc,_AISysProcessCharacter,_AISysProcessCharacter,strings,0
@@ -4844,7 +4829,7 @@ pc_addr,mac_addr,mac_name,demangled,method,round
 006ebae0,0016f5d8,_RndrStateSetReflection,_RndrStateSetReflection,confirmed,0
 006ebc80,0016f642,_NuRndrStreamInit,_NuRndrStreamInit,strings,0
 006edc80,00170788,_NuVpSetRegions,_NuVpSetRegions,gapfill,1
-006edd70,001708a4,_NuSpecialDrawAtAlpha,_NuSpecialDrawAtAlpha,gapfill,1
+006edd70,001708a4,_NuSpecialDrawAtAlpha,_NuSpecialDrawAtAlpha,calls,1
 006ef910,0017a7d8,_NuMtlUpdatePS,_NuMtlUpdatePS,gapfill,1
 006efb50,0017cf3a,_NuMtlAnimate,_NuMtlAnimate,confirmed,0
 006f1520,001728fe,_DisplayListDebugPS,_DisplayListDebugPS,strings,0
@@ -5121,7 +5106,7 @@ pc_addr,mac_addr,mac_name,demangled,method,round
 00737dc0,00152590,_NuRndrEndScene,_NuRndrEndScene,confirmed,0
 00738b90,00160d8c,__ZNK16OcclusionManager11RenderStatsEv,OcclusionManager::RenderStats() const,strings,0
 00739910,001679dc,_NuSpecialClipTestShadowLights,_NuSpecialClipTestShadowLights,gapfill,2
-0073a000,00167b06,_NuDisplayListRndrSpecial,_NuDisplayListRndrSpecial,calls,2
+0073a000,00167b06,_NuDisplayListRndrSpecial,_NuDisplayListRndrSpecial,gapfill,1
 0073aa10,0016968c,_NuSpecialDrawAt,_NuSpecialDrawAt,gapfill,1
 007994c0,,EdRef::GetMemberObject,EdRef::GetMemberObject,confirmed,0
 0079d510,,EdRef::CheckType,EdRef::CheckType,confirmed,0

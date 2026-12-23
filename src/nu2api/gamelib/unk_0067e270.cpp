@@ -27,6 +27,8 @@ void Unk_InlineUser_0067e270(f32 *v, f32 a, i32 i) {
 
 #include "../nucore/common.h"
 #include "../nufile/nufpar.h"
+#include "../numath/numath_types.h"
+#include "../numath/numtx.h"
 #include <stddef.h>
 
 #include "../numath/nuvec.h"
@@ -135,10 +137,26 @@ typedef struct SOCK_s {
   f32 overlap_blend_ratio;        // 0xf0
   struct SockObject *objects;     // 0xf4
   u16 object_count;               // 0xf8
-  u8 pad3[0x120 - 0xfa];
+  u8 pad3[0xfc - 0xfa];
+  struct {
+    u8 value;
+    i8 edge;
+  } blend_entries[4]; // 0xfc
+  i32 blend_count;    // 0x104
+  f32 f108;
+  f32 f10c;
+  f32 f110;
+  f32 f114;
+  f32 f118;
+  f32 f11c;
   f32 camera_tilt_angle_change; // 0x120, saga-pc socksys.h
   f32 camera_tilt_angle_rate;   // 0x124, saga-pc socksys.h
-  u8 pad4[0x184 - 0x128];
+  f32 f128;
+  i32 f12c;
+  f32 f130;
+  i32 f134;
+  i32 f138;
+  u8 pad4[0x184 - 0x13c];
 } SOCK;
 
 typedef struct SOCKSYS_s {
@@ -160,14 +178,15 @@ void NuFParDestroy(NUFPAR *parser);
 // GLOBAL: LEGOBATMAN 0x02a14dcc
 extern NUGSCN *sockpar_scene;
 // GLOBAL: LEGOBATMAN 0x00ad39b8
-extern VARIPTR *sockpar_buffer_ptr;
+static VARIPTR *sockpar_buffer_ptr = 0;
 // GLOBAL: LEGOBATMAN 0x00ad39cc
-extern VARIPTR *sockpar_buffer_end;
+static VARIPTR *sockpar_buffer_end = 0;
 // GLOBAL: LEGOBATMAN 0x02a14e2c
 extern SOCK *sockpar_sock;
 // GLOBAL: LEGOBATMAN 0x009693f8
 extern u8 SockSys_ConfigKeywords[];
 
+#include "../nu3d/nuhspecial.h"
 #include "../numath/nuvec.h"
 
 void NuVecSub(nuvec_s *out, nuvec_s *a, nuvec_s *b);
@@ -1328,6 +1347,39 @@ i32 SockParseName(NUFPAR *parser, void *) {
   }
 }
 
+i32 NuSpecialFind(nugscn_s *scene, nuhspecial_s *out, char *name, i32 flags);
+
+// from saga-pc nu2api/socksysall.c
+// FUNCTION: LEGOBATMAN 0x00680870
+void SockParObj(NUFPAR *parser, void *) {
+  if (sockpar_buffer_ptr == NULL) {
+    return;
+  }
+  if (sockpar_buffer_end == NULL) {
+    return;
+  }
+  if (sockpar_scene == NULL) {
+    return;
+  }
+  sockpar_buffer_ptr->addr = (sockpar_buffer_ptr->addr + 3) & ~3u;
+  sockpar_sock->objects = (SockObject *)sockpar_buffer_ptr->void_ptr;
+  sockpar_sock->object_count = 0;
+  while (NuFParGetWord(parser) != 0) {
+    if (NuSpecialFind(sockpar_scene,
+                      &((nuhspecial_s *)
+                            sockpar_sock->objects)[sockpar_sock->object_count],
+                      parser->word_buf, 1) != 0) {
+      ++sockpar_sock->object_count;
+    }
+  }
+  if (sockpar_sock->object_count > 0) {
+    sockpar_buffer_ptr->addr +=
+        sockpar_sock->object_count * sizeof(nuhspecial_s);
+  } else {
+    sockpar_sock->objects = NULL;
+  }
+}
+
 // from saga-pc nu2api/socksysall.c
 // FUNCTION: LEGOBATMAN 0x00680950
 i32 GetSockEdgeEnum(char *name) {
@@ -1338,6 +1390,17 @@ i32 GetSockEdgeEnum(char *name) {
     return 1;
   }
   return -1;
+}
+
+// from saga-pc nu2api/socksysall.c
+// FUNCTION: LEGOBATMAN 0x00680990
+void SockParBlend(NUFPAR *parser, void *) {
+  i32 value = NuFParGetInt(parser);
+  i32 edge;
+  NuFParGetWord(parser);
+  edge = GetSockEdgeEnum(parser->word_buf);
+  sockpar_sock->blend_entries[sockpar_sock->blend_count].edge = (i8)edge;
+  sockpar_sock->blend_entries[sockpar_sock->blend_count++].value = (u8)value;
 }
 
 struct SockEdgeView {
@@ -1372,6 +1435,66 @@ i32 SockParCamCutPlayerReset(NUFPAR *parser, void *) {
                       ->e[((SockEdgeView *)sockpar_sock)->count++]
                       .name,
                   parser->word_buf);
+}
+
+struct SockParContext {
+  u8 pad0[8];
+  SOCKSYS *sock_sys; // 0x08
+  SOCK *sock;        // 0x0c
+};
+
+void NuFParPopCom(NUFPAR *parser);
+// Empty (folded) in this build; the call still passes the file name.
+void Unk_0067e250(void);
+
+// from saga-pc nu2api/socksysall.c
+// FUNCTION: LEGOBATMAN 0x00680be0
+void SockSysConfigureNuFPar(NUFPAR *parser, void *data) {
+  SockParContext *context = (SockParContext *)data;
+  i32 sock_index;
+
+  if (context->sock_sys == NULL) {
+    return;
+  }
+  if (parser == NULL) {
+    return;
+  }
+
+  sockpar_buffer_ptr = NULL;
+  sockpar_buffer_end = NULL;
+  sockpar_scene = NULL;
+  sock_index = NuFParGetInt(parser);
+  if (sock_index < 0 || sock_index >= 32) {
+    return;
+  }
+
+  context->sock = &context->sock_sys->socks[sock_index];
+  sockpar_sock = context->sock;
+  sockpar_sock->blend_count = 0;
+  sockpar_sock->f108 = -1.0f;
+  sockpar_sock->f10c = -1.0f;
+  sockpar_sock->f110 = -1.0f;
+  sockpar_sock->f114 = -1.0f;
+  sockpar_sock->f118 = -1.0f;
+  sockpar_sock->f11c = -1.0f;
+  sockpar_sock->camera_tilt_angle_change = -1.0f;
+  sockpar_sock->camera_tilt_angle_rate = 0.0f;
+  sockpar_sock->f128 = 0.0f;
+  sockpar_sock->f12c = 0;
+  sockpar_sock->f130 = 40.0f;
+  sockpar_sock->f138 = 0;
+
+  NuFParPushComCTX(parser, SockSys_ConfigKeywords);
+  while (NuStrICmp(parser->line_buf, "sock_end") != 0) {
+    if (NuFParGetWord(parser) != 0) {
+      NuFParInterpretWordCTX(parser, context);
+    }
+    if (NuFParGetLine(parser) == 0) {
+      ((void (*)(char *))Unk_0067e250)(parser->file_name);
+      return;
+    }
+  }
+  NuFParPopCom(parser);
 }
 
 // from saga legoapi/props/system/socksysall.cpp (32 socks here, not 64)
@@ -1625,6 +1748,185 @@ void FUN_006814b0(Unk681ca0Sock **socks) {
       (*socks)[i + 2].flags &= ~0x100;
     if (g_unk00ad39bc[(u32)(i + 3) >> 5] & (1 << ((i + 3) & 0x1f)))
       (*socks)[i + 3].flags &= ~0x100;
+  }
+}
+
+void NuVecCross(nuvec_s *out, const nuvec_s *left, const nuvec_s *right);
+float NuVecNorm(nuvec_s *out, nuvec_s *v);
+void NuMtxSetIdentity(numtx_s *m);
+void NuMtxToQuat(NUMTX *m, NUQUAT *out);
+void NuQuatToMtx(NUQUAT *quat, NUMTX *out);
+void NuQuatLerp(NUQUAT *out, NUQUAT *from, NUQUAT *to, f32 t);
+void NuQuatSlerp(NUQUAT *out, NUQUAT *from, NUQUAT *to, f32 t);
+void NuQuatCubicInterpolation(NUQUAT *out, NUQUAT *q0, NUQUAT *q1, NUQUAT *q2,
+                              NUQUAT *q3, f32 t);
+void NuQuatHermiteInterpolation(NUQUAT *out, NUQUAT *q0, NUQUAT *q1, NUQUAT *q2,
+                                NUQUAT *q3, f32 t);
+
+#define SOCK_FLAG_SCALE_LATERAL_OFFSET 0x200
+
+// FUNCTION: LEGOBATMAN 0x00681590
+void SockRotationMatrix(SOCKSYS *system, SOCKPOSITION *position, NUMTX *out,
+                        i32 stride, i32 mode) {
+  i32 first;
+  i32 last;
+  i32 i;
+  SOCK *sock;
+  i32 segment;
+  NUVEC *a;
+  NUVEC *b;
+  NUVEC *c;
+  NUVEC *d;
+  f32 base_width;
+  f32 base_height;
+  f32 ratio;
+  f32 first_width;
+  f32 second_width;
+  f32 width;
+  f32 first_height;
+  f32 second_height;
+  f32 height;
+  SOCKSEGMENT *segments[4];
+  i32 samples[4];
+  NUVEC right;
+  NUVEC up;
+  NUVEC forward;
+  NUQUAT result;
+  f32 widths[4];
+  f32 heights[4];
+  NUMTX matrices[4];
+  NUQUAT quats[4];
+
+  NuMtxSetIdentity(out);
+  if (position->sock_index == -1) {
+    return;
+  }
+  if (mode == 4 || mode == 5) {
+    first = 0;
+    last = 3;
+  } else {
+    first = 1;
+    last = 2;
+  }
+  sock = &system->socks[position->sock_index];
+  segment = position->segment;
+  samples[1] = position->segment;
+  samples[1] -= segment % stride;
+  samples[2] = samples[1] + stride;
+  samples[3] = samples[2] + stride;
+  samples[0] = samples[1] - stride;
+  if (samples[0] < 0) {
+    samples[0] = 0;
+  }
+  if (samples[2] > sock->length) {
+    samples[2] = sock->length;
+  }
+  if (samples[3] > sock->length) {
+    samples[3] = sock->length;
+  }
+  for (i = first; i <= last; ++i) {
+    segments[i] = &sock->segments[samples[i]];
+  }
+  for (i = first; i <= last; ++i) {
+    NuMtxSetIdentity(&matrices[i]);
+    a = &sock->a->pts[samples[i]];
+    b = &sock->b->pts[samples[i]];
+    c = &sock->c->pts[samples[i]];
+    d = &sock->d->pts[samples[i]];
+    right.x = (b->x - a->x) + (c->x - d->x);
+    right.y = (b->y - a->y) + (c->y - d->y);
+    right.z = (b->z - a->z) + (c->z - d->z);
+    up.x = (b->x - c->x) + (a->x - d->x);
+    up.y = (b->y - c->y) + (a->y - d->y);
+    up.z = (b->z - c->z) + (a->z - d->z);
+    widths[i] = NuVecMag(&right);
+    heights[i] = NuVecMag(&up);
+    NuVecNorm(&right, &right);
+    NuVecNorm(&up, &up);
+    NuVecCross(&forward, &right, &up);
+    NuVecNorm(&forward, &forward);
+    NuVecCross(&up, &forward, &right);
+    NuVecNorm(&up, &up);
+    *(NUVEC *)&matrices[i].m00 = right;
+    *(NUVEC *)&matrices[i].m10 = up;
+    *(NUVEC *)&matrices[i].m20 = forward;
+    NuMtxToQuat(&matrices[i], &quats[i]);
+  }
+  a = &sock->a->pts[0];
+  b = &sock->b->pts[0];
+  c = &sock->c->pts[0];
+  d = &sock->d->pts[0];
+  right.x = (b->x - a->x) + (c->x - d->x);
+  right.y = (b->y - a->y) + (c->y - d->y);
+  right.z = (b->z - a->z) + (c->z - d->z);
+  up.x = (b->x - c->x) + (a->x - d->x);
+  up.y = (b->y - c->y) + (a->y - d->y);
+  up.z = (b->z - c->z) + (a->z - d->z);
+  base_width = NuVecMag(&right);
+  base_height = NuVecMag(&up);
+  ratio = position->ratio;
+  ratio += (f32)(segment % stride);
+  ratio /= (f32)stride;
+  if (sock->flags & SOCK_FLAG_SCALE_LATERAL_OFFSET) {
+    first_width = widths[1] / base_width;
+    second_width = widths[2] / base_width;
+    width = (1.0f - ratio) * first_width + second_width * ratio;
+    if (width <= 1.0f) {
+      sock->camera_local_x_ratio = sock->camera_lateral_ratio * width;
+    } else {
+      sock->camera_local_x_ratio =
+          sock->camera_lateral_ratio +
+          (1.0f - sock->camera_lateral_ratio) * (1.0f - 1.0f / width);
+    }
+    first_height = heights[1] / base_height;
+    second_height = heights[2] / base_height;
+    height = (1.0f - ratio) * first_height + second_height * ratio;
+    if (height <= 1.0f) {
+      sock->camera_vertical_ratio = sock->camera_lateral_ratio * height;
+    } else {
+      sock->camera_vertical_ratio =
+          sock->camera_lateral_ratio +
+          (1.0f - sock->camera_lateral_ratio) * (1.0f - 1.0f / height);
+    }
+    if (width > 1.0f) {
+      sock->look_ratio_xz = sock->look_width / width;
+    }
+    if (height > 1.0f) {
+      sock->look_ratio_y = sock->look_height / height;
+    }
+  } else {
+    sock->camera_vertical_ratio = sock->camera_lateral_ratio;
+    sock->camera_local_x_ratio = sock->camera_vertical_ratio;
+  }
+  if (mode == 1) {
+    out->m00 = matrices[1].m00 + (matrices[2].m00 - matrices[1].m00) * ratio;
+    out->m01 = matrices[1].m01 + (matrices[2].m01 - matrices[1].m01) * ratio;
+    out->m02 = matrices[1].m02 + (matrices[2].m02 - matrices[1].m02) * ratio;
+    out->m10 = matrices[1].m10 + (matrices[2].m10 - matrices[1].m10) * ratio;
+    out->m11 = matrices[1].m11 + (matrices[2].m11 - matrices[1].m11) * ratio;
+    out->m12 = matrices[1].m12 + (matrices[2].m12 - matrices[1].m12) * ratio;
+    out->m20 = matrices[1].m20 + (matrices[2].m20 - matrices[1].m20) * ratio;
+    out->m21 = matrices[1].m21 + (matrices[2].m21 - matrices[1].m21) * ratio;
+    out->m22 = matrices[1].m22 + (matrices[2].m22 - matrices[1].m22) * ratio;
+    NuVecNorm((NUVEC *)&out->m00, (NUVEC *)&out->m00);
+    NuVecNorm((NUVEC *)&out->m10, (NUVEC *)&out->m10);
+    NuVecNorm((NUVEC *)&out->m20, (NUVEC *)&out->m20);
+  } else if (mode == 2) {
+    NuQuatLerp(&result, &quats[1], &quats[2], ratio);
+    NuQuatToMtx(&result, out);
+  } else if (mode == 3) {
+    NuQuatSlerp(&result, &quats[1], &quats[2], ratio);
+    NuQuatToMtx(&result, out);
+  } else if (mode == 4) {
+    NuQuatCubicInterpolation(&result, &quats[0], &quats[1], &quats[2],
+                             &quats[3], ratio);
+    NuQuatToMtx(&result, out);
+  } else if (mode == 5) {
+    NuQuatHermiteInterpolation(&result, &quats[0], &quats[1], &quats[2],
+                               &quats[3], ratio);
+    NuQuatToMtx(&result, out);
+  } else {
+    *out = matrices[1];
   }
 }
 
@@ -2472,6 +2774,129 @@ i32 SockSysCamera(SOCKSYS *sock_sys, NUVEC *fallback_camera_position,
     }
   }
   return 1;
+}
+
+struct SockCameraResult { // size 0x64
+  SOCKPOSITION socket;    // 0x00
+  NUVEC position;         // 0x38
+  NUVEC target;           // 0x44
+  f32 blend;              // 0x50
+  f32 position_seek;      // 0x54
+  f32 angle_seek;         // 0x58
+  f32 shake;              // 0x5c
+  f32 separation;         // 0x60
+};
+
+// GLOBAL: LEGOBATMAN 0x009693f4
+extern i32 LastSingleSockWeWereIn;
+
+// from saga-pc nu2api/socksysall.c
+// FUNCTION: LEGOBATMAN 0x006839d0
+i32 SockSysCameraWithOverlapBlend(
+    SOCKSYS *sock_sys, NUVEC *fallback_camera_position, i32 socket_changed,
+    NUVEC *player_camera_positions, NUVEC *player_positions, i32 player_count,
+    SOCKPOSITION *camera_socket_position, NUVEC *camera_position,
+    NUVEC *camera_target, f32 *overlap_blend, f32 *position_seek,
+    f32 *angle_seek, f32 *camera_shake, f32 *separation_scale) {
+  f32 blend;
+  SockCameraResult *from;
+  SockCameraResult *to;
+  i32 i;
+  i32 j;
+  i32 found_first = 0;
+  i32 found_second = 0;
+
+  ComplexSockPosition(sock_sys, player_camera_positions,
+                      camera_socket_position->sock_index,
+                      camera_socket_position->segment, camera_socket_position);
+  if (TempSPosCount > 1) {
+    i32 first_index = TempSPosList[0].sock_index;
+    i32 second_index = TempSPosList[1].sock_index;
+    SOCK *first_sock = &sock_sys->socks[first_index];
+    SOCK *second_sock = &sock_sys->socks[second_index];
+    i32 reverse;
+    f32 distances[2];
+    SockCameraResult first;
+    SockCameraResult second;
+
+    first.socket = second.socket = *camera_socket_position;
+    for (i = 0; i < first_sock->blend_count; ++i) {
+      if (first_sock->blend_entries[i].value == TempSPosList[1].sock_index) {
+        distances[0] = CalculateDistanceToSpecificSideOrEnd(
+            (u8)first_sock->blend_entries[i].edge, player_camera_positions,
+            TempSPosList, 0, sock_sys);
+        found_first = 1;
+      }
+    }
+    for (j = 0; j < second_sock->blend_count; ++j) {
+      if (second_sock->blend_entries[j].value == TempSPosList[0].sock_index) {
+        distances[1] = CalculateDistanceToSpecificSideOrEnd(
+            (u8)second_sock->blend_entries[j].edge, player_camera_positions,
+            &TempSPosList[1], 0, sock_sys);
+        found_second = 1;
+      }
+    }
+    if (found_first && found_second) {
+      Unk_00681380((Unk681ca0Sock **)sock_sys, first_index);
+      SockSysCamera(sock_sys, fallback_camera_position, socket_changed,
+                    player_camera_positions, player_positions, player_count,
+                    &first.socket, &first.position, &first.target, &first.blend,
+                    &first.position_seek, &first.angle_seek, &first.shake,
+                    &first.separation);
+      FUN_006814b0((Unk681ca0Sock **)sock_sys);
+      Unk_00681380((Unk681ca0Sock **)sock_sys, second_index);
+      SockSysCamera(sock_sys, fallback_camera_position, socket_changed,
+                    player_camera_positions, player_positions, player_count,
+                    &second.socket, &second.position, &second.target,
+                    &second.blend, &second.position_seek, &second.angle_seek,
+                    &second.shake, &second.separation);
+      FUN_006814b0((Unk681ca0Sock **)sock_sys);
+      reverse = LastSingleSockWeWereIn != first_index;
+      blend = distances[reverse] / (distances[1] + distances[0]);
+      if (blend < 0.5f) {
+        blend = (blend * blend) * 2.0f;
+      } else {
+        blend = 1.0f - blend;
+        blend = 1.0f - (blend * blend) * 2.0f;
+      }
+      if (reverse == 0) {
+        from = &second;
+        to = &first;
+      } else {
+        from = &first;
+        to = &second;
+      }
+      camera_position->x =
+          (to->position.x - from->position.x) * blend + from->position.x;
+      camera_position->y =
+          (to->position.y - from->position.y) * blend + from->position.y;
+      camera_position->z =
+          (to->position.z - from->position.z) * blend + from->position.z;
+      camera_target->x =
+          (to->target.x - from->target.x) * blend + from->target.x;
+      camera_target->y =
+          (to->target.y - from->target.y) * blend + from->target.y;
+      camera_target->z =
+          (to->target.z - from->target.z) * blend + from->target.z;
+      *overlap_blend = (to->blend - from->blend) * blend + from->blend;
+      *position_seek = (to->position_seek - from->position_seek) * blend +
+                       from->position_seek;
+      *angle_seek =
+          (to->angle_seek - from->angle_seek) * blend + from->angle_seek;
+      *camera_shake = (to->shake - from->shake) * blend + from->shake;
+      if (separation_scale) {
+        *separation_scale =
+            (to->separation - from->separation) * blend + from->separation;
+      }
+      return 1;
+    }
+  }
+  LastSingleSockWeWereIn = TempSPosCount > 0 ? TempSPosList[0].sock_index : -1;
+  return SockSysCamera(sock_sys, fallback_camera_position, socket_changed,
+                       player_camera_positions, player_positions, player_count,
+                       camera_socket_position, camera_position, camera_target,
+                       overlap_blend, position_seek, angle_seek, camera_shake,
+                       separation_scale);
 }
 
 // FUNCTION: LEGOBATMAN 0x00683f50

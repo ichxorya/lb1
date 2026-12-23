@@ -50,6 +50,30 @@ i32 GetAnimDirection(NUINSTANIM *animation) {
 
 void NuRndrLine3dDbg(f32 x0, f32 y0, f32 z0, f32 x1, f32 y1, f32 z1,
                      i32 colour);
+struct numtl_cross_s {
+  u8 pad0[0x54];
+  f32 r; // 0x54
+  f32 g; // 0x58
+  f32 b; // 0x5c
+};
+
+// from saga-pc legoapi/edbobs.cpp
+// FUNCTION: LEGOBATMAN 0x0066de30
+extern "C" void DrawCross(NUVEC *position, f32 size, numtl_cross_s *material,
+                          i32 colour) {
+  if (material != NULL) {
+    colour =
+        ((u8)(i32)(material->b * 255.0) << 8 | (u8)(i32)(material->g * 255.0))
+            << 8 |
+        (u8)(i32)(material->r * 255.0);
+  }
+  NuRndrLine3dDbg(position->x - size, position->y, position->z,
+                  position->x + size, position->y, position->z, colour);
+  NuRndrLine3dDbg(position->x, position->y - size, position->z, position->x,
+                  position->y + size, position->z, colour);
+  NuRndrLine3dDbg(position->x, position->y, position->z - size, position->x,
+                  position->y, position->z + size, colour);
+}
 
 // from saga-pc legoapi/edbobs.cpp
 // FUNCTION: LEGOBATMAN 0x0066dfd0

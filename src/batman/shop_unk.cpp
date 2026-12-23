@@ -3340,5 +3340,60 @@ void FUN_004efba0(char *w) {
   SetLevelLights(*(void **)(w + 0x2af4), 1.0f);
 }
 
+// GLOBAL: LEGOBATMAN 0x009cd878
+extern "C" i16 g_unk009cd878;
+// GLOBAL: LEGOBATMAN 0x009cd8bc
+extern "C" i16 g_unk009cd8bc;
+// GLOBAL: LEGOBATMAN 0x009cd8c0
+extern i16 g_unk009cd8c0;
+// GLOBAL: LEGOBATMAN 0x009cd8f4
+extern i16 g_unk009cd8f4;
+// GLOBAL: LEGOBATMAN 0x009cd8f8
+extern "C" i16 g_unk009cd8f8;
+// GLOBAL: LEGOBATMAN 0x009cda70
+extern "C" i16 g_unk009cda70;
+// GLOBAL: LEGOBATMAN 0x00aca818
+extern u8 HubMissionActive0;
+// GLOBAL: LEGOBATMAN 0x00aca819
+extern u8 HubMissionActive1;
+
+void DrawPlayerIconPrompts(i32 active0, i32 select0, f32 alpha0, i32 other0,
+                           i32 back0, i32 alternate0, i32 selecting0,
+                           i32 active1, i32 select1, f32 alpha1, i32 other1,
+                           i32 back1, i32 alternate1, i32 selecting1);
+
+// FUNCTION: LEGOBATMAN 0x004efca0
+void FUN_004efca0(void) {
+  i32 select = -1;
+  i32 back = -1;
+  f32 alpha = 1.0f;
+  char *s = *(char **)(WORLD + 0x53b0);
+  if (s == 0) {
+    return;
+  }
+  if (g_unk009ccc38 == FUN_004eef50) {
+    back = g_unk009cd878;
+    select = g_unk009cd8bc;
+  } else if (g_unk009ccc38 == (Unk4ecaa0Fn)FUN_004ed2d0) {
+    if (g_unk009ccce8 == 4) {
+      select = g_unk009cd8f4;
+    } else {
+      select = g_unk009cd8f8;
+    }
+    if (!FUN_004ecb80(s)) {
+      alpha = 0.25f;
+    }
+    back = g_unk009cd8c0;
+  } else if (g_unk009ccc38 == (Unk4ecaa0Fn)FUN_004ee0a0) {
+    back = g_unk009cd8c0;
+    select = g_unk009cd8bc;
+  }
+  if (select != -1 || back != -1) {
+    DrawPlayerIconPrompts(HubMissionActive0, select, alpha, -1, back, -1,
+                          g_unk009cda70, HubMissionActive1, select, alpha, -1,
+                          back, -1, g_unk009cda70);
+  }
+}
+
 // FUNCTION: LEGOBATMAN 0x004efee0
 void Unk_004efee0(void) {}

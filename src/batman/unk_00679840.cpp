@@ -128,6 +128,7 @@ public:
   void FadeOut(f32 duration);
   void UpdateFade(f32 dt);
   void UpdateLocationNodesScale(f32 dt, i32 reset);
+  void FUN_00679c90();
   f32 GetTotalDistance(int from, int to);
   VuVec GetDefaultCameraPosition() const;
   void ZoomFull(f32 duration);
@@ -290,6 +291,32 @@ struct Unk_00678df0_s {
   f32 value; // 0x884
   f32 Get();
 };
+
+struct Unk_00678d50_s {
+  u8 unk_00[0x8b0];
+  i32 state; // 0x8b0
+  i32 IsState1();
+  i32 IsState2();
+  i32 IsState3();
+  i32 IsState4();
+};
+
+// FUNCTION: LEGOBATMAN 0x00678d50
+i32 Unk_00678d50_s::IsState1() { return state == 1; }
+
+// FUNCTION: LEGOBATMAN 0x00678d60
+i32 Unk_00678d50_s::IsState2() { return state == 2; }
+
+// FUNCTION: LEGOBATMAN 0x00678d90
+i32 Unk_00678d50_s::IsState3() { return state == 3; }
+
+// FUNCTION: LEGOBATMAN 0x00678da0
+i32 Unk_00678d50_s::IsState4() { return state == 4; }
+
+// FUNCTION: LEGOBATMAN 0x00678dd0
+const char *FUN_00678dd0() {
+  return "stuff/interactivedisplay/worldmap/map_pointers/map_pointers.gsc";
+}
 
 // FUNCTION: LEGOBATMAN 0x00678df0
 f32 Unk_00678df0_s::Get() { return value; }
@@ -667,6 +694,9 @@ void WorldMapBase::LoadSettings(char *name) {
   NuFParDestroy(fp);
   pCurrentLoadDataMap = 0;
 }
+
+// FUNCTION: LEGOBATMAN 0x00679c90
+void WorldMapBase::FUN_00679c90() { UpdateLocationNodesScale(0.0f, 1); }
 
 // FUNCTION: LEGOBATMAN 0x00679d90
 void WorldMapBase::ZoomFull(f32 duration) {

@@ -832,7 +832,7 @@ struct BatarangRicochet40eb80 {
 
 // Returns an i16 in the original, as jumping_unk.cpp's Jumping_AcosFromSin.
 static __inline i16 BatarangACos(f32 ratio) {
-  return 0x4000 - ((i16 (*)(f32))NuASin)(ratio);
+  return 0x4000 - ((i16(*)(f32))NuASin)(ratio);
 }
 
 // FUNCTION: LEGOBATMAN 0x0040eb80
@@ -971,6 +971,65 @@ void FUN_0040f070(void) {
         if (((char *)WORLD->lev_objs)[r->s2 * 16 + 0xe]) {
           NuSpecialDrawAtAlpha((char *)WORLD->lev_objs + r->s2 * 16, mtx,
                                alpha);
+        }
+      }
+    }
+  }
+}
+
+struct Unk40f1e0Slot {
+  void *object;
+  u8 type;
+  u8 lost;
+  u8 pad6[2];
+  nuvec_s fallback;
+};
+struct Unk40f1e0Rec { // size 0x190, the DAT_009be678 entries
+  Unk40f1e0Slot slots[10];
+  u8 padc8[0x164 - 0xc8];
+  void *owner;
+  u8 pad168[0x174 - 0x168];
+  i32 f174;
+  u8 pad178[0x184 - 0x178];
+  i16 s1;
+  i16 s2;
+  u8 count;
+  u8 inFlight;
+  u8 pad18a[0x190 - 0x18a];
+};
+
+static __forceinline void Unk_ResetRec_0040f1e0(Unk40f1e0Rec *r) {
+  r->inFlight = 0;
+  r->count = 0;
+  r->owner = 0;
+  r->s1 = 0x1f;
+  r->s2 = 0x20;
+  r->f174 = 0;
+}
+
+// from saga-pc legogame/batarang.cpp Batarangs_CheckLostData
+// FUNCTION: LEGOBATMAN 0x0040f1e0
+void FUN_0040f1e0(void *data) {
+  Unk40f1e0Rec *r = (Unk40f1e0Rec *)DAT_009be678;
+  for (i32 i = 0; i < 8; ++i, ++r) {
+    if (r->owner == data) {
+      Unk_ResetRec_0040f1e0(r);
+    } else if (r->count > 0) {
+      for (i32 j = 0; j < r->count; ++j) {
+        if (r->slots[j].object != data) {
+          continue;
+        }
+        if (data == r->owner) {
+          Unk_ResetRec_0040f1e0(r);
+        } else if (r->inFlight != 0) {
+          r->slots[j].lost = 1;
+        } else if (*(char *)((char *)r->slots[j].object + 0x9db) == 0x3b) {
+          r->slots[j].lost = 1;
+        } else {
+          for (i32 k = j; k < r->count - 1; ++k) {
+            r->slots[k] = r->slots[k + 1];
+          }
+          --r->count;
         }
       }
     }

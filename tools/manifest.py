@@ -712,7 +712,9 @@ def verify(argv):
     man = load()
     good = bad = other = stub_good = stub_bad = 0  # bad: functions; other: LINT, DUP, LAYOUT
     fails = []
-    every = sorted(match.SRC.rglob("*"))
+    # all of src/, or the files asked for and every header they could include
+    every = [p for p in sorted(match.SRC.rglob("*"))
+             if not files or p.suffix not in (".c", ".cpp") or p.resolve() in files]
     for src in every:  # lint first, headers included: they get compiled too
         # a symlink could pull any file on the machine into a build log
         why = f"{src.relative_to(ROOT)}: no symlinks in src/" if src.is_symlink() else lint(src) if src.is_file() else None

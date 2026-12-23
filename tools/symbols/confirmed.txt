@@ -3846,3 +3846,9 @@
 00684f50 NuVecMagSqr  x*x + y*y + z*z of one vector; matched
 005c3310 LoseHitPoints  heart positions, player and boss; Mac order right after LoseHP_EndDelay, not LoseCoins; matched
 006d9450 NuMemFilePos  saga-pc's NuMemFilePos byte for byte; current minus start of a memory file; matched
+0066e8b0 Plug_FindNearest  nearest plug to a point with filter, mask and out distance; not Plug_MakeDrawMtx; matched
+006baab0 Action_MoveAwayFromPlayer  looks at PLAYER(sys, 0); the Mac order had it swapped with the next one; matched
+006babf0 Action_MoveAwayFromPlayer2  same with PLAYER(sys, 1); matched
+0066e9c0 Plugs_Update  walks world->plugs and updates every plug, between Plug_FindNearest and Plug_Plug; matched
+0059ab00 UpdateAnimPacket  advances an ANIMPACKET's time, blend and events from step, speed and blend rate (stub)
+005d3f60 FindGameMsgs  counts, collects and optionally clears the active messages of a type and player (stub)

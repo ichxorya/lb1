@@ -4,6 +4,9 @@
 #include "../nu2api/nucore/nustring.h"
 #include "../nu2api/numath/nuinline_unk.h"
 #include "../nu2api/numath/nutrig_unk.h"
+#include "../nu2api/numusic/numusic_unk.h"
+#include "gameapi_types.h"
+#include "sfx_unk.h"
 
 // FUNCTION: LEGOBATMAN 0x00651200
 static f32 NuFabs(f32 f);
@@ -23,8 +26,10 @@ void Unk_InlineUser_00651200(f32 *v, f32 a, i32 i) {
 #include <stddef.h>
 #include <stdio.h>
 
+// GLOBAL: LEGOBATMAN 0x00ad1a70
 extern f32 CreditsAlpha;
 
+// GLOBAL: LEGOBATMAN 0x00ad1a6c
 extern i32 CreditsFlag;
 
 static f32 Credits_Duration = 120.0f;
@@ -48,7 +53,9 @@ CreditsType *CreditsFindType(const char *name) {
   return NULL;
 }
 
+// GLOBAL: LEGOBATMAN 0x00ad1a60
 extern f32 CreditsTime;
+// GLOBAL: LEGOBATMAN 0x00ad1a68
 extern f32 CreditsFinishedTime;
 extern void *LastLData;
 extern void *STATUS_LDATA;
@@ -222,6 +229,114 @@ static void FUN_00651cd0(CreditsEntry *credit, f32 time) {
 void Unk_InlineUser_00651cd0(CreditsEntry *credit, f32 time) {
   FUN_00651cd0(credit, time);
   FUN_00651cd0(credit, time);
+}
+
+struct MENU_s {
+  u8 pad0[0x44];
+  u32 buttons_pressed; // 0x44
+};
+struct FadeSystem {
+  i32 SetFade(FADETYPE const &type, u32 frames);
+  i32 f0;
+  f32 fade; // 0x04
+};
+struct LEVELDATA_s;
+struct OPTIONSSAVE_s;
+
+// GLOBAL: LEGOBATMAN 0x00ab0578
+extern OPTIONSSAVE_s *Game_OptionsSave;
+// GLOBAL: LEGOBATMAN 0x00a95fe0
+extern f32 FRAMETIME;
+// GLOBAL: LEGOBATMAN 0x00aca89c
+extern LEVELDATA_s *g_unk00aca89c; // NewLData
+// GLOBAL: LEGOBATMAN 0x00aca8b4
+extern LEVELDATA_s *g_unk00aca8b4;
+// GLOBAL: LEGOBATMAN 0x00acb6e0
+extern LEVELDATA_s *g_unk00acb6e0;
+// GLOBAL: LEGOBATMAN 0x00a97d6c
+extern FadeSystem g_unk00a97d6c;
+// GLOBAL: LEGOBATMAN 0x0095f750
+extern i32 g_unk0095f750; // skip buttons
+
+f32 SetMusicVolumeFromOptions0059f3c0(OPTIONSSAVE_s *options);
+void legoSetMusicVolume(float v);
+void MusicClearAll(void);
+void FUN_0055acd0(void);
+
+// FUNCTION: LEGOBATMAN 0x00651f50
+void Credits_UpdateMenu(MENU_s *menu) {
+  f32 volume = Game_OptionsSave != NULL
+                   ? SetMusicVolumeFromOptions0059f3c0(Game_OptionsSave)
+                   : 1.0f;
+  f32 previous_time = CreditsTime;
+  if (CreditsFlag != 0) {
+    f32 progress;
+    legoSetMusicVolume(0.0f);
+    CreditsTime += FRAMETIME;
+    switch (CreditsFlag) {
+    case 1:
+      if (previous_time < (f64)0.1f && CreditsTime >= (f64)0.1f) {
+        music_man.StopAll(0);
+        MusicClearAll();
+        FUN_0055acd0();
+      }
+      if (CreditsTime >= 1.0f) {
+        CreditsFlag = 2;
+        GameAudio_PlaySfx(0x3e, NULL, 0, 0);
+        progress = 1.0f;
+      } else {
+        progress = CreditsTime;
+      }
+      break;
+    case 2:
+      if (CreditsTime >= 3.0f) {
+        CreditsFlag = 3;
+        CreditsTime = 0.0f;
+      }
+      progress = 1.0f;
+      break;
+    default:
+      if (CreditsTime >= 1.1f) {
+        FADETYPE fade_type;
+        if (g_unk00acb6e0 != NULL) {
+          g_unk00aca89c = g_unk00acb6e0;
+          g_unk00acb6e0 = NULL;
+        } else {
+          g_unk00aca89c = g_unk00aca8b4;
+        }
+        fade_type.type = 3;
+        g_unk00a97d6c.SetFade(fade_type, 0);
+      }
+      progress = 1.0f - CreditsTime;
+      if (progress < 0.0f) {
+        progress = 0.0f;
+      }
+      break;
+    }
+    CreditsAlpha = NuSinApprox((i32)(progress * 16384.0));
+  } else {
+    if (g_unk00a97d6c.fade == 0.0f) {
+      CreditsTime += FRAMETIME;
+    }
+    if (CreditsFinishedTime > 0.0f) {
+      CreditsFinishedTime += FRAMETIME;
+      if (CreditsFinishedTime >= 1.1f) {
+        CreditsFlag = 1;
+        CreditsAlpha = 0.0f;
+        CreditsTime = 0.0f;
+      }
+      if (CreditsAlpha > 0.0f) {
+        CreditsAlpha -= FRAMETIME;
+        if (CreditsAlpha < 0.0f) {
+          CreditsAlpha = 0.0f;
+        }
+      }
+    } else if ((menu->buttons_pressed & g_unk0095f750) != 0 ||
+               CreditsTime >= Credits_Duration) {
+      CreditsFinishedTime = 0.001f;
+    }
+    legoSetMusicVolume(CreditsAlpha * volume);
+  }
 }
 
 // from saga-pc legoapi/credits.cpp

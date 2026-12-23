@@ -70,6 +70,9 @@ NUVEC *edmainQueryLocVec(void);
 
 extern struct debris_key_s *debkeydata;
 
+void NuVecMtxTransform(nuvec_s *out, nuvec_s *v, numtx_s *m);
+void NuVecAdd(nuvec_s *out, nuvec_s *a, nuvec_s *b);
+
 extern nuvec_s *g_cameraEmitterPos;
 f32 NuVecDist(nuvec_s *v0, nuvec_s *v1, nuvec_s *d);
 
@@ -114,6 +117,85 @@ i32 DebrisFindAllOfType(i32 effect_index, NUVEC *positions, i32 *handles,
     }
   }
   return count - skip;
+}
+
+// name is a pairing hint (saga-pc-guess): verify
+// from saga-pc gameapi/gameliball.cpp
+// FUNCTION: LEGOBATMAN 0x0055ff80
+i32 DebrisGetRingProperties(i32 handle, NUVEC *origin, NUVEC *direction,
+                            f32 *radius) {
+  debinftype *effect = debtab[debkeydata[handle].effect_index];
+  struct debris_key_s *key = &debkeydata[handle];
+  NUVEC axis;
+  if (effect == NULL) {
+    return 0;
+  }
+  origin->x = key->position.x;
+  origin->y = key->position.y;
+  origin->z = key->position.z;
+  if (effect->generator_type == 11) {
+    axis.x = 0.0f;
+    axis.y = 1.0f;
+    axis.z = 0.0f;
+  } else {
+    axis.x = 0.0f;
+    axis.y = 0.0f;
+    axis.z = 1.0f;
+  }
+  NuVecMtxTransform(&axis, &axis, &key->emitter_orientation);
+  direction->x = axis.x;
+  direction->y = axis.y;
+  direction->z = axis.z;
+  if (effect->generator_type != 6 && effect->generator_type != 7 &&
+      effect->generator_type != 11) {
+    *radius = 0.0f;
+    return 0;
+  }
+  *radius = effect->emitter_random_extent.x;
+  return 1;
+}
+
+// name is a pairing hint (saga-pc-guess): verify
+// from saga-pc gameapi/gameliball.cpp
+// FUNCTION: LEGOBATMAN 0x00560050
+i32 DebrisGetConeProperties(i32 handle, NUVEC *origin, NUVEC *end,
+                            f32 *start_radius, f32 *end_radius,
+                            NUVEC *direction, f32 *length, f32 *speed) {
+  debinftype *effect = debtab[debkeydata[handle].effect_index];
+  struct debris_key_s *key = &debkeydata[handle];
+  NUVEC axis;
+  f32 cone_length;
+  if (effect == NULL) {
+    return 0;
+  }
+  origin->x = key->position.x;
+  origin->y = key->position.y;
+  origin->z = key->position.z;
+  if (effect->generator_type != 8) {
+    end->x = end->y = end->z = 0.0f;
+    *direction = *end;
+    *start_radius = *end_radius = *length = *speed = 0.0f;
+    return 0;
+  }
+  axis.x = 0.0f;
+  axis.y = 1.0f;
+  axis.z = 0.0f;
+  NuVecMtxTransform(&axis, &axis, &key->emitter_orientation);
+  direction->x = axis.x;
+  direction->y = axis.y;
+  direction->z = axis.z;
+  *speed = effect->momentum_base;
+  cone_length = effect->momentum_base * effect->particle_lifetime;
+  *length = cone_length;
+  end->x = cone_length * direction->x + origin->x;
+  end->y = direction->y * *length + origin->y;
+  end->z = *length * direction->z + origin->z;
+  *start_radius =
+      (effect->emitter_random_extent.z + effect->emitter_random_extent.x) * 0.5;
+  *end_radius = (effect->rotor_speed_y + effect->momentum_random_x) /
+                    (f64)2.8f * effect->particle_lifetime +
+                *start_radius;
+  return 1;
 }
 
 i32 DebrisTorusCollisionCheckScaleYFlag(NUVEC *, f32, f32, u8);
@@ -373,6 +455,12 @@ i32 DebrisAllCollisionCheckScaleYFlag(NUVEC *p, f32 r, f32 y, u8 f) {
   return result;
 }
 
+// GLOBAL: LEGOBATMAN 0x00a0f9c4
+extern i32 freedebchkptrg;
+
+// FUNCTION: LEGOBATMAN 0x005609b0
+i32 FUN_005609b0(void) { return freedebchkptrg > 0; }
+
 struct DebrisGlassMtl;
 // GLOBAL: LEGOBATMAN 0x00a28ce4
 static DebrisGlassMtl *DebrisGlassCopyMaterial = 0;
@@ -597,6 +685,98 @@ void edanimDetermineNearestAnim(f32 distance) {
         edanim_nearest_param_id = i;
         return;
       }
+    }
+  }
+}
+
+// GLOBAL: LEGOBATMAN 0x009f797c
+extern i32 edanim_nearest_particle;
+
+// from saga-pc gameapi/gameliball.cpp (edanimDetermineNearestParticle)
+// FUNCTION: LEGOBATMAN 0x00560e20
+void edanimDetermineNearestParticle(f32 distance) {
+  nuhspecial_s special;
+  nuvec_s *base_position;
+  NUVEC delta;
+  NUVEC world_position;
+  f32 length;
+  i32 particle;
+  if (edanim_nearest == -1 || edanim_nearest_param_id == -1) {
+    edanim_nearest_particle = -1;
+    return;
+  }
+
+  NuGScnGetSpecial(&special, edbits_base_scene, edanim_nearest);
+  base_position = NuSpecialGetPos(&special);
+
+  if (edanim_nearest_particle != -1) {
+    NuVecAdd(&world_position, base_position,
+             (NUVEC *)AnimParams[edanim_nearest_param_id]
+                 .effect_positions[edanim_nearest_particle]);
+    NuVecSub(&delta, &edanim_cam_pos, &world_position);
+    length = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+    if (length == 0.0f) {
+      return;
+    }
+  }
+  edanim_nearest_particle = -1;
+  for (particle = 0;
+       particle < AnimParams[edanim_nearest_param_id].effect_count;
+       ++particle) {
+    f32 candidate;
+    NuVecAdd(&world_position, base_position,
+             (NUVEC *)AnimParams[edanim_nearest_param_id]
+                 .effect_positions[particle]);
+    NuVecSub(&delta, &edanim_cam_pos, &world_position);
+    candidate = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+    if (distance < 0.0f || candidate < distance) {
+      distance = candidate;
+      edanim_nearest_particle = particle;
+    }
+  }
+}
+
+// GLOBAL: LEGOBATMAN 0x009e8188
+extern i32 edanim_nearest_sound;
+
+// from saga-pc gameapi/gameliball.cpp (edanimDetermineNearestSound)
+// FUNCTION: LEGOBATMAN 0x00560fb0
+void edanimDetermineNearestSound(f32 distance) {
+  nuhspecial_s special;
+  nuvec_s *base_position;
+  NUVEC delta;
+  NUVEC world_position;
+  f32 length;
+  i32 sound;
+  if (edanim_nearest == -1 || edanim_nearest_param_id == -1) {
+    edanim_nearest_sound = -1;
+    return;
+  }
+
+  NuGScnGetSpecial(&special, edbits_base_scene, edanim_nearest);
+  base_position = NuSpecialGetPos(&special);
+
+  if (edanim_nearest_sound != -1) {
+    NuVecAdd(&world_position, base_position,
+             &AnimParams[edanim_nearest_param_id]
+                  .sound_positions[edanim_nearest_sound]);
+    NuVecSub(&delta, &edanim_cam_pos, &world_position);
+    length = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+    if (length == 0.0f) {
+      return;
+    }
+  }
+  edanim_nearest_sound = -1;
+  for (sound = 0; sound < AnimParams[edanim_nearest_param_id].sound_count;
+       ++sound) {
+    f32 candidate;
+    NuVecAdd(&world_position, base_position,
+             &AnimParams[edanim_nearest_param_id].sound_positions[sound]);
+    NuVecSub(&delta, &edanim_cam_pos, &world_position);
+    candidate = delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+    if (distance < 0.0f || candidate < distance) {
+      distance = candidate;
+      edanim_nearest_sound = sound;
     }
   }
 }

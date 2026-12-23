@@ -91,6 +91,7 @@ public:
 
     MessageData();
     ~MessageData();
+    i32 IsReferenced() const;
   };
 };
 
@@ -117,6 +118,9 @@ NETMESSAGE::MessageData::MessageData() { references = 0; }
 
 // FUNCTION: LEGOBATMAN 0x004dbaa0
 NETMESSAGE::MessageData::~MessageData() {}
+
+// FUNCTION: LEGOBATMAN 0x004dbab0
+i32 NETMESSAGE::MessageData::IsReferenced() const { return references > 0; }
 
 // The static at 0x9cb360: its destructor drops every message's references.
 struct MessageDataPool {

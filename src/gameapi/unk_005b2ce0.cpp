@@ -116,14 +116,15 @@ typedef struct SPINNER_s {
   };
   i16 platform_id; // 0xac
   u8 padae[2];
-  SPINNERARM arms[8]; // 0xb0
-  f32 f2d0;           // 0x2d0
-  f32 f2d4;           // 0x2d4
-  f32 f2d8;           // 0x2d8, spring-back speed
-  i32 i2dc;           // 0x2dc, frame the animation is driven to
-  f32 output_frames[(0x304 - 0x2e0) / 4]; // 0x2e0
-  struct SpinnerAntiNode *antinode;       // 0x304
-  nuhspecial_s special308;                // 0x308
+  SPINNERARM arms[8];               // 0xb0
+  f32 f2d0;                         // 0x2d0
+  f32 f2d4;                         // 0x2d4
+  f32 f2d8;                         // 0x2d8, spring-back speed
+  i32 i2dc;                         // 0x2dc, frame the animation is driven to
+  f32 output_frames[8];             // 0x2e0
+  f32 f300;                         // 0x300
+  struct SpinnerAntiNode *antinode; // 0x304
+  nuhspecial_s special308;          // 0x308
 } SPINNER;
 
 typedef struct SPINNERPROGRESS_s {
@@ -203,9 +204,224 @@ static void FUN_005b2ff0(Unk5b2ff0Obj *o) {
   o->f98 = 0.0f;
 }
 
-// Keeps FUN_005b2ff0 alive and static until its caller (0x5b30f0) is in this
-// file.
-void Unk_InlineUser_005b2ff0(Unk5b2ff0Obj *o) { FUN_005b2ff0(o); }
+typedef struct SPINNERANIM_s {
+  u8 pad0[0x4c];
+  f32 frame; // 0x4c
+  u8 pad50[4];
+  f32 rate; // 0x54
+} SPINNERANIM;
+
+typedef struct SPINNERANIMOBJ_s {
+  struct SPINNERANIMOBJ_s *next; // 0x00
+  nuhspecial_s special;          // 0x04
+  SPINNERANIM *anim;             // 0x10
+  void *animation;               // 0x14
+  f32 f18;                       // 0x18
+  f32 f1c;                       // 0x1c
+} SPINNERANIMOBJ;
+
+struct GAMEANIMSET_s {
+  u8 pad0[8];
+  u8 object_count; // 0x08
+  u8 pad9;
+  u8 b0a; // 0x0a
+  u8 padb[0x18 - 0xb];
+  i32 state; // 0x18
+  u8 pad1c[0x24 - 0x1c];
+  SPINNERANIMOBJ *nodes; // 0x24
+};
+
+extern "C" void EdFileRead(void *buf, i32 len);
+extern "C" f32 EdFileReadFloat(void);
+extern "C" i32 EdFileReadInt(void);
+extern "C" i16 EdFileReadShort(void);
+extern "C" char EdFileReadChar(void);
+extern "C" void EdFileReadNuVec(nuvec_s *out);
+int NuSpecialExistsFn(nuhspecial_s *sp);
+void Unk_005b2cd0(char *name, char *special_name);
+void GameAnimSet_RemoveAllObjects(GAMEANIMSET_s *set);
+SPINNERANIMOBJ *GameAnimSet_AddObject(GAMEANIMSET_s *set, nuhspecial_s *sp,
+                                      f32 start, f32 end, i32 append,
+                                      i32 update_range);
+i32 GizmoFileReadGameAnimSet(GAMEANIMSET_s *set, void *world,
+                             void (*read_data)(SPINNERANIMOBJ *, u8),
+                             u8 version, char *prefix, char *suffix);
+static i32 SpinnerFindSpecial(WORLDINFO_s *world, nuhspecial_s *special,
+                              char *name);
+extern void *g_unk00a958ac;
+
+// FUNCTION: LEGOBATMAN 0x005b30f0
+i32 GizSpinner_Load(void *world_ptr, void *unused) {
+  WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+  f32 longest = 0.0f;
+  if (world->spinners != NULL) {
+    NuSpecialFind((nugscn_s *)g_unk00a958ac, &thingsSceneBase,
+                  "Spinner_default_Base", 0);
+    NuSpecialFind((nugscn_s *)g_unk00a958ac, &g_unk00ab05ac,
+                  "Spinner_default_Arm", 0);
+    if (world->spinner_count == 0) {
+      i32 version = EdFileReadInt();
+      world->spinner_count = EdFileReadInt();
+      for (i32 index = 0; index < world->spinner_count; ++index) {
+        nuhspecial_s special;
+        SPINNERANIMOBJ *object;
+        i32 length;
+        i32 point;
+        f32 anim_speed = 1.0f;
+        i32 special_missing = 0;
+        i32 type = 4;
+        u32 state_flags = 0;
+        i32 flags = 0;
+        char special_name[128] = {0};
+        void *parts = world->spinners[index].parts;
+        memset(&world->spinners[index], 0, sizeof(SPINNER));
+        world->spinners[index].parts = parts;
+        length = EdFileReadChar();
+        EdFileRead(world->spinners[index].name, length);
+        EdFileReadNuVec(&world->spinners[index].position);
+        world->spinners[index].s82 = EdFileReadShort();
+        memset(special_name, 0, sizeof(special_name));
+        length = EdFileReadChar();
+        EdFileRead(special_name, length);
+        NuSpecialFind(world->scn140, &special, special_name, 0);
+        if (NuSpecialExistsFn(&special) == 0) {
+          NuSpecialFind((nugscn_s *)g_unk00a958ac, &special, special_name, 0);
+          if (NuSpecialExistsFn(&special) == 0)
+            special_missing = 1;
+        }
+        world->spinners[index].special = special;
+        i32 num_outputs = EdFileReadChar();
+        if (version >= 2) {
+          type = EdFileReadChar();
+          if (version >= 3) {
+            state_flags = (u32)EdFileReadInt() & ~0x360u;
+            world->spinners[index].f2d4 = EdFileReadFloat();
+            if (version >= 4) {
+              anim_speed = EdFileReadFloat();
+              if (version >= 11)
+                flags = EdFileReadShort();
+              else if (version >= 6)
+                flags = EdFileReadChar();
+            }
+          }
+        }
+        GameAnimSet_RemoveAllObjects(
+            (GAMEANIMSET_s *)world->spinners[index].parts);
+        if (version >= 5) {
+          GizmoFileReadGameAnimSet(
+              (GAMEANIMSET_s *)world->spinners[index].parts, world, NULL,
+              (u8)version, "Spinner", world->spinners[index].name);
+          for (object = ((GAMEANIMSET_s *)world->spinners[index].parts)->nodes;
+               object != NULL; object = object->next) {
+            if (world->spinners[index].anim_obj == NULL) {
+              if (object != NULL && object->animation != NULL) {
+                world->spinners[index].anim_obj = object;
+                longest = NuFabs(object->f1c - object->f18);
+              }
+            } else if (object != NULL && object->animation != NULL) {
+              f32 duration = NuFabs(object->f1c - object->f18);
+              if (duration > longest) {
+                longest = duration;
+                world->spinners[index].anim_obj = object;
+              }
+            }
+          }
+        } else {
+          i32 object_count = EdFileReadChar();
+          for (i32 i = 0; i < object_count; ++i) {
+            f32 start = 1.0f;
+            f32 end = 1.0e9f;
+            length = EdFileReadChar();
+            memset(special_name, 0, sizeof(special_name));
+            EdFileRead(special_name, length);
+            SpinnerFindSpecial(world, &special, special_name);
+            if (version >= 3) {
+              start = EdFileReadFloat();
+              end = EdFileReadFloat();
+            }
+            object = GameAnimSet_AddObject(
+                (GAMEANIMSET_s *)world->spinners[index].parts, &special, start,
+                end, 0, 1);
+            if (world->spinners[index].anim_obj == NULL) {
+              if (object != NULL && object->animation != NULL) {
+                world->spinners[index].anim_obj = object;
+                longest = NuFabs(object->f1c - object->f18);
+              }
+            } else if (object != NULL && object->animation != NULL) {
+              f32 duration = NuFabs(object->f1c - object->f18);
+              if (duration > longest) {
+                longest = duration;
+                world->spinners[index].anim_obj = object;
+              }
+            }
+          }
+        }
+        if (version >= 7) {
+          for (point = 0; point < num_outputs; ++point)
+            world->spinners[index].output_frames[point] = EdFileReadFloat();
+          for (point = num_outputs; point < 8; ++point)
+            world->spinners[index].output_frames[point] = -1.0f;
+        } else if (world->spinners[index].parts != NULL &&
+                   world->spinners[index].anim_obj != NULL) {
+          object = (SPINNERANIMOBJ *)world->spinners[index].anim_obj;
+          f32 start = object->f18;
+          f32 duration = object->f1c - start;
+          for (point = 0; point < num_outputs; ++point) {
+            f32 frame =
+                (i32)(point * (duration / (num_outputs - 1))) + object->f18;
+            world->spinners[index].output_frames[point] = frame;
+          }
+          for (point = num_outputs; point < 8; ++point)
+            world->spinners[index].output_frames[point] = -1.0f;
+        }
+        f32 height = version >= 8 ? EdFileReadFloat() : 0.0f;
+        f32 return_speed = version >= 9 ? EdFileReadFloat() : anim_speed;
+        if (version >= 10) {
+          length = EdFileReadChar();
+          if (length != 0) {
+            memset(special_name, 0, sizeof(special_name));
+            EdFileRead(special_name, length);
+            NuSpecialFind(world->scn140, &world->spinners[index].special308,
+                          special_name, 0);
+            if (NuSpecialExistsFn(&world->spinners[index].special308) == 0)
+              memset(&world->spinners[index].special308, 0,
+                     sizeof(nuhspecial_s));
+          }
+        }
+        f32 v300 = version >= 12 ? EdFileReadFloat() : 1.0f;
+        i32 target_frame;
+        if (version >= 13)
+          target_frame = EdFileReadInt();
+        else if (world->spinners[index].anim_obj != NULL)
+          target_frame =
+              (i32)((SPINNERANIMOBJ *)world->spinners[index].anim_obj)->f1c;
+        else
+          target_frame = 0;
+        if (special_missing) {
+          world->spinners[index].flagsaa &= ~1; // add_gizmo
+          Unk_005b2cd0(world->spinners[index].name, special_name);
+          --world->spinner_count;
+          --index;
+          continue;
+        }
+        FUN_005b2ff0((Unk5b2ff0Obj *)&world->spinners[index]);
+        world->spinners[index].type = (u8)type;
+        world->spinners[index].f78 = anim_speed;
+        world->spinners[index].f2d8 = return_speed;
+        world->spinners[index].num_outputs = (u8)num_outputs;
+        world->spinners[index].flags84 = state_flags;
+        world->spinners[index].flagsaa = (i16)flags;
+        world->spinners[index].f98 = height;
+        world->spinners[index].f300 = v300;
+        world->spinners[index].i2dc = target_frame;
+        world->spinners[index].add_gizmo = 1;
+        world->spinners[index].flagsaa &= ~0x22; // paused, baa_5
+      }
+      return 1;
+    }
+  }
+  return 0;
+}
 
 // FUNCTION: LEGOBATMAN 0x005b39b0
 void *GizSpinner_ReserveBufferSpace(void *world_ptr) {
@@ -416,22 +632,6 @@ i32 GizSpinner_GetNumOutputs(GIZMO *gizmo) {
   return ((SPINNER *)gizmo->object)->num_outputs;
 }
 
-struct Unk_GameAnimSetNode {
-  Unk_GameAnimSetNode *next; // 0x00
-  nuhspecial_s special;      // 0x04
-};
-
-struct GAMEANIMSET_s {
-  u8 pad0[8];
-  u8 object_count; // 0x08
-  u8 pad9;
-  u8 b0a; // 0x0a
-  u8 padb[0x18 - 0xb];
-  i32 state; // 0x18
-  u8 pad1c[0x24 - 0x1c];
-  Unk_GameAnimSetNode *nodes; // 0x24
-};
-
 i32 GameAnimSet_IsAnimationReset(struct GAMEANIMSET_s *set);
 i32 GameAnimSet_GetAveragePos(struct GAMEANIMSET_s *set, nuvec_s *position,
                               i32 frame_selection, i32 include_animated,
@@ -496,21 +696,6 @@ typedef struct SPINNERSAVE_s {
 } SPINNERSAVE;
 
 f32 GameAnimSet_GetAnimPos(void *object);
-
-typedef struct SPINNERANIM_s {
-  u8 pad0[0x4c];
-  f32 frame; // 0x4c
-  u8 pad50[4];
-  f32 rate; // 0x54
-} SPINNERANIM;
-
-typedef struct SPINNERANIMOBJ_s {
-  u8 pad0[0x10];
-  SPINNERANIM *anim; // 0x10
-  u8 pad14[0x18 - 0x14];
-  f32 f18; // 0x18
-  f32 f1c; // 0x1c
-} SPINNERANIMOBJ;
 
 static inline SPINNERANIMOBJ *SpinnerAnimObj(SPINNER *spinner) {
   return (SPINNERANIMOBJ *)spinner->anim_obj;
@@ -1045,7 +1230,7 @@ i32 GizSpinner_UsingSpecial(GIZMO **out, void *world_ptr, i32 max, char *name) {
       break;
     if (world->spinners[i].add_gizmo) {
       i32 searching = 1;
-      for (Unk_GameAnimSetNode *node = ((GAMEANIMSET_s *)spinner->parts)->nodes;
+      for (SPINNERANIMOBJ *node = ((GAMEANIMSET_s *)spinner->parts)->nodes;
            node != NULL && searching; node = node->next) {
         if (NuSpecialCompare(&special, &node->special) != 0) {
           GIZMO *gizmo = GizmoFindByName(world->gizmoSys2b0c, type_id, name);
@@ -1529,8 +1714,6 @@ static GameObject_s *FUN_005b2f60(void *key) {
   }
   return 0;
 }
-
-extern void *g_unk00a958ac;
 
 // FUNCTION: LEGOBATMAN 0x005b2fa0
 static i32 SpinnerFindSpecial(WORLDINFO_s *world, nuhspecial_s *special,

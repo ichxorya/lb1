@@ -12,6 +12,18 @@ static void NuVec4Set(f32 *v, f32 x, f32 y, f32 z, f32 w);
 // matched.
 void Unk_InlineUser_0069d2f0(f32 *v, f32 a, i32 i) { NuVec4Set(v, a, a, a, a); }
 
+// FUNCTION: LEGOBATMAN 0x0069d310
+void Unk_0069d310(char *dst, const char *src) { *dst = *src; }
+
+// Constructor of an unidentified class: clears its only dword.
+struct Unk0069d3a0 {
+  u32 unknown_00;
+  Unk0069d3a0();
+};
+
+// FUNCTION: LEGOBATMAN 0x0069d3a0
+Unk0069d3a0::Unk0069d3a0() : unknown_00(0) {}
+
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc nu2api/shader_lexical.cpp
 // FUNCTION: LEGOBATMAN 0x0069d450
@@ -343,6 +355,8 @@ void ShaderCompilerParser::AppendNodeHook(ShaderParserNode *node) {
 }
 
 #include <new>
+
+// SYNTHETIC: LEGOBATMAN 0x0069d3d0 std::bad_alloc::~bad_alloc
 
 // SYNTHETIC: LEGOBATMAN 0x0069d3e0 std::bad_alloc::`scalar deleting destructor'
 

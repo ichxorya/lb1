@@ -34,8 +34,13 @@ public:
   i32 count;
   u32 padc;
   u8 filtered;
-  u8 pad11[5];
+  u8 flag11;
+  u8 flag12;
+  u8 flag13;
+  u8 flag14;
+  u8 flag15;
   u8 flag16;
+  u8 flag17;
 
   // Force-inlined copies of the layer tests GetVertexFlags expands.
   __forceinline bool LayerPresent(i32 layer) {
@@ -80,6 +85,12 @@ public:
   bool UnfilteredHasLayer(i32 layer);
   __declspec(noinline) bool HasLayer(i32 layer);
   i32 HasEnoughLayers(i32 layer);
+  i32 Unk_00693840();
+  i32 Unk_00693890();
+  i32 Unk_006938a0();
+  i32 Unk_006938b0();
+  i32 Unk_006938c0();
+  i32 Unk_00693a50();
 };
 
 // FUNCTION: LEGOBATMAN 0x006935e0
@@ -149,11 +160,31 @@ struct Unk_00693830_s {
 // FUNCTION: LEGOBATMAN 0x00693830
 i32 Unk_00693830_s::Get() { return value; }
 
+// FUNCTION: LEGOBATMAN 0x00693840
+i32 PC_SHADER_MATERIAL_FILTER::Unk_00693840() { return filtered != 0; }
+
 // FUNCTION: LEGOBATMAN 0x00693850
 u8 Unk_00693850(void) { return 1; }
 
 // FUNCTION: LEGOBATMAN 0x00693880
 u8 Unk_00693880(void) { return 1; }
+
+// FUNCTION: LEGOBATMAN 0x00693890
+i32 PC_SHADER_MATERIAL_FILTER::Unk_00693890() { return flag12 != 0; }
+
+// FUNCTION: LEGOBATMAN 0x006938a0
+i32 PC_SHADER_MATERIAL_FILTER::Unk_006938a0() { return flag14 != 0; }
+
+// FUNCTION: LEGOBATMAN 0x006938b0
+i32 PC_SHADER_MATERIAL_FILTER::Unk_006938b0() { return flag13 != 0; }
+
+// FUNCTION: LEGOBATMAN 0x006938c0
+i32 PC_SHADER_MATERIAL_FILTER::Unk_006938c0() { return flag17 != 0; }
+
+// FUNCTION: LEGOBATMAN 0x00693a50
+i32 PC_SHADER_MATERIAL_FILTER::Unk_00693a50() {
+  return (desc->flags1bc >> 11) & 1;
+}
 
 // FUNCTION: LEGOBATMAN 0x00693a60
 PC_SHADER_MATERIAL_FILTER::LayerWord PC_SHADER_MATERIAL_FILTER::GetLayerWord() {

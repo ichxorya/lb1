@@ -299,8 +299,11 @@ void NuDisplayListAnimateMtls(f32 frame_time);
 extern f32 FrameMaterialAnimationSpeed;
 
 // from saga-pc nu2api/nu3d_pc_includes.cpp
+// inline: keeps VC8 from using this body's register use in NuMtlSpecialSetUV,
+// whose callee is in another object in the original.
 // FUNCTION: LEGOBATMAN 0x006efa40
-void NuMtlSetUVOffsetPS(NUMTL *mtl, u32 layer, f32 u, f32 v) {
+__declspec(noinline) inline void NuMtlSetUVOffsetPS(NUMTL *mtl, u32 layer,
+                                                    f32 u, f32 v) {
   mtl->animation_offsets[layer][0] = u;
   mtl->animation_offsets[layer][1] = v;
 }
@@ -1402,8 +1405,8 @@ static NUMTL_PS *FUN_00727cc0(i32 unused, u32 *pool, i32 is_3d) {
   return m;
 }
 
-// Keeps FUN_00727cc0 alive and static until its callers (0x00727e10,
-// 0x00727e80) are in this file.
+// Keeps FUN_00727cc0 alive and static until its other caller (0x00727e80) is
+// in this file.
 void Unk_InlineUser_00727cc0(i32 a, u32 *pool) {
   FUN_00727cc0(a, pool, 1);
   FUN_00727cc0(a, pool, 0);
@@ -1433,9 +1436,62 @@ NUMTL *NuMtlCreateEx3D(i32 count, u32 plane) {
   return (NUMTL *)FUN_00727b60(1, count, plane);
 }
 
+// from saga-pc nu2api/nu3d_includes.cpp
+// FUNCTION: LEGOBATMAN 0x00727e10
+NUMTL_PS *NuMtlCreateBuff(i32 count, VARIPTR *buffer, VARIPTR buffer_end) {
+  return FUN_00727cc0(count, &buffer->addr, 0);
+}
+
 // FUNCTION: LEGOBATMAN 0x00727ea0
 extern f32 g_unk_009a7284;
 void SetUnk009a7284(f32 v) { g_unk_009a7284 = v; }
+
+// The parts of a special that NuMtlSpecialSetUV walks.
+struct MtlChain00727eb0 {
+  u8 pad0[0x30];
+  MtlChain00727eb0 *next; // 0x30
+};
+struct DisplayList00727eb0 {
+  u8 pad0[0x50];
+  MtlChain00727eb0 **materials; // 0x50
+};
+struct Scene00727eb0 {
+  u8 pad0[0x110];
+  DisplayList00727eb0 *display_list; // 0x110
+};
+struct ClipObject00727eb0 {
+  i32 material_count;
+  i32 *material_ids;
+};
+struct DisplaySpecial00727eb0 {
+  u8 pad0[0xb0];
+  ClipObject00727eb0 *clip_objects; // 0xb0
+};
+struct HSpecial00727eb0 {
+  Scene00727eb0 *scene;
+  void *special;
+  DisplaySpecial00727eb0 *display_special;
+};
+
+// from saga-pc nu2api/nu3d_includes.cpp
+// FUNCTION: LEGOBATMAN 0x00727eb0
+i32 NuMtlSpecialSetUV(HSpecial00727eb0 *special, f32 u, f32 v) {
+  if (special->scene != NULL) {
+    DisplayList00727eb0 *scene = special->scene->display_list;
+    ClipObject00727eb0 *object = special->display_special->clip_objects;
+    for (i32 i = 0; i < object->material_count; ++i) {
+      MtlChain00727eb0 *material = scene->materials[object->material_ids[i]];
+      if (material == NULL) {
+        break;
+      }
+      do {
+        NuMtlSetUVOffsetPS((NUMTL *)material, 0, u, v);
+        material = material->next;
+      } while (material != NULL);
+    }
+  }
+  return 0;
+}
 
 // FUNCTION: LEGOBATMAN 0x00727f20
 extern "C" i32 NuMtlSetCurrentRenderPlane(i32 render_plane) {
@@ -1768,6 +1824,29 @@ void FUN_007284b0(i32 a, i32 b) {
   FUN_006fa630(tex);
 }
 
+struct Unk_00728510_Item {
+  i32 value;     // 0x0
+  u8 pad04[0x8]; // 0x4
+};
+
+struct Unk_00728510_s {
+  i32 index;                // 0x0
+  Unk_00728510_Item *items; // 0x4
+  i32 Get();
+};
+
+// FUNCTION: LEGOBATMAN 0x00728510
+i32 Unk_00728510_s::Get() { return items[index].value; }
+
+struct Unk_00728570_s {
+  i32 index;                // 0x0
+  Unk_00728510_Item *items; // 0x4
+  i32 Get();
+};
+
+// FUNCTION: LEGOBATMAN 0x00728570
+i32 Unk_00728570_s::Get() { return items[index].value; }
+
 // Shader program pools: 240 entries of 0x30 or 0x10 bytes, then one occupied
 // bit per entry.
 struct Unk_00728750_s {
@@ -1843,6 +1922,33 @@ void Unk_00728750_s::SetOccupied(i32 index, bool set) {
     occupied[index >> 3] &= ~(1 << bit);
   }
 }
+
+// Stand-in for 0x006fd7b0 (lives in nuanim_gen.cpp): gives FUN_00728910 its
+// register convention.
+static __declspec(noinline) void NuMtxCopyRaw(f32 *dst, f32 *src) {
+  dst[0] = src[0];
+  dst[1] = src[1];
+  dst[2] = src[2];
+  dst[3] = src[3];
+  dst[4] = src[4];
+  dst[5] = src[5];
+  dst[6] = src[6];
+  dst[7] = src[7];
+  dst[8] = src[8];
+  dst[9] = src[9];
+  dst[10] = src[10];
+  dst[11] = src[11];
+  dst[12] = src[12];
+  dst[13] = src[13];
+  dst[14] = src[14];
+  dst[15] = src[15];
+}
+
+// GLOBAL: LEGOBATMAN 0x00969630
+extern f32 g_unk00969630[16];
+
+// FUNCTION: LEGOBATMAN 0x00728910
+void __fastcall FUN_00728910(f32 *dst) { NuMtxCopyRaw(dst, g_unk00969630); }
 
 // FUNCTION: LEGOBATMAN 0x0072b040
 void NuDynamicLight::destroy(NuDynamicLight *light) {
@@ -2202,6 +2308,102 @@ void FUN_0072b170(char *out, char *light, char *set) {
   *(Unk72b170Mtx *)(out + 0x10) = combined_inv;
 }
 
+#include "../numath/numtx.h"
+
+typedef struct ani3_playheader_s {
+  i32 magic;
+  i16 node_count; // 0x04
+} ANI3_PLAYHEADER;
+
+// The InstSurfEntry44 table entry (nuinstsurfgeom_gen.cpp).
+struct InstSurfEntry44 {
+  void *key;
+  u32 pad4;
+  i32 matrix_count; // 0x08
+  u32 padc[2];
+  NUMTX *matrices; // 0x14
+  u32 pad18[3];
+  i32 frame_stamp; // 0x24
+  u32 pad28;
+};
+
+InstSurfEntry44 *FUN_0070a1e0(void *key);
+extern "C" void NuMemFreeFn(void *addr, const char *file, int line);
+void NuMtxSetIdentity(numtx_s *m);
+f32 NuVecNorm(nuvec_s *out, nuvec_s *v);
+void NuVecCross(nuvec_s *out, const nuvec_s *left, const nuvec_s *right);
+void ANI_Ani3ExtractAllNodeCurves(ANI3_PLAYHEADER *anim, f32 frame, f32 *values,
+                                  i32 node, char *curve_mask);
+extern i32 g_unk009a2478;
+extern u32 g_unk00adf68c;
+
+// from saga-pc nu2api/nu3d_includes.cpp (NuInstSurfGeom::EvalAnim)
+// FUNCTION: LEGOBATMAN 0x0072bf70
+i32 FUN_0072bf70(void *format, ANI3_PLAYHEADER *animation, f32 frame) {
+  if (format == NULL) {
+    return 0;
+  }
+  i32 matrix_count = 1;
+  if (animation != NULL) {
+    matrix_count = animation->node_count + 1;
+  }
+  InstSurfEntry44 *geometry = FUN_0070a1e0(format);
+  if (geometry == NULL) {
+    return 0;
+  }
+  if (matrix_count > geometry->matrix_count) {
+    if (geometry->matrices != NULL) {
+      NuMemFreeFn(geometry->matrices,
+                  "c:\\tt\\legobatman1_clean\\batman_resub2\\nu2api\\nu3d\\"
+                  "nuinstsurfgeom_gen.cpp",
+                  0x159);
+    }
+    geometry->matrix_count = matrix_count;
+    geometry->matrices = (NUMTX *)NuMemAllocFn(
+        matrix_count * 3 * sizeof(NUMTX),
+        "c:\\tt\\legobatman1_clean\\batman_resub2\\nu2api\\nu3d\\"
+        "nuinstsurfgeom_gen.cpp",
+        0x15c);
+    if (geometry->matrices == NULL) {
+      geometry->matrix_count = 0;
+      return 0;
+    }
+  }
+  NuMtxSetIdentity(&geometry->matrices[0]);
+  NuMtxSetIdentity(&geometry->matrices[1]);
+  NuMtxSetIdentity(&geometry->matrices[2]);
+  if (g_unk009a2478 != 0 && geometry->frame_stamp < (i32)g_unk00adf68c &&
+      animation != NULL) {
+    for (i32 node = 0; node < animation->node_count; ++node) {
+      f32 curves[9];
+      ANI_Ani3ExtractAllNodeCurves(animation, frame, curves, node, NULL);
+      for (i32 axis = 0; axis < 3; ++axis) {
+        NUVEC basis[3];
+        basis[2].x = curves[axis * 3];
+        basis[2].y = curves[axis * 3 + 1];
+        basis[2].z = curves[axis * 3 + 2];
+        basis[0].x = 1.0f;
+        basis[0].y = basis[0].z = 0.0f;
+        NuVecNorm(&basis[2], &basis[2]);
+        NuVecCross(&basis[1], &basis[2], &basis[0]);
+        NuVecNorm(&basis[1], &basis[1]);
+        NuVecCross(&basis[0], &basis[1], &basis[2]);
+        NuMtxSetIdentity(&geometry->matrices[(node + 1) * 3 + axis]);
+        geometry->matrices[(node + 1) * 3 + axis].m00 = basis[0].x;
+        geometry->matrices[(node + 1) * 3 + axis].m01 = basis[0].y;
+        geometry->matrices[(node + 1) * 3 + axis].m02 = basis[0].z;
+        geometry->matrices[(node + 1) * 3 + axis].m10 = basis[1].x;
+        geometry->matrices[(node + 1) * 3 + axis].m11 = basis[1].y;
+        geometry->matrices[(node + 1) * 3 + axis].m12 = basis[1].z;
+        geometry->matrices[(node + 1) * 3 + axis].m20 = basis[2].x;
+        geometry->matrices[(node + 1) * 3 + axis].m21 = basis[2].y;
+        geometry->matrices[(node + 1) * 3 + axis].m22 = basis[2].z;
+      }
+    }
+  }
+  return 1;
+}
+
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc nu2api/nu3d_includes.cpp
 // FUNCTION: LEGOBATMAN 0x0072c1c0
@@ -2375,4 +2577,160 @@ AnimFixHdr0072c390 *FUN_0072c390(AnimFixHdr0072c390 *data, u32 delta,
     }
   }
   return anim;
+}
+
+#include <float.h>
+
+i32 NuFileReadInt(int file);
+f32 NuFileReadFloat(int file);
+u8 NuFileReadUnsignedChar(int file);
+
+struct AnimSharedCurve0072c4a0 {
+  u32 pad0;
+  u8 *key_data;  // 0x04
+  i32 key_count; // 0x08
+  u32 padc;
+};
+struct AnimCurveSet0072c4a0 {
+  i32 constant_count; // 0x00
+  f32 *constants;     // 0x04
+  void **curves;      // 0x08
+  signed char count;  // 0x0c
+};
+struct AnimChunk0072c4a0 {
+  i32 curve_set_count;                  // 0x00
+  i32 shared_curve_count;               // 0x04
+  AnimCurveSet0072c4a0 **curve_sets;    // 0x08
+  void *curve_data;                     // 0x0c
+  AnimSharedCurve0072c4a0 *shared_data; // 0x10
+};
+struct AnimData0072c4a0 {
+  f32 duration;               // 0x00
+  char *name;                 // 0x04
+  i32 chunk_count;            // 0x08
+  AnimChunk0072c4a0 **chunks; // 0x0c
+  AnimChunk0072c4a0 *chunk_data[1];
+};
+
+typedef struct nuanimcurveset_s NUANIMCURVESET;
+NUANIMCURVESET *NuAnimCurveSetCreate(int curve_count);
+
+#define NUANIM_FILE                                                            \
+  "c:\\tt\\legobatman1_clean\\batman_resub2\\nu2api\\nu3d\\nuanim_gen.cpp"
+
+// Stand-ins for 0x0070b1f0 and 0x0070b240 (live in nuanim_gen.cpp): the
+// original inlines both into NuAnimDataRead.
+static inline AnimChunk0072c4a0 *AnimChunkCreate0072c4a0(int curve_set_count) {
+  AnimChunk0072c4a0 *chunk = (AnimChunk0072c4a0 *)NuMemAllocFn(
+      sizeof(AnimChunk0072c4a0), NUANIM_FILE, 0x51d);
+  memset(chunk, 0, sizeof(AnimChunk0072c4a0));
+  chunk->curve_set_count = curve_set_count;
+  chunk->curve_sets = (AnimCurveSet0072c4a0 **)NuMemAllocFn(
+      curve_set_count * sizeof(void *), NUANIM_FILE, 0x521);
+  memset(chunk->curve_sets, 0, curve_set_count * sizeof(void *));
+  return chunk;
+}
+
+static inline AnimData0072c4a0 *AnimDataCreate0072c4a0(int chunk_count) {
+  unsigned int size = chunk_count * sizeof(void *) + 0x10;
+  AnimData0072c4a0 *animation =
+      (AnimData0072c4a0 *)NuMemAllocFn(size, NUANIM_FILE, 0x530);
+  memset(animation, 0, size);
+  animation->chunks = animation->chunk_data;
+  animation->chunk_count = chunk_count;
+  return animation;
+}
+
+// from saga-pc nu2api/nu3d_includes.cpp
+// FUNCTION: LEGOBATMAN 0x0072c4a0
+void *_NuAnimDataRead(int file) {
+  char *name;
+  i32 name_size;
+  f32 duration;
+  AnimData0072c4a0 *animation;
+  i32 chunk_index;
+
+  if (g_unk029f3ee0 == 0) {
+    buildBitCountTable();
+  }
+
+  name_size = NuFileReadInt(file);
+  if (name_size != 0) {
+    name = (char *)NuMemAllocFn(name_size, NUANIM_FILE, 0x4b4);
+    NuFileRead(file, name, name_size);
+  } else {
+    name = NULL;
+  }
+
+  duration = NuFileReadFloat(file);
+  animation = AnimDataCreate0072c4a0(NuFileReadInt(file));
+  animation->duration = duration;
+  animation->name = name;
+
+  for (chunk_index = 0; chunk_index < animation->chunk_count; ++chunk_index) {
+    i32 curve_set_count = NuFileReadInt(file);
+    AnimChunk0072c4a0 *chunk;
+    i32 count;
+    i32 set_index;
+    AnimSharedCurve0072c4a0 *shared_cursor;
+    u8 *curve_data_cursor;
+
+    animation->chunks[chunk_index] = AnimChunkCreate0072c4a0(curve_set_count);
+    chunk = animation->chunks[chunk_index];
+    chunk->curve_set_count = curve_set_count;
+
+    count = NuFileReadInt(file);
+    if (count != 0) {
+      chunk->curve_data = NuMemAllocFn(count * 0x10, NUANIM_FILE, 0x4ce);
+      NuFileRead(file, chunk->curve_data, count * 0x10);
+    } else {
+      chunk->curve_data = NULL;
+    }
+    curve_data_cursor = (u8 *)chunk->curve_data;
+
+    count = NuFileReadInt(file);
+    if (count != 0) {
+      chunk->shared_data = (AnimSharedCurve0072c4a0 *)NuMemAllocFn(
+          count * 0x10, NUANIM_FILE, 0x4db);
+      NuFileRead(file, chunk->shared_data, count * 0x10);
+    } else {
+      chunk->shared_data = NULL;
+    }
+
+    for (set_index = 0; set_index < curve_set_count; ++set_index) {
+      i32 curve_count = (signed char)NuFileReadUnsignedChar(file);
+      if (curve_count != 0) {
+        i32 curve_index;
+        chunk->curve_sets[set_index] =
+            (AnimCurveSet0072c4a0 *)NuAnimCurveSetCreate(curve_count);
+        chunk->curve_sets[set_index]->constant_count = NuFileReadInt(file);
+        for (curve_index = 0; curve_index < chunk->curve_sets[set_index]->count;
+             ++curve_index) {
+          chunk->curve_sets[set_index]->constants[curve_index] =
+              NuFileReadFloat(file);
+        }
+      }
+    }
+
+    shared_cursor = chunk->shared_data;
+    for (set_index = 0; set_index < chunk->curve_set_count; ++set_index) {
+      i32 curve_index;
+      if (chunk->curve_sets[set_index] == NULL) {
+        continue;
+      }
+      for (curve_index = 0; curve_index < chunk->curve_sets[set_index]->count;
+           ++curve_index) {
+        AnimCurveSet0072c4a0 *curve_set = chunk->curve_sets[set_index];
+        if (curve_set->constants[curve_index] == (f64)FLT_MAX) {
+          AnimSharedCurve0072c4a0 *shared_curve = shared_cursor;
+          curve_set->curves[curve_index] = shared_curve;
+          ++chunk->shared_curve_count;
+          shared_curve->key_data = curve_data_cursor;
+          curve_data_cursor += (u32)shared_curve->key_count << 4;
+          ++shared_cursor;
+        }
+      }
+    }
+  }
+  return animation;
 }

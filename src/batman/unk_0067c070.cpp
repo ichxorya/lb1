@@ -133,6 +133,14 @@ struct NuWNewGrp {
   f32 contact_stiffness;
 };
 
+// from saga-pc nu2api/nuwind.c
+// FUNCTION: LEGOBATMAN 0x0067c1c0
+void NuWindFreeGrp(NUWINDGROUP_s *group) {
+  if (group != 0) {
+    group->in_use = 0;
+  }
+}
+
 // FUNCTION: LEGOBATMAN 0x0067c1d0
 NuWNewGrp *NuWindCreateMtx(NuWSrc *source, NuWMtx *matrices, i16 count,
                            f32 value20, f32 value24, i32 flags,

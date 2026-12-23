@@ -787,7 +787,27 @@ void HomeNearestTorpTarget(TorpBolt *bolt, TORPEDOPACKET *packet) {
 
 // Returns an i16 in the original, as jumping_unk.cpp's Jumping_AcosFromSin.
 static __inline i16 TorpedoACos(f32 ratio) {
-  return 0x4000 - ((i16 (*)(f32))NuASin)(ratio);
+  return 0x4000 - ((i16(*)(f32))NuASin)(ratio);
+}
+
+void *GetTurretTorpedoPacket();
+
+// FUNCTION: LEGOBATMAN 0x004fd630
+void Torpedo_InitRicochet(TorpBolt *bolt, NUVEC *position) {
+  TORPEDOPACKET *packet;
+  if (bolt != NULL &&
+      ((bolt->owner != NULL && (packet = bolt->owner->packet) != NULL) ||
+       (packet = (TORPEDOPACKET *)GetTurretTorpedoPacket()) != NULL) &&
+      packet->target == NULL) {
+    if (packet->ricochet_count > 0) {
+      packet->flags |= 0x10;
+    } else {
+      packet->flags |= 8;
+      packet->ricochet_position = *position;
+      packet->ricochet_time = 0.0f;
+      packet->ricochet_count++;
+    }
+  }
 }
 
 // FUNCTION: LEGOBATMAN 0x004fd6b0
@@ -859,7 +879,6 @@ void TorpedoHitTarget(TorpBolt *bolt, TORPEDOPACKET *packet) {
   packet->flags = 1;
 }
 
-void *GetTurretTorpedoPacket();
 void HomeNearestTorpTarget(TorpBolt *bolt, TORPEDOPACKET *packet);
 void Bolt_End(struct bolt_s *bolt, i32 run_callback);
 i32 FUN_005eb160(struct bolt_s *bolt, NUVEC *points, NUVEC *minimum,
@@ -1141,6 +1160,14 @@ struct Unk004fe0c0Obj {
   char pad15b2[0x1600 - 0x15b2];
   i16 bolt_type; // 0x1600
 };
+
+// FUNCTION: LEGOBATMAN 0x004fe0b0
+static __declspec(noinline) void Unk_004fe0b0(f32 *dst) {
+  NuMtxCopyInline(dst, (f32 *)&g_unk00969630);
+}
+
+// Keeps Unk_004fe0b0 alive and static until its caller is in this file.
+void Unk_InlineUser_004fe0b0(f32 *dst) { Unk_004fe0b0(dst); }
 
 // FUNCTION: LEGOBATMAN 0x004fe0c0
 void Unk_004fe0c0(Unk004fe0c0Obj *obj, i32 fire, f32 fire_cooldown) {

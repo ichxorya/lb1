@@ -34,10 +34,10 @@ __declspec(dllimport) i32 __stdcall BinkCopyToBuffer(FMVBINK_s *bink,
                                                      void *dest, i32 pitch,
                                                      u32 height, u32 x, u32 y,
                                                      u32 flags);
-__declspec(dllimport) i32 __stdcall
-BinkCopyToBufferRect(FMVBINK_s *bink, void *dest, i32 pitch, u32 height, u32 x,
-                     u32 y, u32 src_x, u32 src_y, u32 src_w, u32 src_h,
-                     u32 flags);
+__declspec(dllimport)
+i32 __stdcall BinkCopyToBufferRect(FMVBINK_s *bink, void *dest, i32 pitch,
+                                   u32 height, u32 x, u32 y, u32 src_x,
+                                   u32 src_y, u32 src_w, u32 src_h, u32 flags);
 }
 
 // Raw view of the BINK handle.
@@ -83,8 +83,8 @@ void *Unk00534c60();        // the DirectSound object
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #endif
 extern "C" {
-__declspec(dllimport) FMVBINK_s *__stdcall BinkOpen(char const *name,
-                                                    u32 flags);
+__declspec(dllimport)
+FMVBINK_s *__stdcall BinkOpen(char const *name, u32 flags);
 __declspec(dllimport) i32 __stdcall BinkSetSoundSystem(void *open, u32 param);
 __declspec(dllimport) void *__stdcall BinkOpenDirectSound(u32 param);
 __declspec(dllimport) void __stdcall BinkSetSoundTrack(u32 total, u32 *tracks);
@@ -170,6 +170,15 @@ struct NuFmvRefCountedObject {
   u8 open; // 0x04
 };
 
+// vtable 0x8686f4; the other members are in unk_00595170.cpp.
+struct NuFmvBuffer : public NuFmvRefCountedObject {
+  NuFmvBuffer();
+  virtual ~NuFmvBuffer();
+  virtual void Unlock();
+  virtual void *Alloc(i32 size, i32 align);
+  virtual void Free(void *ptr);
+};
+
 class NuFmvStream : public NuFmvRefCountedObject {
 public:
   NuFmvStream();
@@ -252,11 +261,28 @@ i32 Unk_005940e0(void) { return g_unk009d10c4; }
 
 struct Unk_00594110_s {
   u8 value; // 0x0
+  Unk_00594110_s();
+  bool Acquire();
   u8 Get();
 };
 
+// FUNCTION: LEGOBATMAN 0x005940f0
+Unk_00594110_s::Unk_00594110_s() { value = 0; }
+
+// FUNCTION: LEGOBATMAN 0x00594100
+bool Unk_00594110_s::Acquire() {
+  if (value == 1) {
+    return false;
+  }
+  value = 1;
+  return true;
+}
+
 // FUNCTION: LEGOBATMAN 0x00594110
 u8 Unk_00594110_s::Get() { return value; }
+
+// FUNCTION: LEGOBATMAN 0x00594120
+NuFmvBuffer::NuFmvBuffer() {}
 
 // FUNCTION: LEGOBATMAN 0x00594130
 bool NuFmvAllocSlots(i32 unused, NuFmvStreamPCBink **stream, FmvSlot18 **slot) {

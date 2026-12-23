@@ -219,6 +219,82 @@ struct Unk0050d330Sp {
 struct Unk0050d330Mtx {
   f32 m[16];
 };
+Unk0050d330Mtx *NuSpecialGetDrawMtx(Unk0050d330Sp *sp);
+struct nuhspecial_s;
+struct GIZMOSYS_s;
+struct GIZMO_s;
+nuvec_s *NuSpecialGetDrawPos(nuhspecial_s *sp);
+extern "C" void NuSpecialSetVisibility(void *special_ptr, int visible);
+void PlaySfx(char *name, struct nuvec_s *position);
+void GizmoSetVisibility(GIZMOSYS_s *gizmo_sys, GIZMO_s *gizmo, i32 visible,
+                        i32 b);
+// GLOBAL: LEGOBATMAN 0x009cf402
+extern i16 g_unk009cf402;
+// GLOBAL: LEGOBATMAN 0x009cf3d4
+extern char g_unk009cf3d4;
+
+// STUB: LEGOBATMAN 0x0050c940
+// compare saga-pc legogame/episodeII.cpp KaminoDiscoUpdateVisuals
+static void SlumsB_Update(WORLDINFO_s *world_) {
+  Unk50c100World *world = (Unk50c100World *)world_;
+  i32 i;
+  // The five 16-entry special tables are contiguous from g_9ceffc.
+  Unk50c100Sp(*sp)[16] = (Unk50c100Sp(*)[16])g_9ceffc;
+  for (i = 0; i < g_unk009cf3cc; i++) {
+    i32 bit = 1 << i;
+    NuSpecialSetVisibility(&sp[0][i], 0);
+    NuSpecialSetVisibility(&sp[1][i], 0);
+    NuSpecialSetVisibility(&sp[2][i], 0);
+    NuSpecialSetVisibility(&sp[4][i], 0);
+    NuSpecialSetVisibility(&sp[3][i], 0);
+    if (bit & g_unk009cf402) {
+      PlaySfx(
+          "Puzzle_Simon_Light",
+          (nuvec_s *)&NuSpecialGetDrawMtx((Unk0050d330Sp *)&sp[3][i])->m[12]);
+    }
+  }
+  if (g_unk009cf404 != 0) {
+    for (i = 0; i < 3; i++) {
+      NuSpecialSetVisibility(&g_9cef1c[i], 1);
+      GizmoSetVisibility((GIZMOSYS_s *)world->gizmo_sys, (GIZMO_s *)g_9cf3ec[i],
+                         0, 0);
+    }
+    NuSpecialSetVisibility(&g_9ceefc, 1);
+    NuSpecialSetVisibility(&g_9cef08, 1);
+    NuSpecialSetVisibility(&g_9cee10, 0);
+    NuSpecialSetVisibility(&g_9cee1c, 0);
+    NuSpecialSetVisibility(&g_9cef60, 0);
+    NuSpecialSetVisibility(&g_9cef6c, 1);
+    NuSpecialSetVisibility(&g_9cedbc, 1);
+    NuSpecialSetVisibility(&g_9cedc8, 1);
+    NuSpecialSetVisibility(&g_9cef40, 0);
+    NuSpecialSetVisibility(&g_9cf3e0, 1);
+    if (g_unk009cf3d4 == 0) {
+      PlaySfx("Kam_DiscoFloorPanelDone",
+              NuSpecialGetDrawPos((nuhspecial_s *)&g_9ceffc[i]));
+      g_unk009cf3d4 = 1;
+    }
+  } else {
+    for (i = 0; i < 3; i++) {
+      NuSpecialSetVisibility(&g_9cef1c[i], 0);
+      GizmoSetVisibility((GIZMOSYS_s *)world->gizmo_sys, (GIZMO_s *)g_9cf3ec[i],
+                         1, 0);
+    }
+    NuSpecialSetVisibility(&g_9ceefc, 0);
+    NuSpecialSetVisibility(&g_9cef08, 0);
+    NuSpecialSetVisibility(&g_9cee10, 1);
+    NuSpecialSetVisibility(&g_9cee1c, 1);
+    NuSpecialSetVisibility(&g_9cef60, 1);
+    NuSpecialSetVisibility(&g_9cef6c, 0);
+    NuSpecialSetVisibility(&g_9cedbc, 0);
+    NuSpecialSetVisibility(&g_9cedc8, 0);
+    NuSpecialSetVisibility(&g_9cf3e0, 0);
+    NuSpecialSetVisibility(&g_9cef40, 1);
+  }
+}
+
+// Keeps the static above alive until its caller (0x0050cc30) is in this file.
+void Unk_InlineUser_0050c940(WORLDINFO_s *world) { SlumsB_Update(world); }
 extern i16 g_unk009cf3f8;
 extern i16 g_unk009cf3fa;
 extern i16 g_unk009cf3fc;
@@ -515,3 +591,9 @@ void Unk_InlineUser_0050de30(void *obj) { FUN_0050de30(obj); }
 
 // FUNCTION: LEGOBATMAN 0x0050e990
 void Unk_0050e990(void) {}
+
+// FUNCTION: LEGOBATMAN 0x0050f170
+void Unk_0050f170(void) {}
+
+// FUNCTION: LEGOBATMAN 0x0050f970
+void Unk_0050f970(void) {}

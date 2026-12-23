@@ -156,6 +156,19 @@ static inline void SetGeometryBasisVector(PC_GEOMETRY_BASIS_VECTOR &output,
   output.w = w;
 }
 
+struct Unk_0060fdd0_s {
+  u8 unk_00[0x30];
+  i32 value; // 0x30
+};
+
+// FUNCTION: LEGOBATMAN 0x0060fdd0
+static __declspec(noinline) i32 *Unk_0060fdd0(Unk_0060fdd0_s *p) {
+  return &p->value;
+}
+
+// Keeps Unk_0060fdd0 alive and static until its caller is in this file.
+i32 *Unk_InlineUser_0060fdd0(Unk_0060fdd0_s *p) { return Unk_0060fdd0(p); }
+
 // FUNCTION: LEGOBATMAN 0x0060fe00
 PC_GEOMETRY_BASIS_VECTOR::PC_GEOMETRY_BASIS_VECTOR(const NUVEC4 &vector) {
   SetGeometryBasisVector(*this, vector.x, vector.y, vector.z, vector.w);
@@ -218,8 +231,27 @@ i32 Customiser_BothPlayersActive(void) {
          Player[1] != NULL && (Player[1]->flags_1fc & 0x80) != 0;
 }
 
+extern i32 g_unk00963504;
+
+// FUNCTION: LEGOBATMAN 0x0060fec0
+i32 Unk_0060fec0(void) { return g_unk00963504; }
+
+// FUNCTION: LEGOBATMAN 0x0060fed0
+void Unk_0060fed0(i32 flags) { g_unk00acacf4 |= flags; }
+
+// FUNCTION: LEGOBATMAN 0x0060fee0
+void Unk_0060fee0(i32 flags) { g_unk00acacf4 &= ~flags; }
+
 // FUNCTION: LEGOBATMAN 0x0060fef0
 i32 Customiser_GetUnk00acacf4(void) { return g_unk00acacf4; }
+
+extern i32 g_unk00963594;
+
+// FUNCTION: LEGOBATMAN 0x0060ff00
+void Unk_0060ff00(i32 v) { g_unk00963594 = v; }
+
+// FUNCTION: LEGOBATMAN 0x0060ff10
+i32 Unk_0060ff10(void) { return g_unk00963594; }
 
 extern i32 g_unk_acad38[];
 extern i32 g_unk_acad5c[];
@@ -264,6 +296,9 @@ i32 Customiser::HasChangedSinceSave() {
   return 0;
 }
 
+// FUNCTION: LEGOBATMAN 0x00610150
+void Unk_00610150(void) {}
+
 // FUNCTION: LEGOBATMAN 0x00610160
 void Customiser::MenuEnd() {
   g_unk00aca830 = 1;
@@ -273,6 +308,16 @@ void Customiser::MenuEnd() {
   ResetTimer(&g_unk00a9600c, 0.0f);
   g_unk00acad78 = 0;
 }
+
+extern f32 g_unk00969630[16];
+
+struct Mtx006101b0 {
+  f32 m[16];
+  void Unk_006101b0();
+};
+
+// FUNCTION: LEGOBATMAN 0x006101b0
+void Mtx006101b0::Unk_006101b0() { NuMtxCopyInline(m, g_unk00969630); }
 
 struct CustomiserChars {
   char pad0[0x84];
@@ -345,6 +390,22 @@ Customiser006101c0 *Customiser006101c0::Init() {
   p->f2c = z;
   return p;
 }
+
+extern f32 g_unk00acae00[32];
+extern i32 g_unk00acaea0[6];
+extern f32 g_unk00acae30_pos[][16];
+
+// FUNCTION: LEGOBATMAN 0x00610220
+f32 *Unk_00610220(i32 i) { return g_unk00acae30_pos[i]; }
+
+// FUNCTION: LEGOBATMAN 0x00610230
+i32 Unk_00610230(i32 i) { return g_unk00acaea0[i * 3]; }
+
+// FUNCTION: LEGOBATMAN 0x00610240
+i32 Unk_00610240(i32 i) { return g_unk00acaea0[i * 3 + 2]; }
+
+// FUNCTION: LEGOBATMAN 0x00610250
+f32 *Unk_00610250(i32 i) { return &g_unk00acae00[i * 16]; }
 
 struct Unk610260Item {
   char *name;
@@ -1191,6 +1252,39 @@ void FUN_00611640() {
       }
     }
   }
+}
+
+struct Unk006117b0Piece {
+  const char *name;
+  char pad4[0x2c - 0x4];
+};
+struct Unk006117b0Cust {
+  char pad0[0x2c];
+  Unk006117b0Piece *sets[11];
+  i32 counts[11];
+};
+
+// from saga-pc legoapi/customiser.cpp (Customiser_FindPieceByName)
+// FUNCTION: LEGOBATMAN 0x006117b0
+Unk006117b0Piece *FUN_006117b0(char *name, i32 *category, i32 *index) {
+  if (g_unk00acad34 == NULL) {
+    return NULL;
+  }
+  for (i32 i = 0; i < 11; i++) {
+    for (i32 j = 0; j < ((Unk006117b0Cust *)g_unk00acad34)->counts[i]; j++) {
+      if (NuStrICmp(name,
+                    ((Unk006117b0Cust *)g_unk00acad34)->sets[i][j].name) == 0) {
+        if (category != NULL) {
+          *category = i;
+        }
+        if (index != NULL) {
+          *index = j;
+        }
+        return &((Unk006117b0Cust *)g_unk00acad34)->sets[i][j];
+      }
+    }
+  }
+  return NULL;
 }
 
 // FUNCTION: LEGOBATMAN 0x00611850

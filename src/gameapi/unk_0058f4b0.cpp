@@ -5,14 +5,20 @@
 #include <stddef.h>
 
 struct RTL_LIGHT;
+struct RTL_SET;
 struct Unk58f350Light;
+void FUN_0058ba30(RTL_SET *set, VARIPTR *buffer, void *buffer_end);
 void rtlFree(RTL_LIGHT *light);
 
 struct Unk0058f4b0Set {
-  char pad0[0xc];
-  RTL_LIGHT *slots[1];
+  char pad4[0xc - 4];
+  RTL_LIGHT *slots[32]; // 0x0c
+  virtual void Unk0();
+  virtual void Unk4();
+  virtual i32 GetNumObjects();
   Unk58f350Light *Create(i32 a, i32 b, i32 c);
   void Release(char *light, int unused);
+  RTL_SET *GetIndexedSet(u32 index);
 };
 
 extern RTL_LIGHT *g_Unk00a37420;
@@ -133,4 +139,23 @@ void Unk0058f4b0Set::Release(char *light, int unused) {
   if (g_Unk00a37420) {
     rtlFree((RTL_LIGHT *)light);
   }
+}
+
+// FUNCTION: LEGOBATMAN 0x0058f4e0
+RTL_SET *Unk0058f4b0Set::GetIndexedSet(u32 i) {
+  if (i <= 31 && slots[i] != 0) {
+    g_Unk00a37420 = slots[i];
+    if (GetNumObjects() > 0) {
+      // The lookup grid is taken from the slot array itself, not slots[i].
+      u8 *set = (u8 *)slots;
+      u8 *index = set + 0x4f84;
+      if (*(i32 *)index == 0) {
+        VARIPTR buffer;
+        buffer.void_ptr = index;
+        FUN_0058ba30((RTL_SET *)set, &buffer, index + 0x2028);
+      }
+      return (RTL_SET *)slots[i];
+    }
+  }
+  return 0;
 }

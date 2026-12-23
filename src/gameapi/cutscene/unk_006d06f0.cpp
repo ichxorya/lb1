@@ -853,6 +853,43 @@ void FUN_006d1300(CutEndInst_s *inst) {
   }
 }
 
+// FUNCTION: LEGOBATMAN 0x006d13f0
+static void FUN_006d13f0(CutEndInst_s *inst, u16 flag) {
+  u32 flags = (inst->flags_88 & 0xfffffffd) | ((flag & 1) << 1) | 0x1000 | 1;
+  CutEndScene_s *scene = inst->scene;
+  inst->f90 = scene->f8;
+  inst->flags_88 = flags;
+  inst->flags_8c = (inst->flags_8c & 0xffffffbf) | ((flag & 1) << 6);
+  g_unk029f3e01 = 1;
+  if (inst->flags_88 & 0x40000) {
+    if (scene->i14 != 0) {
+      FUN_006d0ce0(inst, (f32)(inst->scene->f8 - inst->f90), 0);
+    }
+  } else {
+    if (scene->i14 != 0) {
+      FUN_006d0ce0(inst, inst->f90, 0);
+    }
+  }
+  if (inst->ia8 != NULL) {
+    FUN_006ca890((StEndStates_s *)inst->ia8, (StEndSys_s *)scene->i1c);
+  }
+  g_unk029f3e01 = 0;
+  u8 *q = inst->p9c;
+  if (q != NULL && (i8)q[9] >= 0) {
+    g_unk00ad7555 = 0;
+  }
+}
+
+// name is a pairing hint (saga-pc-guess): verify
+// FUNCTION: LEGOBATMAN 0x006d14c0
+void instNuGCutSceneJumpToEnd(CutEndInst_s *inst) { FUN_006d13f0(inst, 0); }
+
+// name is a pairing hint (saga-pc-guess): verify
+// FUNCTION: LEGOBATMAN 0x006d14d0
+void instNuGCutSceneJumpToEndFlagged(CutEndInst_s *inst) {
+  FUN_006d13f0(inst, 1);
+}
+
 // The cutscene instance and its scene as the per-frame update sees them.
 struct CutTrigEvent_s {
   i16 index; // 0x0

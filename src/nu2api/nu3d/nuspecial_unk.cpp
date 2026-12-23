@@ -12,6 +12,7 @@
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 float NuVecMag(nuvec_s *v);
@@ -671,6 +672,24 @@ extern "C" void NuSpecialGetBounds(nuhspecial_s *special, nuvec_s *min,
   }
 }
 
+// from saga-pc nu2api/nu3d_includes.cpp
+// FUNCTION: LEGOBATMAN 0x0070fa90
+extern "C" void NuSpecialSetBounds(nuhspecial_s *special, nuvec_s *min,
+                                   nuvec_s *max) {
+  if (special->special != 0) {
+    nugobject_s *object;
+    for (object =
+             special->scene->objects[special->special->instance->object_index];
+         object != 0; object = object->next) {
+      object->min = *min;
+      object->max = *max;
+    }
+  } else {
+    special->display_special->min = *min;
+    special->display_special->max = *max;
+  }
+}
+
 // FUNCTION: LEGOBATMAN 0x0070fb20
 void NuSpecialGetRadius(nuhspecial_s *sp, nuvec_s *center, float *radius) {
   nuvec_s *c;
@@ -724,6 +743,23 @@ numtx_s *NuSpecialGetInstanceMtx(nuhspecial_s *special) {
 void NuSpecialSetInstanceMtx(nuhspecial_s *special, numtx_s *matrix) {
   if (special != 0 && special->scene != 0 && special->special != 0)
     *(numtx_s *)special->special->instance = *matrix;
+}
+
+i32 NuCameraClipTestExtents(nuvec_s *min, nuvec_s *max, numtx_s *world,
+                            f32 far_clip, i32 clip_screen);
+
+// from saga-pc nu2api/nu3d_includes.cpp
+// FUNCTION: LEGOBATMAN 0x0070fc80
+i32 NuSpecialClipTestExtents(nuhspecial_s *special, numtx_s *matrix) {
+  if (special->special != NULL) {
+    return NuCameraClipTestExtents(
+        &special->scene->objects[special->special->instance->object_index]->min,
+        &special->scene->objects[special->special->instance->object_index]->max,
+        matrix, 0.0f, 0);
+  }
+  return NuCameraClipTestExtents(&special->display_special->min,
+                                 &special->display_special->max, matrix, 0.0f,
+                                 0);
 }
 
 // FUNCTION: LEGOBATMAN 0x0070fce0
@@ -972,9 +1008,27 @@ nugspline_s *NuSplineFindNextBeg(nugscn_s *scene, char *name,
   return 0;
 }
 
+void NuVecLerp(nuvec_s *out, nuvec_s *left, nuvec_s *right, f32 t);
+
+// from saga-pc nu2api/nu3d_includes.cpp
+// FUNCTION: LEGOBATMAN 0x00710150
+void NuSplineGetRandomPoint(nugspline_s *spline, nuvec_s *point) {
+  i32 index = rand() % spline->length;
+  i32 next_index = (index + 1) % spline->length;
+  nuvec_s *start = &spline->pts[index * spline->pt_size];
+  nuvec_s *end = &spline->pts[next_index * spline->pt_size];
+  NuVecLerp(point, start, end, (f32)((rand() & 0x7fff) * (1.0 / 32768.0)));
+}
+
 extern u32 NuQFntModeStack[16];
 
 extern i32 NuQFntModeStackIndex;
+
+// GLOBAL: LEGOBATMAN 0x029f3f38
+extern i32 g_unk029f3f38;
+
+// FUNCTION: LEGOBATMAN 0x007101c0
+void Unk_007101c0(i32 value) { g_unk029f3f38 = value; }
 
 // from saga-pc nu2api/nu3d_includes.cpp
 // FUNCTION: LEGOBATMAN 0x007101d0
@@ -993,12 +1047,17 @@ void NuQFntPopPrintMode(void) {
   }
 }
 
+// FUNCTION: LEGOBATMAN 0x00710230
+i32 Unk_00710230(void) { return g_unk029f3f38; }
+
 // TCS layout, from saga-pc nu2api/nu3d/nuqfnt.h
 
 // TCS layout, from saga-pc nu2api/nu3d/nuqfnt.h
 
 // TCS layout, from saga-pc nu2api/nu3d/nuqfnt.h
 int NuFileWrite(int file, void *data, int size);
+__int64 NuFileOpenSize(int id);
+int NuFileRead(int file, void *buf, int size);
 
 struct vufnt_s {                              // size 0x4c
   u8 unknown_0000[6];                         // 0x00
@@ -1243,7 +1302,6 @@ struct QFntViewUnk {
 };
 extern QFntViewUnk *g_unk029f3f30;
 extern f32 g_unk029f3f2c;
-extern u8 g_unk029f3f38;
 extern f32 g_NuSpecialF_009a6dc8;
 u16 NuQFntEncodeUnicodeChar(VUFNT *font, u16 character);
 
@@ -1420,6 +1478,23 @@ void NuQFntSetScaleRS(void *stream, VUFNT *font, f32 x_scale, f32 y_scale) {
   *font->y_scale = (f32)(y_scale * 0.5);
 }
 
+// TCS layout, from saga-pc nu2api/nu3d/nu3d_includes.h
+typedef struct nuqfnt_render_data_s { // size 0x58
+  u32 colour;                         // 0x00
+  f32 x;                              // 0x04
+  f32 y;                              // 0x08
+  f32 z;                              // 0x0c
+  NUMTX matrix;                       // 0x10
+  f32 x_scale;                        // 0x50
+  f32 y_scale;                        // 0x54
+} NUQFNT_RENDER_DATA;
+
+// from saga-pc nu2api/nu3d_includes.cpp
+// FUNCTION: LEGOBATMAN 0x007108f0
+void NuQFntSetColourRS(void *stream, VUFNT *font, u32 colour) {
+  font->platform_data->colour = colour;
+}
+
 // from saga-pc nu2api/nu3d_includes.cpp
 // FUNCTION: LEGOBATMAN 0x00710900
 void NuQFntSet(VUFNT *font) {
@@ -1447,17 +1522,6 @@ void NuQFntSetScale(VUFNT *font, f32 x_scale, f32 y_scale) {
     }
   }
 }
-
-// TCS layout, from saga-pc nu2api/nu3d/nu3d_includes.h
-typedef struct nuqfnt_render_data_s { // size 0x58
-  u32 colour;                         // 0x00
-  f32 x;                              // 0x04
-  f32 y;                              // 0x08
-  f32 z;                              // 0x0c
-  NUMTX matrix;                       // 0x10
-  f32 x_scale;                        // 0x50
-  f32 y_scale;                        // 0x54
-} NUQFNT_RENDER_DATA;
 
 typedef void NUQFNT;
 
@@ -1579,6 +1643,38 @@ void NuQFntWrite(char *path, VUFNT *font) {
   }
 }
 
+// from saga-pc nu2api/nu3d_includes.cpp
+// FUNCTION: LEGOBATMAN 0x00710d20
+void NuQFntWriteUniversalFont(char *path, VUFNT *font, char *texture_path) {
+  char filename[256];
+  char buffer[1024];
+  int file;
+  int texture_file;
+  i32 remaining;
+  i32 size;
+  sprintf(filename, "%s.ufn", path);
+  file = NuFileOpen(filename, 1);
+  texture_file = NuFileOpen(texture_path, 0);
+  if (file != 0 && texture_file != 0) {
+    VUFNTCHAR **glyphs = &font->glyphs;
+    VUCHARIDX **unicode_map = &font->unicode_map;
+    *glyphs = (VUFNTCHAR *)((u32)*glyphs - (u32)font);
+    *unicode_map = (VUCHARIDX *)((u32)*unicode_map - (u32)font);
+    NuFileWrite(file, font, font->size);
+    *glyphs = (VUFNTCHAR *)((u32)*glyphs + (u32)font);
+    *unicode_map = (VUCHARIDX *)((u32)*unicode_map + (u32)font);
+    remaining = NuFileOpenSize(texture_file);
+    while (remaining != 0) {
+      size =
+          NuFileRead(texture_file, buffer, remaining < 1024 ? remaining : 1024);
+      NuFileWrite(file, buffer, size);
+      remaining -= size;
+    }
+    NuFileClose(texture_file);
+    NuFileClose(file);
+  }
+}
+
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc nu2api/nu3d_includes.cpp
 // FUNCTION: LEGOBATMAN 0x00710e10
@@ -1607,6 +1703,16 @@ void NuQFntSetColour2d(VUFNT *font, u32 colour) {
 }
 
 // TCS layout, from saga-pc nu2api/nu3d/nutexanm.h
+
+void NuQFntSetMtx(VUFNT *font, NUMTX *mtx);
+
+// from saga-pc nu2api/nu3d_includes.cpp
+// FUNCTION: LEGOBATMAN 0x00710f80
+void NuQFntSetMtx2d(VUFNT *font, NUMTX *matrix) {
+  NuQFntPushPrintMode(NUQFNT_MODE_2D);
+  NuQFntSetMtx(font, matrix);
+  NuQFntPopPrintMode();
+}
 
 // TCS layout, from saga-pc nu2api/numath/nurand.h
 typedef struct nunrand_s { // size 0x4
@@ -1713,6 +1819,12 @@ void Unk_00711190(void) {}
 
 // FUNCTION: LEGOBATMAN 0x007111a0
 i32 Unk_007111a0(void) { return 0; }
+
+extern "C" i32 NuThreadCreateCriticalSection(void);
+extern i32 g_unk009a6ddc;
+
+// FUNCTION: LEGOBATMAN 0x007111b0
+void Unk_007111b0(void) { g_unk009a6ddc = NuThreadCreateCriticalSection(); }
 
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc nu2api/nu3d_includes.cpp
@@ -1825,6 +1937,35 @@ static i32 TextureAnimationLabelOffsetsPrivate[64] = {0};
 // TCS layout, from saga-pc nu2api/nufile/nufile.h
 typedef i32 NUFILE;
 
+extern "C" void *NuMemAllocFn(int size, const char *file, int line);
+
+// from saga-pc nu2api/nu3d_includes.cpp
+// FUNCTION: LEGOBATMAN 0x00711320
+TEXTURE_ANIM_PROGRAM *NuTexAnimProgCreate(VARIPTR *buffer, i32 extra_bytes,
+                                          const char *name) {
+  TEXTURE_ANIM_PROGRAM *program;
+  if (buffer != NULL) {
+    program = (TEXTURE_ANIM_PROGRAM *)buffer->addr;
+    buffer->addr += sizeof(*program) + extra_bytes;
+  } else {
+    program = (TEXTURE_ANIM_PROGRAM *)NuMemAllocFn(
+        sizeof(*program) + extra_bytes,
+        "c:\\tt\\legobatman1_clean\\batman_resub2\\nu2api\\nu3d\\"
+        "nutexanm_gen.cpp",
+        402);
+  }
+  if (program != NULL) {
+    NuTexAnimProgInit(program);
+    if (buffer == NULL) {
+      program->flags |= 1;
+    }
+    if (name != NULL) {
+      NuStrCpy(program->name, name);
+    }
+  }
+  return program;
+}
+
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc nu2api/nu3d_includes.cpp
 // FUNCTION: LEGOBATMAN 0x00711390
@@ -1835,6 +1976,43 @@ void NuTexAnimProgWrite(char *path, TEXTURE_ANIM_PROGRAM *program) {
                 sizeof(*program) + program->instruction_count * 2);
     NuFileClose(file);
   }
+}
+
+// from saga-pc nu2api/nu3d_includes.cpp
+// FUNCTION: LEGOBATMAN 0x007113d0
+TEXTURE_ANIM_PROGRAM *NuTexAnimProgRead(VARIPTR *buffer, char *path) {
+  TEXTURE_ANIM_PROGRAM *program = NULL;
+  TEXTURE_ANIM_PROGRAM *head;
+  NUFILE file = NuFileOpen(path, 0);
+  if (file != 0) {
+    u32 size = NuFileOpenSize(file);
+    if (buffer != NULL) {
+      buffer->addr = (buffer->addr + 3) & ~3u;
+      program = (TEXTURE_ANIM_PROGRAM *)buffer->addr;
+      buffer->addr += size;
+    } else {
+      program = (TEXTURE_ANIM_PROGRAM *)NuMemAllocFn(
+          size,
+          "c:\\tt\\legobatman1_clean\\batman_resub2\\nu2api\\nu3d\\"
+          "nutexanm_gen.cpp",
+          460);
+    }
+    NuFileRead(file, program, size);
+    NuFileClose(file);
+    head = (TEXTURE_ANIM_PROGRAM *)GHGTextureProgramsPC;
+    program->next = head;
+    if (head != NULL) {
+      head->previous = program;
+    }
+    program->previous = NULL;
+    GHGTextureProgramsPC = program;
+    if (buffer != NULL) {
+      program->flags &= ~1;
+    } else {
+      program->flags |= 1;
+    }
+  }
+  return program;
 }
 
 // name is a pairing hint (saga-pc-guess): verify

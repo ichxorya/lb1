@@ -687,18 +687,6 @@ void TractorBeamCode(GameObject_s *object) {
   PlaySfx("env_tractorbeam_lp", &g_unk00ab3980->v80);
 }
 
-// from saga legoapi/characters/motion/gameanim.cpp
-// FUNCTION: LEGOBATMAN 0x004cf7c0
-void Animate_CANNON(GameObject_s *obj) {
-  if ((CInfo[obj->b9db].flags & 0x10) != 0)
-    obj->requested_anim = obj->s9d0;
-  else
-    obj->requested_anim = obj->s162c;
-}
-
-// FUNCTION: LEGOBATMAN 0x004cf810
-void Animate_DEFAULT(GameObject_s *obj) { obj->requested_anim = obj->s162c; }
-
 struct Unk4cfe00Info {
   char pad0[0x28];
   f32 f28;
@@ -706,8 +694,6 @@ struct Unk4cfe00Info {
   u8 b5a;
 };
 void FUN_0040207c(GameObject_s *obj);
-
-struct Unk4cfe00Info;
 i32 Unk005cfd70(char *obj);
 struct MvActInfo004cab90 {
   u32 f0;
@@ -731,8 +717,8 @@ struct MvAnim004cab90 {
   i16 s1302;
 };
 
-// Stand-in for 0x004cab90 (lives in move_unk.cpp): gives FUN_004cfbb0 its
-// register convention.
+// Stand-in for 0x004cab90 (lives in move_unk.cpp): gives Animate_BEAST and
+// FUN_004cfbb0 its register convention.
 static void FUN_004cab90(MvAnim004cab90 *o) {
   if (GetAnimBlendMode() == 1) {
     return;
@@ -801,6 +787,58 @@ static void FUN_004cab90(MvAnim004cab90 *o) {
   o->s1302 = none;
   o->f121c = 0.1f;
 }
+
+// FUNCTION: LEGOBATMAN 0x004cf630
+void Animate_BEAST(GameObject_s *obj) {
+  u64 flags = CInfo[obj->b9db].flags;
+  Unk4cfe00Info *info = *(Unk4cfe00Info **)((char *)obj + 0x112c);
+  if ((flags & 0x10) != 0) {
+    obj->requested_anim = obj->s9d0;
+  } else {
+    ((MoveUnk4cc9f0Obj *)obj)->Update();
+    if (Unk005cfd70((char *)obj) != 0) {
+      obj->requested_anim = 5;
+    } else if (obj->requested_anim != 5) {
+      if (((*(Unk4cfe00Info **)((char *)obj + 0x112c))->b5a & 2) == 0 &&
+          info->f28 > 0.0f) {
+        Beast_ChooseAnim((BeastView *)obj);
+        if (obj->requested_anim == 0 && (obj->flags1310 & 4) != 0) {
+          obj->requested_anim = 0x40;
+        }
+      }
+    }
+    if (*(f32 *)((u8 *)obj->p54->p24 + 0xb0) !=
+            *(f32 *)((u8 *)obj->p54->p24 + 0xac) &&
+        *(f32 *)((u8 *)obj->p54->p24 + 0xb0) !=
+            *(f32 *)((u8 *)obj->p54->p24 + 0xa8)) {
+      FUN_004cab90((MvAnim004cab90 *)obj);
+    }
+    if (obj->requested_anim == 5 && ((i32 *)obj->p50->p0c)[5] == 0) {
+      obj->requested_anim = obj->s162c;
+    }
+  }
+  FUN_0040207c(obj);
+  u16 anim = obj->requested_anim;
+  if (anim == 5 || ((obj->p54->model_flags & 0x20) != 0 &&
+                    (anim == 0x28 || anim == 0x4b || anim == 0x4c))) {
+    obj->f123c += FRAMETIME;
+  } else {
+    obj->f123c = 0.0f;
+  }
+}
+
+// from saga legoapi/characters/motion/gameanim.cpp
+// FUNCTION: LEGOBATMAN 0x004cf7c0
+void Animate_CANNON(GameObject_s *obj) {
+  if ((CInfo[obj->b9db].flags & 0x10) != 0)
+    obj->requested_anim = obj->s9d0;
+  else
+    obj->requested_anim = obj->s162c;
+}
+
+// FUNCTION: LEGOBATMAN 0x004cf810
+void Animate_DEFAULT(GameObject_s *obj) { obj->requested_anim = obj->s162c; }
+
 struct Unk4cfbb0Sub {
   char pad0[0x14];
   i32 f14;
@@ -1319,6 +1357,40 @@ L_vel:
       At<u8>(o, 0x131c) = 2;
     } else {
       At<u8>(o, 0x131c) = 3;
+    }
+  }
+}
+
+extern i32 g_9cb0c0;
+// GLOBAL: LEGOBATMAN 0x00851084
+extern f32 g_unk00851084;
+
+// FUNCTION: LEGOBATMAN 0x004d0f60
+void FUN_004d0f60(GameObject_s *obj) {
+  Unk_GameObject54 *character = obj->p54;
+  if (character->model_flags == 0x2000) {
+    u8 *data = (u8 *)character->p24;
+    if ((*(u32 *)(data + 0x144) & 0x20000) == 0) {
+      if (*(f32 *)(data + 0xbc) > 0.0f) {
+        f32 height = FUN_004b8940(obj, 0);
+        if (height != 0.0f || g_9cb0c0 != 0) {
+          FUN_004cffa0(obj, 0, height, g_unk00851084, 0);
+          return;
+        }
+      }
+      f32 height =
+          obj->b9db == 0x17 ? 0.0f : *(f32 *)((u8 *)obj->p54->p24 + 0xbc);
+      FUN_004cffa0(obj, 0, height, g_unk00851b4c, 0);
+    }
+  } else if (obj->b24d != 0 ||
+             *(f32 *)((char *)obj + 0x1210) >=
+                 *(f32 *)((u8 *)character->p24 + 0xdc) ||
+             obj->surface == 0x1a) {
+    u8 *data = (u8 *)character->p24;
+    if (data[0x22b] == 2 && *(u8 *)((char *)obj + 0x131c) == 1) {
+      FUN_004cffa0(obj, 0, *(f32 *)(data + 0xbc), g_unk00851b4c, 0);
+    } else {
+      FUN_004cffa0(obj, 0, 0.0f, g_unk00851b4c, 0);
     }
   }
 }

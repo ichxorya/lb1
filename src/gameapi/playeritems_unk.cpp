@@ -1997,8 +1997,8 @@ struct Unk0063a2f0Slot {
 extern Unk0063a2f0Slot *CInfo;
 i32 RotDiff(u16 current, u16 target);
 extern "C" i32 TerrainPlatId(void);
-void *FUN_0066e8b0(void *list, nuvec_s *pos, f32 *out_dist, i32 filter, i32 id,
-                   i32 x);
+void *Plug_FindNearest(void *list, nuvec_s *pos, f32 *out_dist, i32 filter,
+                       i32 id, i32 x);
 i32 NewRayCastScaleYMask(nuvec_s *origin, nuvec_s *dir, f32 a, f32 b, i32 c,
                          u32 mask);
 f32 NuVecDistSqr(nuvec_s *a, nuvec_s *b, nuvec_s *d);
@@ -2042,9 +2042,9 @@ i32 FUN_005f1850(u8 *obj, i32 mask) {
   NuVecRotateY(&dir, &v001, *(u16 *)(obj + 0x5a));
   best = 16.0f;
   if (*(u16 *)(obj + 0xb52) != 0) {
-    p = (u8 *)FUN_0066e8b0(*(void **)((u8 *)WORLD + 0x52f8),
-                           (nuvec_s *)(obj + 0x80), &dist, 1,
-                           *(u16 *)(obj + 0xb52), 0);
+    p = (u8 *)Plug_FindNearest(*(void **)((u8 *)WORLD + 0x52f8),
+                               (nuvec_s *)(obj + 0x80), &dist, 1,
+                               *(u16 *)(obj + 0xb52), 0);
     if (p != 0 && !(p[0x24] & 2) && dist < 16.0f && dist > 0.74f * 0.74f) {
       dist =
           NuVecDistSqr((nuvec_s *)(p + 0x10), (nuvec_s *)(obj + 0x80), &diff);

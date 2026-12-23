@@ -147,6 +147,20 @@ void FUN_006e84e0(i32 a, f32 x, f32 y, f32 z, f32 w, i32 b) {
   g_d3dCoreGrab.FUN_0052b470(a, x, y, z, w, b);
 }
 
+struct Unk006e8540Obj {
+  char pad0[0x54];
+  u8 flags[1]; // 0x54
+  u8 Unk_006e8540(i32 i);
+};
+
+// FUNCTION: LEGOBATMAN 0x006e8540
+u8 Unk006e8540Obj::Unk_006e8540(i32 i) { return flags[i]; }
+
+extern char NuPostFilterGen_vtable[];
+
+// FUNCTION: LEGOBATMAN 0x006e8550
+void __fastcall Unk_006e8550(void **self) { *self = NuPostFilterGen_vtable; }
+
 // FUNCTION: LEGOBATMAN 0x006e8570
 void __stdcall Unk_006e8570(int a, int b) {}
 
@@ -361,6 +375,9 @@ void Unk_006e8c90(void) {}
 // FUNCTION: LEGOBATMAN 0x006e8ca0
 void __stdcall Unk_006e8ca0(int, int) {}
 
+// FUNCTION: LEGOBATMAN 0x006e8cb0
+void __fastcall Unk_006e8cb0(void **self) { *self = NuPostFilterGen_vtable; }
+
 // FUNCTION: LEGOBATMAN 0x006e8cc0
 void __stdcall Unk_006e8cc0(int, int) {}
 
@@ -369,6 +386,9 @@ void Unk_006e8cd0(void) {}
 
 // FUNCTION: LEGOBATMAN 0x006e8ce0
 void __stdcall Unk_006e8ce0(int, int) {}
+
+// FUNCTION: LEGOBATMAN 0x006e8cf0
+void __fastcall Unk_006e8cf0(void **self) { *self = NuPostFilterGen_vtable; }
 
 #include <math.h>
 #include <stdlib.h>

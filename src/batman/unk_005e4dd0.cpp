@@ -405,6 +405,23 @@ i32 FUN_005e5570(Unk5e5570Obj *player, TUBE *tube, f32 *out, i32 force) {
   return 1;
 }
 
+// FUNCTION: LEGOBATMAN 0x005e5790
+TUBE *FUN_005e5790(WORLDINFO_s *world, Unk5e5570Obj *object,
+                   i32 ignore_height) {
+  TUBE *tube = world->tubes;
+  i32 index;
+
+  if (tube != NULL) {
+    for (index = 0; index < world->tube_count; ++index, ++tube) {
+      if (tube->visible && tube->active && !tube->b2 &&
+          FUN_005e5570(object, tube, NULL, ignore_height) != 0) {
+        return tube;
+      }
+    }
+  }
+  return NULL;
+}
+
 // FUNCTION: LEGOBATMAN 0x005e57f0
 void BitsObj005e57f0Set(BitsObj005e57f0 *o, i32 idx) {
   o->bits[idx / 32] |= 1 << (idx & 0x1f);

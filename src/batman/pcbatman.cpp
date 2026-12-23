@@ -814,6 +814,12 @@ void PcControlRegister(PC_CONTROL_CONFIG *config, VARIPTR *buffer,
   PcControlScreen.Register(config, buffer, end);
 }
 
+// GLOBAL: LEGOBATMAN 0x00934239
+extern u8 g_unk00934239;
+
+// FUNCTION: LEGOBATMAN 0x00405c70
+i32 FUN_00405c70(void) { return g_unk00934239; }
+
 // FUNCTION: LEGOBATMAN 0x00405c80
 i32 PC_CtrlConfigGetPlayerPort(i32 player) {
   if (player < 0)
@@ -899,8 +905,7 @@ void PC_CONTROL_SCREEN::RefreshItems(void) {
             item->label = 0x2a;
           }
         }
-        i32 (*filter)(i32, i32) =
-            (i32 (*)(i32, i32))PcInput_GetValue_0051ff80();
+        i32 (*filter)(i32, i32) = (i32(*)(i32, i32))PcInput_GetValue_0051ff80();
         if (filter) {
           if (!filter(ports[0], item->command)) {
             item->flags |= 0x20;

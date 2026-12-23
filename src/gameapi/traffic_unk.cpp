@@ -308,6 +308,7 @@ void NuListRemove(NULISTHDR *list, TrafficLink *node);
 void NuListAppend(NULISTHDR *list, TrafficLink *node);
 extern f32 FRAMETIME;
 
+// FUNCTION: LEGOBATMAN 0x006593a0
 static TrafficLink *TrafficAnimSys_Spawn(TRAFFICANIMSYS_s *system,
                                          TRAFFICANIM_s *animation,
                                          i32 vehicle_index, f32 frame) {

@@ -96,6 +96,12 @@ void FUN_00645490(Unk645490Obj *o) {
   }
 }
 
+// GLOBAL: LEGOBATMAN 0x00ad10b8
+extern i32 g_unk00ad10b8;
+
+// FUNCTION: LEGOBATMAN 0x006454f0
+i32 FUN_006454f0(void) { return g_unk00ad10b8 != 0; }
+
 // FUNCTION: LEGOBATMAN 0x00645500
 GIZMOBLOWUP_s *SuperCarry_CarryingType(GameObject_s *object,
                                        GIZMOBLOWUPTYPE_s *type) {
@@ -565,8 +571,6 @@ extern i32 g_unk00ad10ac; // throwing allowed
 extern i32 g_unk00ad10b0; // bashing allowed
 // GLOBAL: LEGOBATMAN 0x00ad10b4
 extern i32 g_unk00ad10b4; // jumping allowed
-// GLOBAL: LEGOBATMAN 0x00ad10b8
-extern i32 g_unk00ad10b8;
 // GLOBAL: LEGOBATMAN 0x00ad10bc
 extern i32 g_unk00ad10bc;
 // GLOBAL: LEGOBATMAN 0x00864eb0
@@ -577,8 +581,8 @@ extern f64 g_unk008513a0;
 extern f64 g_unk00851130;
 extern void *Player[];
 
-char *FUN_0066e8b0(void *list, nuvec_s *pos, f32 *out_dist, i32 filter,
-                   u32 mask, void *only);
+char *Plug_FindNearest(void *list, nuvec_s *pos, f32 *out_dist, i32 filter,
+                       u32 mask, void *only);
 void AddVariableShotDebrisEffect(i32 effect, f32 *pos, i32 a, i32 b, i32 c);
 void Plug_MakeDrawMtx(void *plug, void *matrix);
 i32 Plug_Plug(void *p, i32 a, i32 b);
@@ -599,8 +603,9 @@ static i32 FUN_00642e40(f32 *from, char *inner, char *pos, u16 rot, char flag) {
   f32 dist;
   f32 a[3];
   f32 c[3];
-  char *hit = FUN_0066e8b0(OF(g_unk00960894, void *, 0x52f8), (nuvec_s *)pos,
-                           &dist, 1, *(u16 *)(inner + 0xaa), 0);
+  char *hit =
+      Plug_FindNearest(OF(g_unk00960894, void *, 0x52f8), (nuvec_s *)pos, &dist,
+                       1, *(u16 *)(inner + 0xaa), 0);
   if (hit != 0 && dist < *(f32 *)(hit + 0x40) * *(f32 *)(hit + 0x40)) {
     if (from != 0) {
       i32 i;
@@ -906,8 +911,8 @@ void FUN_00645f20(WORLDINFO_s *world, GameObject_s *object) {
         if (FUN_0062bf50(object, 0xf)) {
           f32 dist;
           char *plug =
-              FUN_0066e8b0(OF(g_unk00960894, void *, 0x52f8), &object->v80,
-                           &dist, 1, OF(object->techno, u16, 0xaa), 0);
+              Plug_FindNearest(OF(g_unk00960894, void *, 0x52f8), &object->v80,
+                               &dist, 1, OF(object->techno, u16, 0xaa), 0);
           if (plug != 0 && dist < OF(plug, f32, 0x40) * OF(plug, f32, 0x40)) {
             FUN_0062c880((char *)object, (i32)plug, 0xf);
           }
@@ -1238,6 +1243,9 @@ void FUN_00645f20(WORLDINFO_s *world, GameObject_s *object) {
 }
 
 // from saga legoapi/gizmo/base/gizmo_sys.cpp
+// FUNCTION: LEGOBATMAN 0x00646f50
+void Unk_00646f50(void) {}
+
 // FUNCTION: LEGOBATMAN 0x00647150
 void MiniKit_InitPieces(MINIKIT *minikit, i32 count, variptr_u *buf,
                         variptr_u *buf_end) {
@@ -1594,6 +1602,51 @@ void FUN_00647b60(Unk00647b60Obj *o) {
   o->fe2 = (u16)(i32)((f32)o->ffa / o->fc0 * FRAMETIME +
                       (FRAMETIME * 16384.0 + (f64)o->fe2));
   o->fe0 = (u16)(i32)(NuSinApprox(o->fe2 * 2) * 1820.0);
+}
+
+void NewRumbleAllPlayers(float strength, float duration, i32 frames, i32);
+struct GAMECAMERA_s;
+void GameCam_Judder(GAMECAMERA_s *camera, f32 amount, i32 axis, NUVEC *source);
+void EndChallenge(i32 mode, i32 b);
+// GLOBAL: LEGOBATMAN 0x0095f624
+extern GAMECAMERA_s *GameCam;
+// GLOBAL: LEGOBATMAN 0x00ad10c8
+extern f32 g_unk00ad10c8;
+// GLOBAL: LEGOBATMAN 0x00aca424
+extern i32 g_unk00aca424;
+// GLOBAL: LEGOBATMAN 0x00aca42c
+extern i32 g_unk00aca42c;
+// GLOBAL: LEGOBATMAN 0x00aca434
+extern i32 g_unk00aca434;
+// GLOBAL: LEGOBATMAN 0x00aca438
+extern i32 g_unk00aca438;
+
+struct Unk00647dd0Msg {
+  char pad0[0xe6];
+  u16 icon;
+};
+
+// from saga-pc legoapi/minikits.cpp (MiniKit_GameMsg_End)
+// FUNCTION: LEGOBATMAN 0x00647dd0
+void FUN_00647dd0(Unk00647dd0Msg *message) {
+  g_unk00ad10c8 = 2.0f;
+  if (WorldInfo_CurrentlyActive()->area != NULL && (i16)message->icon != -1) {
+    if ((i16)message->icon == g_unk009631c0) {
+      ++g_unk00aca42c;
+      if (g_unk00aca42c > g_unk00aca424) {
+        g_unk00aca42c = g_unk00aca424;
+      }
+    } else if ((i16)message->icon == g_unk009631bc &&
+               g_unk00aca438 < g_unk00aca434) {
+      ++g_unk00aca438;
+      if (g_unk00aca438 == g_unk00aca434 && g_unk00aca434 >= 10) {
+        EndChallenge(2, 1);
+      }
+    }
+  }
+  GameAudio_PlaySfx(0x39, NULL, 0, 0);
+  NewRumbleAllPlayers(0.6f, 0.0f, 0, 0);
+  GameCam_Judder(GameCam, -0.2f, 0, NULL);
 }
 
 // FUNCTION: LEGOBATMAN 0x00647eb0

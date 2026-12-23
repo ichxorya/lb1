@@ -116,6 +116,23 @@ static void MtxMul_00671e10(f32 *dst, f32 *a, f32 *b) {
   MtxCopy_00671d10(dst, t);
 }
 
+// FUNCTION: LEGOBATMAN 0x00671fd0
+static __declspec(noinline) u8 *FUN_00671fd0(u8 *p) { return p + 0x30; }
+
+// Keeps FUN_00671fd0 alive and static: its callers are not known.
+u8 *Unk_InlineUser_00671fd0(u8 *p) { return FUN_00671fd0(p); }
+
+struct Mtx00671fe0 {
+  f32 m[16];
+  Mtx00671fe0 *FUN_00671fe0(f32 *src);
+};
+
+// FUNCTION: LEGOBATMAN 0x00671fe0
+Mtx00671fe0 *Mtx00671fe0::FUN_00671fe0(f32 *src) {
+  NuMtxCopyInline(m, src);
+  return this;
+}
+
 // GLOBAL: LEGOBATMAN 0x0086ed24
 extern char g_unk0086ed24[];
 
@@ -890,6 +907,22 @@ i32 Cls00672ed0::Fn(i32 x) {
   return g_unk009631b8;
 }
 
+extern f32 g_unk00969630[16];
+
+struct Mtx00672f60 {
+  f32 m[16];
+  void FUN_00672f60();
+};
+
+// FUNCTION: LEGOBATMAN 0x00672f60
+void Mtx00672f60::FUN_00672f60() { MtxCopy_00671d10(m, g_unk00969630); }
+
+// GLOBAL: LEGOBATMAN 0x00acaea4
+extern i32 g_unk00acaea4[];
+
+// FUNCTION: LEGOBATMAN 0x00672f70
+i32 FUN_00672f70(i32 i) { return g_unk00acaea4[i * 3]; }
+
 #include <stdlib.h>
 // GLOBAL: LEGOBATMAN 0x009686c0
 static f32 g_unk009686c0 = 1.0f;
@@ -903,7 +936,6 @@ i32 Customiser_GetSlotState_00610300(i32 i);
 void GameAudio_PlaySfx(i32 sfx, nuvec_s *position, i32 flags, i32 volume);
 
 static const f32 g_unk0086ed4c = 2.0f;
-extern i32 g_unk00acaea4[];
 
 struct Slot00672f80 {
   char pad0[0x1bc];

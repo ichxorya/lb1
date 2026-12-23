@@ -260,6 +260,8 @@ extern "C" f32 nugraphGetYatXScaled(nugraph_s *graph, f32 x, i32 iterations) {
 typedef i32 NUFILE;
 
 int NuFileWrite(int file, void *data, int size);
+int NuFileOpen(char *path, int mode);
+void NuFileClose(int file);
 
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc nu2api/numath_includes.cpp
@@ -298,6 +300,26 @@ extern "C" i32 nugraphGenerateLookupTable(nugraph_s *graph, f32 *table,
       table[i] = 1.0f;
     }
     table[i] = graph->y_extent * table[i];
+  }
+  return 0;
+}
+
+// name is a pairing hint (saga-pc-guess): verify
+// from saga-pc nu2api/numath_includes.cpp
+// FUNCTION: LEGOBATMAN 0x0068f180
+extern "C" i32 nugraphFileSave(nugraph_s *graph, char *filename) {
+  i32 version = 1;
+  f32 table[100];
+  NUFILE file;
+
+  nugraphGenerateLookupTable(graph, table, 100);
+  file = NuFileOpen(filename, 1);
+  if (file != 0) {
+    NuFileWrite(file, &version, sizeof(version));
+    NuFileWrite(file, graph, sizeof(*graph));
+    NuFileWrite(file, table, sizeof(table));
+    NuFileClose(file);
+    return 1;
   }
   return 0;
 }
@@ -373,6 +395,20 @@ int FUN_0068f3e0(char *path, char **buf, char **buf_end) {
     *buf += 4;
     NuMemCpy(dst, *buf, 0x5c);
     *buf += 0x58;
+    return 1;
+  }
+  return 0;
+}
+
+// FUNCTION: LEGOBATMAN 0x0068f440
+int FUN_0068f440(char *path, char **buf, char **buf_end) {
+  i32 version = 0;
+  char *dst = *buf;
+  if (NuFileLoadBuffer(path, dst, (i32)(*buf_end - dst)) != 0) {
+    NuMemCpy(&version, *buf, 4);
+    *buf += 0x60;
+    NuMemCpy(dst, *buf, 0x190);
+    *buf = dst + 0x190;
     return 1;
   }
   return 0;

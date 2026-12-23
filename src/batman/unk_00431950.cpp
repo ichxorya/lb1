@@ -35,7 +35,8 @@ int Get4_00431a60::Get() { return v; }
 struct EpisodeCheckGame {
   char pad0[0x7bd4];
   u16 v;
-  char pad1[0x7be1 - 0x7bd6];
+  u8 gold_bricks; // 0x7bd6
+  char pad1[0x7be1 - 0x7bd7];
   u8 flag;
 };
 extern EpisodeCheckGame *g_unk009c59cc;
@@ -345,6 +346,13 @@ void InitGameBeforeConfig(void) {
   g_unk009cae40[2] = 0;
 }
 
+// GLOBAL: LEGOBATMAN 0x009cb090
+extern f32 g_unk009cb090;
+f32 FUN_004ce100(void);
+
+// FUNCTION: LEGOBATMAN 0x004321c0
+void Unk_004321c0(void) { g_unk009cb090 = FUN_004ce100(); }
+
 // FUNCTION: LEGOBATMAN 0x00432280
 i32 Unk_00432280(void) { return 0; }
 
@@ -589,6 +597,12 @@ i32 GizBuildit_AutoBuildPos_Game(void *context, nuvec_s *position,
   return 0;
 }
 
+// FUNCTION: LEGOBATMAN 0x00432840
+i32 Unk_00432840(char *obj) { return *(i16 *)(obj + 0x1634); }
+
+// FUNCTION: LEGOBATMAN 0x00432850
+i32 Unk_00432850(char *obj) { return *(i16 *)(obj + 0x1636); }
+
 // FUNCTION: LEGOBATMAN 0x00432860
 void FUN_00432860(Unk00432860Obj *obj) {
   if (obj->cdc > 0) {
@@ -723,6 +737,94 @@ i32 NearbyPlayerCheck_00432eb0() {
   return 0;
 }
 
+struct Unk432f70BuildIt {
+  char pad0[0x70];
+  u8 anim_object_count;
+};
+
+// GLOBAL: LEGOBATMAN 0x009c9fc0
+extern void *g_9c9fc0; // HubBuildIt
+
+i32 Hub_HasAreaKey(i32 key);
+
+// FUNCTION: LEGOBATMAN 0x00432f70
+i32 FUN_00432f70(Unk432f70BuildIt *input) {
+  if (g_unk00960894->area != 0 &&
+      (((u8 *)g_unk00960894->area)[0x7c] & 0x40) != 0) {
+    if (input == g_9c9fc0) {
+      if (g_unk009c59cc->gold_bricks < 2 * input->anim_object_count) {
+        return 0;
+      }
+    } else if (g_unk009c59cc->gold_bricks < input->anim_object_count &&
+               Hub_HasAreaKey((i32)input) != 0) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+// GLOBAL: LEGOBATMAN 0x009cadec
+extern f32 g_unk009cadec;
+// GLOBAL: LEGOBATMAN 0x00aca8c0
+extern i32 g_unk00aca8c0;
+// GLOBAL: LEGOBATMAN 0x00ad1a6c
+extern i32 g_unk00ad1a6c;
+// GLOBAL: LEGOBATMAN 0x00ad1a70
+extern f32 g_unk00ad1a70;
+// GLOBAL: LEGOBATMAN 0x00ad1968
+extern u8 g_unk00ad1968;
+
+struct Unk432ff0Stage {
+  char pad0[0xc];
+  i32 type;
+  char pad10[0x24 - 0x10];
+  f32 step_time;
+};
+
+// GLOBAL: LEGOBATMAN 0x00ad19e0
+extern Unk432ff0Stage *g_unk00ad19e0;
+// GLOBAL: LEGOBATMAN 0x00ad1964
+extern u32 g_unk00ad1964;
+// GLOBAL: LEGOBATMAN 0x009c90ac
+extern i32 g_unk009c90ac;
+// GLOBAL: LEGOBATMAN 0x009c9184
+extern f32 g_unk009c9184;
+
+struct LevelData004afd60;
+extern LevelData004afd60 *g_unk00aca8a8;
+i32 GetMenuID();
+
+// FUNCTION: LEGOBATMAN 0x00432ff0
+void FUN_00432ff0(f32 *alpha) {
+  if (g_unk00960894 != 0) {
+    if (g_unk00960894->level == (char *)g_unk00aca8a8) {
+      *alpha *= g_unk009cadec;
+      return;
+    }
+    if (g_unk00960894->level == (char *)g_unk00aca8c0 && g_unk00ad1a6c == 3) {
+      *alpha *= g_unk00ad1a70;
+      return;
+    }
+    if ((*(u32 *)(g_unk00960894->level + 0x64) & 0x400) != 0 &&
+        g_unk00ad1968 != 0 && g_unk00ad19e0->type == 0xc &&
+        (g_unk00ad1964 & 0x1000) == 0) {
+      if (g_unk00ad19e0->step_time < 0.5f) {
+        *alpha = 1.0f - g_unk00ad19e0->step_time * 2.0f;
+      } else {
+        *alpha = 0.0f;
+      }
+      return;
+    }
+  }
+  if (GetMenuID() == 0x11 && g_unk009c90ac == 4) {
+    if (g_unk009c9184 < 0.5f) {
+      *alpha = 1.0f - g_unk009c9184 * 2.0f;
+    } else {
+      *alpha = 0.0f;
+    }
+  }
+}
+
 // FUNCTION: LEGOBATMAN 0x00433110
 u8 Unk_00433110(void) { return 0; }
 
@@ -734,6 +836,12 @@ i32 Unk_00433130(void) { return 0; }
 
 // FUNCTION: LEGOBATMAN 0x00433140
 int ReturnZero_00433140() { return 0; }
+
+// FUNCTION: LEGOBATMAN 0x004332c0
+i32 Unk_004332c0(void) {
+  GetMenuID();
+  return 0;
+}
 
 struct EpisodeCheckEntry {
   char pad0[4];
@@ -792,6 +900,36 @@ i32 Unk_00433300(void) { return 0; }
 
 // FUNCTION: LEGOBATMAN 0x004334c0
 i32 Unk_004334c0(void) { return 0; }
+
+// GLOBAL: LEGOBATMAN 0x009c9124
+extern i32 g_unk009c9124;
+// GLOBAL: LEGOBATMAN 0x009c911c
+extern i32 g_unk009c911c[2];
+// GLOBAL: LEGOBATMAN 0x00aca814
+extern i16 HubFreePlayModel[2];
+// GLOBAL: LEGOBATMAN 0x00aca818
+extern u8 HubMissionActive0;
+// GLOBAL: LEGOBATMAN 0x00aca819
+extern u8 HubMissionActive1;
+
+// FUNCTION: LEGOBATMAN 0x004334d0
+void FUN_004334d0(i16 *ids) {
+  i32 count;
+  if (g_unk00960894->area == 0 ||
+      (((u8 *)g_unk00960894->area)[0x7c] & 0x40) == 0 || GetMenuID() != 0x13 ||
+      !(g_unk009c9124 == 0 || g_unk009c9124 == 1 || g_unk009c9124 == 2 ||
+        g_unk009c9124 == 3)) {
+    return;
+  }
+  count = 0;
+  if (HubMissionActive0 != 0 && g_unk009c911c[0] <= 2) {
+    ids[0] = HubFreePlayModel[0];
+    count = 1;
+  }
+  if (HubMissionActive1 != 0 && g_unk009c911c[1] <= 2) {
+    ids[count] = HubFreePlayModel[1];
+  }
+}
 
 // FUNCTION: LEGOBATMAN 0x00433570
 i32 Unk_00433570(void) { return 0; }
@@ -877,6 +1015,12 @@ extern i32 g_unk00937bdc;
 // FUNCTION: LEGOBATMAN 0x00433870
 i32 Unk_00433870(void) { return g_unk00937bdc; }
 
+// FUNCTION: LEGOBATMAN 0x00433880
+i32 Unk_00433880(void *context, f32 *v) {
+  v[2] = v[0] = 0.0f;
+  return 0;
+}
+
 // FUNCTION: LEGOBATMAN 0x004338a0
 i32 EpisodeObjMatchesFirst(EpisodeCheckObj *obj) {
   if (g_unk009c5a00 != 0 && g_unk009c59cc->flag == 0 && obj->active != 0 &&
@@ -885,6 +1029,11 @@ i32 EpisodeObjMatchesFirst(EpisodeCheckObj *obj) {
   }
   return 0;
 }
+
+extern "C" void CollectAllCharacters(i32 only_story);
+
+// FUNCTION: LEGOBATMAN 0x00433900
+void Unk_00433900(void) { CollectAllCharacters(0); }
 
 extern char **TTab;
 extern char *g_unk00acb7f0;
@@ -1506,7 +1655,6 @@ extern Object00434f60 *g_unk00ab364c;
 extern i32 HIGHGAMEOBJECT;
 // GLOBAL: LEGOBATMAN 0x0093e348
 extern CoinType00434f60 g_unk0093e348[];
-extern f32 g_unk009cb090;
 extern i32 g_unk009c5a10;
 extern i32 g_unk00aca424, g_unk00aca42c, g_unk00aca434;
 // GLOBAL: LEGOBATMAN 0x00aca438
@@ -2490,8 +2638,8 @@ void PartCollide(PART_s *part, i32 threeDimensional) {
             NewRumble(*((Object00436170 *)part->owner)->pad, 0.5f, 0);
             NewRumble(*object->pad, 0.5f, 0);
           } else {
-            ((i32 (*)(GameObject_s *, GameObject_s *, i32, i32, i32,
-                      i32))ObjHitObj)(
+            ((i32(*)(GameObject_s *, GameObject_s *, i32, i32, i32,
+                     i32))ObjHitObj)(
                 (part->flags & 0x10000) != 0 ? 0 : (GameObject_s *)part->owner,
                 (GameObject_s *)object, part->damage, part->forceFlags, 0, 1);
           }

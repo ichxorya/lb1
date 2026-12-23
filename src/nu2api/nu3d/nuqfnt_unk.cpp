@@ -532,6 +532,17 @@ void FUN_0072ee60(Unk0072e970Obj *obj, Unk0072ee60Anim *a1, f32 t1,
   }
 }
 
+// FUNCTION: LEGOBATMAN 0x0072efe0
+void Unk_0072efe0(Unk0072e970Obj *obj, Unk0072ee60Anim *a1, f32 t1,
+                  Unk0072ee60Anim *a2, f32 t2, f32 w, void *a4, void *a5,
+                  void *a6, void *a7, void *a8) {
+  if ((*(u32 *)a1 & 0xffffff00) == 0x414e4900) {
+    FUN_0072ee60(obj, a1, t1, a2, t2, w, a4, a5, a6, a7, a8);
+    return;
+  }
+  Unk_006fceb0();
+}
+
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc nu2api/nu3d_includes.cpp
 // FUNCTION: LEGOBATMAN 0x00730880

@@ -1171,6 +1171,19 @@ void DebFreeAllCreatedEffects(void) {
   }
 }
 
+// from saga-pc gameapi/gameliball.cpp
+// FUNCTION: LEGOBATMAN 0x0057bff0
+void DebFreeAllPanelEffects(void) {
+  i32 j;
+  for (j = 0; j < maxdebkeys; ++j) {
+    if (debkeydata[j].effect_index != 0 &&
+        debtab[debkeydata[j].effect_index]->time_group == 4) {
+      i32 key = j;
+      DebFreeInstantly(&key);
+    }
+  }
+}
+
 // FUNCTION: LEGOBATMAN 0x0057c050
 void SfxResetEntryMtx(i32 index, i16 rot_z, i16 rot_y) {
   if (index != -1) {
@@ -2120,6 +2133,9 @@ void SfxThingManager_Create(void) { g_sfxThingManager = new SfxThingManager(); }
 // SYNTHETIC: LEGOBATMAN 0x00674cd0 SfxThingManager::`scalar deleting destructor'
 SfxThingManager::~SfxThingManager() { g_sfxThingManager = 0; }
 
+// FUNCTION: LEGOBATMAN 0x00674d00
+void Unk_00674d00(void) {}
+
 struct Unk675ab0B {
   char pad0[0x24];
   char *p24;
@@ -2838,6 +2854,12 @@ PuzzleItemView0094 *FUN_00676650(char *obj) {
   }
   return 0;
 }
+
+// FUNCTION: LEGOBATMAN 0x00676740
+static void Unk_00676740(PuzzleItemView0094 *item) { item->flags54 |= 4; }
+
+// Keeps Unk_00676740 alive until its callers are in this file.
+void Unk_InlineUser_00676740(PuzzleItemView0094 *item) { Unk_00676740(item); }
 
 // FUNCTION: LEGOBATMAN 0x00676750
 i32 Unk676750Obj::Check() {

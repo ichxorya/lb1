@@ -603,3 +603,6 @@ void Unk00658dc0(u8 *obj) {
     }
   }
 }
+
+// FUNCTION: LEGOBATMAN 0x00658e30
+void FUN_00658e30(void) {}

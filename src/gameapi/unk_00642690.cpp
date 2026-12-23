@@ -246,8 +246,8 @@ struct Unk642e40Mtx {
   u32 w[16];
 };
 extern Unk642e40Mtx g_unk009696f0;
-char *FUN_0066e8b0(void *list, nuvec_s *pos, f32 *out_dist, i32 filter,
-                   u32 mask, void *only);
+char *Plug_FindNearest(void *list, nuvec_s *pos, f32 *out_dist, i32 filter,
+                       u32 mask, void *only);
 void AddVariableShotDebrisEffect(i32 effect, f32 *pos, i32 a, i32 b, i32 c);
 void Plug_MakeDrawMtx(void *plug, void *matrix);
 i32 Plug_Plug(void *p, i32 a, i32 b);
@@ -263,8 +263,9 @@ static i32 FUN_00642e40(f32 *from, char *inner, char *pos, u16 rot, char flag) {
   f32 dist;
   f32 a[3];
   f32 c[3];
-  char *hit = FUN_0066e8b0(*(void **)(g_unk00960894 + 0x52f8), (nuvec_s *)pos,
-                           &dist, 1, *(u16 *)(inner + 0xaa), 0);
+  char *hit =
+      Plug_FindNearest(*(void **)(g_unk00960894 + 0x52f8), (nuvec_s *)pos,
+                       &dist, 1, *(u16 *)(inner + 0xaa), 0);
   if (hit != 0 && dist < *(f32 *)(hit + 0x40) * *(f32 *)(hit + 0x40)) {
     if (from != 0) {
       i32 i;

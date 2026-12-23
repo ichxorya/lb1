@@ -47,6 +47,8 @@ struct Unk00528e60Console {
 struct Unk00528e60Core {
   void FUN_0052e2d0();
   void FUN_0052ada0();
+  void FUN_0052d040();
+  void FUN_0052e160();
 };
 struct Unk00528e60Obj {
   void FUN_00523ea0(i32 a, i32 b);
@@ -175,6 +177,12 @@ extern "C" void PCDeviceSetMode(u32 width, u32 height, u32 refresh,
   ((CD3DCore *)&g_d3dCoreGrab)->BuildDeviceFromResolution(reposition_window);
 }
 
+// name is a pairing hint (saga-pc-guess): verify
+// FUNCTION: LEGOBATMAN 0x00528fd0
+extern "C" void PCDeviceRequestWindowed(i32 windowed) {
+  g_unk009d0f34 = windowed == 1;
+}
+
 // GLOBAL: LEGOBATMAN 0x009d0f08
 extern i32 g_unk009d0f08;
 
@@ -243,6 +251,13 @@ void NudxFw_D3DBeginCriticalSection(void) {
 // FUNCTION: LEGOBATMAN 0x005290d0
 void NudxFw_D3DEndCriticalSection(void) {
   NuThreadCriticalSectionEnd(g_unk009d58f4);
+}
+
+u8 NuIsCriticalSectionLocked(i32 cs);
+
+// FUNCTION: LEGOBATMAN 0x005290e0
+u8 NudxFw_IsD3DCriticalSectionLocked(void) {
+  return NuIsCriticalSectionLocked(g_unk009d58f4);
 }
 
 // FUNCTION: LEGOBATMAN 0x005290f0
@@ -510,6 +525,7 @@ extern i32 pc_value_009d5900;
 
 struct KbOwnerView {
   i32 SetMouseCooperative(i32 value);
+  void FUN_0051eb40();
 };
 extern KbOwnerView g_unk009d0888;
 
@@ -544,21 +560,12 @@ extern "C" void PCDeviceCreateTexture(u32 width, u32 height, u32 levels,
                                       u32 usage, i32 format, i32 pool,
                                       void **texture);
 
-// FUNCTION: LEGOBATMAN 0x00529b10
-extern "C" void PCTextureCreate(i32 format, u32 width, u32 height, u32 levels,
-                                i32 render_target, void **texture) {
-  if (render_target == 0) {
-    PCDeviceCreateTexture(width, height, levels, 0, format, 1, texture);
-  } else {
-    PCDeviceCreateTexture(width, height, 1, 1, format, 0, texture);
-  }
-}
-
 // D3DSURFACE_DESC
 struct PC_TEXTURE_LEVEL_DESC {
   u8 data[0x20];
 };
-// The IDirect3DTexture9 slot that is used: GetLevelDesc at 0x44.
+// The IDirect3DTexture9 slots that are used: GetLevelCount at 0x34,
+// GetLevelDesc at 0x44.
 struct PC_TEXTURE_RESOURCE {
   virtual void v0();
   virtual void v1();
@@ -573,12 +580,28 @@ struct PC_TEXTURE_RESOURCE {
   virtual void v10();
   virtual void v11();
   virtual void v12();
-  virtual void v13();
+  virtual u32 __stdcall GetLevelCount();
   virtual void v14();
   virtual void v15();
   virtual void v16();
   virtual long __stdcall GetLevelDesc(u32 level, PC_TEXTURE_LEVEL_DESC *desc);
 };
+
+// name is a pairing hint (saga-pc-guess): verify
+// FUNCTION: LEGOBATMAN 0x00529b00
+extern "C" u32 PCTextureGetLevelCount(PC_TEXTURE_RESOURCE *texture) {
+  return texture->GetLevelCount();
+}
+
+// FUNCTION: LEGOBATMAN 0x00529b10
+extern "C" void PCTextureCreate(i32 format, u32 width, u32 height, u32 levels,
+                                i32 render_target, void **texture) {
+  if (render_target == 0) {
+    PCDeviceCreateTexture(width, height, levels, 0, format, 1, texture);
+  } else {
+    PCDeviceCreateTexture(width, height, 1, 1, format, 0, texture);
+  }
+}
 
 // FUNCTION: LEGOBATMAN 0x00529b60
 extern "C" PC_TEXTURE_LEVEL_DESC *
@@ -591,13 +614,30 @@ PCTextureGetLevelDesc(PC_TEXTURE_RESOURCE *texture, u32 level) {
   return 0;
 }
 
+// FUNCTION: LEGOBATMAN 0x00529b90
+void FUN_00529b90(void) { g_unk009d0888.FUN_0051eb40(); }
+
 // FUNCTION: LEGOBATMAN 0x00529ba0
 void Unk_00529ba0(void) {}
+
+void FUN_0052fef0();
+
+// FUNCTION: LEGOBATMAN 0x00529bb0
+i32 FUN_00529bb0(void) {
+  FUN_0052fef0();
+  return 0;
+}
 
 // FUNCTION: LEGOBATMAN 0x00529bc0
 extern "C" i32 NudxInput_SetMouseExclusive(i32 value) {
   return g_unk009d0888.SetMouseCooperative(value);
 }
+
+// FUNCTION: LEGOBATMAN 0x00529bf0
+void FUN_00529bf0(void) { g_d3dCoreGrab.FUN_0052d040(); }
+
+// FUNCTION: LEGOBATMAN 0x00529c00
+void FUN_00529c00(void) { g_d3dCoreGrab.FUN_0052e160(); }
 
 // FUNCTION: LEGOBATMAN 0x00529c10
 i32 PcGetValue009d5900(void) { return pc_value_009d5900; }

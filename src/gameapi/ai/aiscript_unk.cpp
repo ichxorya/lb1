@@ -150,7 +150,6 @@ extern NULISTHDR *load_conditionshdr;
 
 typedef i32 nurdpgetvarfn(char *expr, f32 *float_out, i32 *int_out);
 f32 NuRDPFVar(char *input, nurdpgetvarfn *get_var_fn);
-i32 AiParseExpressionVarLookup(char *expr, f32 *float_out, i32 *int_out);
 
 // GLOBAL: LEGOBATMAN 0x00ad4528
 extern i32 g_unk00ad4528;
@@ -158,6 +157,65 @@ extern i32 g_unk00ad4528;
 extern i32 g_unk00ad452c;
 // GLOBAL: LEGOBATMAN 0x00ad4530
 extern i32 g_unk00ad4530;
+// GLOBAL: LEGOBATMAN 0x00ad6928
+extern i32 g_unk00ad6928; // game param lookup callback (set by Unk_006a6210)
+typedef i32 AiGameParamToFloatFn(void *, void *, char *name, f32 *value);
+
+// FUNCTION: LEGOBATMAN 0x006a1af0
+char *AIScriptNameFromIx(AISYS_s *sys, i32 index) {
+  i32 current = 0;
+  AISCRIPT *script;
+  if (sys != NULL) {
+    script = (AISCRIPT *)NuListGetHead(&sys->scripts);
+    while (script != NULL) {
+      if (current == index) {
+        return script->name;
+      }
+      ++current;
+      script = (AISCRIPT *)NuListGetNext(&sys->scripts, &script->list_node);
+    }
+  }
+  script = (AISCRIPT *)NuListGetHead(&global_aiscripts);
+  while (script != NULL) {
+    AISCRIPT *local = NULL;
+    if (sys != NULL) {
+      local = (AISCRIPT *)NuListGetHead(&sys->scripts);
+      while (local != NULL) {
+        if (NuStrICmp(script->name, local->name) == 0) {
+          break;
+        }
+        local = (AISCRIPT *)NuListGetNext(&sys->scripts, &local->list_node);
+      }
+    }
+    if (local == NULL) {
+      if (current == index) {
+        return script->name;
+      }
+      ++current;
+    }
+    script = (AISCRIPT *)NuListGetNext(&global_aiscripts, &script->list_node);
+  }
+  return NULL;
+}
+
+// FUNCTION: LEGOBATMAN 0x006a1bd0
+static i32 AiParseExpressionNameLoopup(char *name, f32 *float_out,
+                                       i32 *int_out) {
+  f32 value;
+
+  g_unk00ad4528 = 1;
+  value = 0.0f;
+  g_unk00ad452c = 1;
+  if (g_unk00ad6928 != 0) {
+    if (((AiGameParamToFloatFn *)g_unk00ad6928)(NULL, NULL, name, &value) != 0)
+      g_unk00ad452c = 0;
+  }
+  if (float_out != NULL)
+    *float_out = value;
+  if (int_out != NULL)
+    *int_out = (i32)value;
+  return 0;
+}
 
 // FUNCTION: LEGOBATMAN 0x006a1c40
 f32 AiParseExpression(char *expr) {
@@ -165,17 +223,13 @@ f32 AiParseExpression(char *expr) {
   g_unk00ad4528 = 0;
   g_unk00ad452c = 0;
   g_unk00ad4530 = 0;
-  result = NuRDPFVar(expr, AiParseExpressionVarLookup);
+  result = NuRDPFVar(expr, AiParseExpressionNameLoopup);
   if (g_unk00ad452c != 0) {
     g_unk00ad4530 = 1;
   }
   return result;
 }
 
-struct Unk6a1c90Cur {
-  char pad0[0x18];
-  char *name;
-};
 struct Unk6a1c90Parser {
   u8 pad0[0x90c];
   i32 f90c;
@@ -191,7 +245,8 @@ struct Unk6a1c90Script {
   char pad0[8];
   i32 f8;
 };
-extern Unk6a1c90Cur *g_unk00ad44fc;
+// GLOBAL: LEGOBATMAN 0x00ad44fc
+extern AISTATE *g_unk00ad44fc;
 // GLOBAL: LEGOBATMAN 0x00ad4524
 extern i32 g_unk00ad4524;
 void FUN_006a10a0(i32 a, char *b, i32 c);
@@ -454,6 +509,62 @@ NUFPAR *Unk_InlineUser_006a21a0(void *pak, char *filename, char *path,
   return AIScriptOpenParser(pak, filename, path, buffer, end);
 }
 
+i32 NuFParPushCom(NUFPAR *parser, void *commands);
+i32 NuFParInterpretWord(NUFPAR *parser);
+i32 NuFParGetLine(NUFPAR *parser);
+void NuFParPopCom(NUFPAR *parser);
+void NuListInsert(NULISTHDR *list, NULISTLNK *node);
+void NuListAppend(NULISTHDR *list, NULISTLNK *node);
+// GLOBAL: LEGOBATMAN 0x0099dcb8
+extern char g_unk0099dcb8[];
+// GLOBAL: LEGOBATMAN 0x00ad4508
+extern char *g_unk00ad4508;
+// GLOBAL: LEGOBATMAN 0x00ad4510
+extern NULISTHDR *g_unk00ad4510;
+
+// keyword "STATE" in table 0x0099dce0
+// FUNCTION: LEGOBATMAN 0x006a22e0
+void xState(NUFPAR *parser) {
+  VARIPTR *buf;
+  VARIPTR *buf_end;
+  AISTATE *state;
+  char *name;
+
+  if (load_aiscript == NULL || NuFParGetWord(parser) == 0) {
+    return;
+  }
+
+  buf_end = load_endbuff;
+  buf = load_buff;
+  state = (AISTATE *)AIScriptBufferAlloc(buf, buf_end, sizeof(AISTATE));
+  g_unk00ad44fc = state;
+  g_unk00ad4508 = (char *)&state->ref_scripts;
+  if (state == NULL) {
+    return;
+  }
+  memset(state, 0, sizeof(AISTATE));
+  name = AIScriptCopyString(parser->word_buf, buf, buf_end);
+  g_unk00ad44fc->name = name;
+  if (NuStrICmp(name, "Base") == 0) {
+    NuListInsert(&load_aiscript->states, &g_unk00ad44fc->list_node);
+  } else {
+    NuListAppend(&load_aiscript->states, &g_unk00ad44fc->list_node);
+  }
+
+  NuFParPushCom(parser, g_unk0099dcb8);
+  while (NuFParGetLine(parser) != 0) {
+    NuFParGetWord(parser);
+    load_conditionshdr = &g_unk00ad44fc->conditions;
+    g_unk00ad4510 = &g_unk00ad44fc->actions;
+    NuFParInterpretWord(parser);
+  }
+  NuFParPopCom(parser);
+  g_unk00ad4508 = NULL;
+  g_unk00ad44fc = NULL;
+  load_conditionshdr = NULL;
+  g_unk00ad4510 = NULL;
+}
+
 // keyword "PARAM" in table 0x0099dce0
 // FUNCTION: LEGOBATMAN 0x006a2460
 void xParam(NUFPAR *parser) {
@@ -482,10 +593,7 @@ void xConst(NUFPAR *parser) {
 
 i32 NuFParGetLine(NUFPAR *parser);
 
-i32 NuFParPushCom(NUFPAR *parser, void *commands);
-i32 NuFParInterpretWord(NUFPAR *parser);
 extern char g_unk0099dce0[];
-extern char *g_unk00ad4508;
 
 // FUNCTION: LEGOBATMAN 0x006a2540
 static void AIScriptLoadBody(VARIPTR *buff, VARIPTR *endbuff, NUFPAR *parser,
@@ -1010,6 +1118,44 @@ extern AIPACKET_s *AiEvalExpressionPacket;
 i32 AiEvalExpressionNameLoopup(char *expr, f32 *float_out, i32 *int_out);
 f32 NuRDPFVar(char *input, nurdpgetvarfn *get_var_fn);
 
+// FUNCTION: LEGOBATMAN 0x006a3400
+i32 AiEvalExpressionNameLoopup(char *expr, f32 *float_out, i32 *int_out) {
+  f32 value;
+  i32 got_value;
+
+  got_value = 0;
+  value = 0.0f;
+  if (NuStrICmp(expr, "Rand") == 0) {
+    got_value = 1;
+    value = NuRandFloat();
+  } else if (NuStrICmp(expr, "false") == 0) {
+    got_value = 1;
+    value = 0.0f;
+  } else if (NuStrICmp(expr, "true") == 0) {
+    got_value = 1;
+    value = 1.0f;
+  } else if (NuStrICmp(expr, "max") == 0) {
+    got_value = 1;
+    value = FLT_MAX;
+  }
+  if (got_value == 0) {
+    if (g_unk00ad6928 != 0) {
+      got_value = ((AiGameParamToFloatFn *)g_unk00ad6928)(
+          AiEvalExpressionPacket, AiEvalExpressionProcessor, expr, &value);
+    }
+    if (got_value == 0) {
+      value = AIParamToFloat(AiEvalExpressionProcessor, expr);
+    }
+  }
+  if (float_out != NULL) {
+    *float_out = value;
+  }
+  if (int_out != NULL) {
+    *int_out = (i32)value;
+  }
+  return 0;
+}
+
 // FUNCTION: LEGOBATMAN 0x006a34d0
 f32 AIParamToFloatEx(AIPACKET_s *packet, AISCRIPTPROCESS *processor,
                      char *param) {
@@ -1105,6 +1251,7 @@ struct Unk6a3880Obj {
 };
 f32 NuVecDistSqr(nuvec_s *a, nuvec_s *b, nuvec_s *d);
 f32 NuVecXZDist(NUVEC *v0, NUVEC *v1, NUVEC *d);
+float NuVecXZDistSqr(nuvec_s *a, nuvec_s *b, nuvec_s *d);
 
 // FUNCTION: LEGOBATMAN 0x006a3880
 f32 AIUnk_DistToObjPos(Unk6a3880Sys *sys, void *unused, Unk6a3880Obj *obj) {
@@ -1121,6 +1268,25 @@ f32 AIUnk_DistToObjPos(Unk6a3880Sys *sys, void *unused, Unk6a3880Obj *obj) {
       }
       if (best != FLT_MAX)
         best = NuFsqrt(best);
+    }
+  }
+  return best;
+}
+
+// FUNCTION: LEGOBATMAN 0x006a3950
+f32 AIUnk_DistXZToObjPos(Unk6a3880Sys *sys, void *unused, Unk6a3880Obj *obj) {
+  f32 best = FLT_MAX;
+  nuvec_s diff;
+  if (obj != NULL && obj->pd0 != NULL && sys != NULL) {
+    if (sys->p1698 != NULL) {
+      best = NuVecXZDistSqr(&sys->p1698->pos, &obj->pd0->pos, &diff);
+    }
+    if (sys->p169c != NULL) {
+      f32 second = NuVecXZDistSqr(&sys->p169c->pos, &obj->pd0->pos, &diff);
+      best = second < best ? second : best;
+    }
+    if (best != FLT_MAX) {
+      best = NuFsqrt(best);
     }
   }
   return best;
@@ -1728,6 +1894,27 @@ f32 Condition_GotTriggerArea(AISYS_s *sys, AISCRIPTPROCESS_s *process,
   return 0.0f;
 }
 
+// FUNCTION: LEGOBATMAN 0x006a3bc0
+f32 Condition_Player1InTriggerArea(AISYS_s *sys, AISCRIPTPROCESS_s *process,
+                                   AIPACKET_s *packet, char *str,
+                                   void *argument) {
+  // 0x1698: player 1; 0x244: the trigger areas.
+  if (sys != NULL && ((AiMaskCtx *)sys)->h1 != NULL &&
+      *(void **)((u8 *)sys + 0x244) != NULL) {
+    AiMaskHolder *object = ((AiMaskCtx *)sys)->h1;
+    AIAREA_s *area = (AIAREA_s *)argument;
+    if (area == NULL)
+      area = process->unknown_a0;
+    if (area != NULL && area->owner != NULL) {
+      i32 index = area - (AIAREA_s *)((AiSlotOwner *)area->owner)->base;
+      __int64 mask = (i32)(1u << index);
+      if (object->mask & mask)
+        return 1.0f;
+    }
+  }
+  return 0.0f;
+}
+
 // FUNCTION: LEGOBATMAN 0x006a3c30
 f32 Condition_Player2InTriggerArea(AISYS_s *sys, AISCRIPTPROCESS_s *process,
                                    AIPACKET_s *packet, char *str,
@@ -1775,6 +1962,25 @@ f32 Condition_GoodyInTriggerArea(AISYS_s *sys, AISCRIPTPROCESS_s *process,
   return 0.0f;
 }
 
+// FUNCTION: LEGOBATMAN 0x006a3d90
+f32 Condition_OpponentInTriggerArea(AISYS_s *sys, AISCRIPTPROCESS_s *process,
+                                    AIPACKET_s *packet, char *str,
+                                    void *argument) {
+  if (packet != NULL && packet->pe4 != NULL && packet->pd0 != NULL) {
+    AiMaskHolder *object = (AiMaskHolder *)packet->pe4;
+    AIAREA_s *area = (AIAREA_s *)argument;
+    if (area == NULL)
+      area = process->unknown_a0;
+    if (area != NULL && area->owner != NULL) {
+      i32 index = area - (AIAREA_s *)((AiSlotOwner *)area->owner)->base;
+      __int64 mask = (i32)(1u << index);
+      if (object->mask & mask)
+        return 1.0f;
+    }
+  }
+  return 0.0f;
+}
+
 // FUNCTION: LEGOBATMAN 0x006a3e00
 f32 Condition_GotOpponent(AISYS_s *sys, AISCRIPTPROCESS_s *process,
                           AIPACKET_s *packet, char *str, void *argument) {
@@ -1796,6 +2002,23 @@ f32 Condition_OpponentOnSamePath(AISYS_s *sys, AISCRIPTPROCESS_s *process,
   return 0.0f;
 }
 
+void NuVecRotateY(nuvec_s *v, nuvec_s *v0, i32 a);
+
+// FUNCTION: LEGOBATMAN 0x006a3ed0
+f32 Condition_YawToOpponent(AISYS_s *sys, AISCRIPTPROCESS_s *process,
+                            AIPACKET_s *packet, char *str, void *argument) {
+  if (packet != NULL && packet->pe4 != NULL) {
+    nuvec_s difference;
+    difference.x = packet->pe4->pos5c.x - packet->pd0->pos5c.x;
+    difference.z = packet->pe4->pos5c.z - packet->pd0->pos5c.z;
+    // difference.y is left unwritten before this in-place rotation.
+    NuVecRotateY(&difference, &difference,
+                 -*(u16 *)((char *)packet->pd0 + 0x246));
+    return (f64)NuAtan2D(difference.x, difference.z) * (360.0 / 65536.0);
+  }
+  return -180.0f;
+}
+
 // FUNCTION: LEGOBATMAN 0x006a3f60
 f32 Condition_OpponentBelow(AISYS_s *sys, AISCRIPTPROCESS_s *process,
                             AIPACKET_s *packet, char *str, void *argument) {
@@ -1803,6 +2026,74 @@ f32 Condition_OpponentBelow(AISYS_s *sys, AISCRIPTPROCESS_s *process,
       (f64)packet->pe4->pos5c.y < (f64)packet->pd0->pos5c.y - (f64)0.1f)
     return 1.0f;
   return 0.0f;
+}
+
+// FUNCTION: LEGOBATMAN 0x006a3fa0
+f32 Condition_OriginRange(AISYS_s *sys, AISCRIPTPROCESS_s *process,
+                          AIPACKET_s *packet, char *str, void *argument) {
+  if (packet != NULL) {
+    nuvec_s *origin = GetAICreatureOriginFn != NULL
+                          ? GetAICreatureOriginFn(sys, packet)
+                          : NULL;
+    if (origin != NULL)
+      return NuVecDist(&packet->pos14c, origin, NULL);
+    if (sys != NULL && packet->origin_index != 0xff) {
+      AICREATURE_s *creature = &sys->creatures[packet->origin_index];
+      return NuVecDist(&packet->pos14c, &creature->pos, NULL);
+    }
+  }
+  return 0.0f;
+}
+
+// FUNCTION: LEGOBATMAN 0x006a4000
+f32 Condition_OriginRangeXZ(AISYS_s *sys, AISCRIPTPROCESS_s *process,
+                            AIPACKET_s *packet, char *str, void *argument) {
+  if (packet != NULL) {
+    nuvec_s *origin = GetAICreatureOriginFn != NULL
+                          ? GetAICreatureOriginFn(sys, packet)
+                          : NULL;
+    if (origin != NULL)
+      return NuVecXZDist(&packet->pos14c, origin, NULL);
+    if (sys != NULL && packet->origin_index != 0xff) {
+      AICREATURE_s *creature = &sys->creatures[packet->origin_index];
+      return NuVecXZDist(&packet->pos14c, &creature->pos, NULL);
+    }
+  }
+  return 0.0f;
+}
+
+// FUNCTION: LEGOBATMAN 0x006a4060
+f32 Condition_OpponentToOrigin(AISYS_s *sys, AISCRIPTPROCESS_s *process,
+                               AIPACKET_s *packet, char *str, void *argument) {
+  if (packet != NULL && packet->pe4 != NULL) {
+    if (GetAICreatureOriginFn != NULL) {
+      nuvec_s *origin = GetAICreatureOriginFn(sys, packet);
+      if (origin != NULL)
+        return NuVecDist(&packet->pe4->pos5c, origin, NULL);
+    }
+    if (sys != NULL && packet->origin_index != 0xff) {
+      AICREATURE_s *creature = &sys->creatures[packet->origin_index];
+      return NuVecDist(&packet->pe4->pos5c, &creature->pos, NULL);
+    }
+  }
+  return FLT_MAX;
+}
+
+// FUNCTION: LEGOBATMAN 0x006a40f0
+f32 Condition_PlayerToOrigin(AISYS_s *sys, AISCRIPTPROCESS_s *process,
+                             AIPACKET_s *packet, char *str, void *argument) {
+  if (packet != NULL && sys != NULL && ((Unk6a42c0Sys *)sys)->p1698 != NULL) {
+    nuvec_s *origin;
+    if (GetAICreatureOriginFn != NULL &&
+        (origin = GetAICreatureOriginFn(sys, packet)) != NULL)
+      return NuVecDist(&((Unk6a42c0Sys *)sys)->p1698->pos, origin, NULL);
+    if (packet->origin_index != 0xff) {
+      AICREATURE_s *creature = &sys->creatures[packet->origin_index];
+      return NuVecDist(&((Unk6a42c0Sys *)sys)->p1698->pos, &creature->pos,
+                       NULL);
+    }
+  }
+  return FLT_MAX;
 }
 
 // FUNCTION: LEGOBATMAN 0x006a4180

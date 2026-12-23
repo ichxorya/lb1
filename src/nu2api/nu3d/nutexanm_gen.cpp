@@ -1159,6 +1159,52 @@ void NuTexAnimDestroy(TEXTURE_ANIMATION *animation) {
   }
 }
 
+extern "C" void *NuMemAllocFn(int size, const char *file, int line);
+
+// from saga-pc nu2api/nu3d_includes.cpp
+// FUNCTION: LEGOBATMAN 0x00712f50
+TEXTURE_ANIMATION *NuTexAnimCreate(VARIPTR *buffer, void *program,
+                                   struct numtl_s *material, u16 *texture_ids,
+                                   i32 texture_count) {
+  TEXTURE_ANIMATION *animation;
+  if (buffer != NULL) {
+    animation = (TEXTURE_ANIMATION *)((buffer->addr + 3) & ~3u);
+    buffer->addr = (u32)(animation + 1) + texture_count * 2;
+  } else {
+    animation = (TEXTURE_ANIMATION *)NuMemAllocFn(
+        sizeof(*animation) + texture_count * 2, __FILE__, 0x6e8);
+  }
+  animation->previous = NULL;
+  animation->next = NULL;
+  animation->texture_ids = (u16 *)(animation + 1);
+  animation->texture_count = (i16)texture_count;
+  animation->material = material;
+  animation->name = NULL;
+  memcpy(animation->texture_ids, texture_ids, texture_count * 2);
+  animation->environment = (PC_TEXTURE_ANIM_ENV *)NuTexAnimEnvCreate(
+      (int *)buffer, (int)material, (int)animation->texture_ids, (int)program);
+  return animation;
+}
+
+// As NuTexAnimProcess, with the script mask passed in.
+// FUNCTION: LEGOBATMAN 0x00712fe0
+void NuTexAnimProcessMask(f32 frame_time, u16 mask) {
+  PC_TEXTURE_ANIM_LIST *list;
+  NuThreadCriticalSectionBegin(nutexanm_critical_section);
+  nta_iframetime = (i32)(frame_time * 4096.0);
+  nta_script_mask = mask;
+  for (list = ntal_first; list != NULL; list = list->next) {
+    TEXTURE_ANIMATION *animation = (TEXTURE_ANIMATION *)list->first;
+    while (animation != NULL) {
+      if (animation->environment != NULL) {
+        NuTexAnimEnvProc(animation->environment);
+      }
+      animation = animation->next;
+    }
+  }
+  NuThreadCriticalSectionEnd(nutexanm_critical_section);
+}
+
 void NuMtxSetRotateXYZVU0(NUMTX *m, const NUANGVEC *angles);
 void NuMtxTranslate(numtx_s *m, nuvec_s *v);
 // GLOBAL: LEGOBATMAN 0x029f3eec
@@ -1240,6 +1286,68 @@ extern void FUN_0070b060(DwaAnim *anim, f32 frame, DwaTime *t);
 extern f32 FUN_0070a8b0(void *cell, DwaTime *t, i32 type);
 extern void *NuRndrAllocDWABlock(i32 count);
 extern void **NuRndrCreateBlendShapeDWAPointers(i32 count);
+f32 NuAnimCurveCalcVal2(NUANIM_LEGACY_CURVE *curve, NUANIM_TIME2 *time);
+
+// from saga-pc nu2api/nu3d_includes.cpp (NuHGobjEvalDwa)
+// STUB: LEGOBATMAN 0x00713250
+void **NuHGobjEvalDwa(i32 render_count, i16 *render_indices,
+                      NUANIM_LEGACY_HEADER *animation, f32 frame) {
+  NUANIM_TIME2 time;
+  void **weights_by_render = NULL;
+  i32 render;
+  if (animation != NULL && render_count != 0) {
+    NuAnimDataCalcTime(animation, frame, &time);
+    if (render_indices == NULL) {
+      render_count = 1;
+    }
+    weights_by_render = NuRndrCreateBlendShapeDWAPointers(render_count);
+    memset(weights_by_render, 0,
+           ((u32)render_count * sizeof(void *) + 15) >> 4);
+    if (weights_by_render != NULL) {
+      for (render = 0; render < render_count; ++render) {
+        i32 node;
+        DwaWeightBlock *weights;
+        i32 curve_count;
+        i32 curve;
+        if (render_indices != NULL) {
+          node = render_indices[render];
+          if (node < 0) {
+            continue;
+          }
+          if (node >= animation->chunks[time.chunk]->node_count) {
+            weights_by_render[render] = NuRndrAllocDWABlock(0);
+            continue;
+          }
+        } else {
+          node = 0;
+        }
+        if (animation->chunks[time.chunk]->curve_sets[node] != NULL) {
+          curve_count =
+              animation->chunks[time.chunk]->curve_sets[node]->curve_count;
+        } else {
+          weights_by_render[render] = NuRndrAllocDWABlock(0);
+          continue;
+        }
+        weights = (DwaWeightBlock *)NuRndrAllocDWABlock(curve_count);
+        weights_by_render[render] = weights;
+        if (weights == NULL) {
+          continue;
+        }
+        for (curve = 0; curve < curve_count; ++curve) {
+          NUANIM_LEGACY_SET *set =
+              animation->chunks[time.chunk]->curve_sets[node];
+          if (set->curves[curve] != NULL) {
+            weights->values[curve] =
+                NuAnimCurveCalcVal2(set->curves[curve], &time);
+          } else {
+            weights->values[curve] = set->constants[curve];
+          }
+        }
+      }
+    }
+  }
+  return weights_by_render;
+}
 // Stand-in for 0x0070b930 (lives in nuanim_gen.cpp): lets the blend
 // evaluators keep values in edx across the call. Unnamed namespace, not static:
 // static would pass the argument in eax.
@@ -2219,6 +2327,9 @@ i32 FUN_00713a10(void) {
   g_unk029f2b30 = -1;
   return 1;
 }
+
+// FUNCTION: LEGOBATMAN 0x00713ab0
+void Unk_00713ab0(void) { g_unk029f2b54 = 1; }
 
 // GLOBAL: LEGOBATMAN 0x009a6ea0
 extern i32 g_unk009a6ea0;

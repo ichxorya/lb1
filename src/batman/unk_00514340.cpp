@@ -175,6 +175,21 @@ i32 Unk_00514950_s::Get() { return value; }
 // FUNCTION: LEGOBATMAN 0x00514960
 i32 Unk_00514960(void) { return 6; }
 
+struct Unk_00514970_s {
+  f32 Get(i32 idx);
+};
+
+// FUNCTION: LEGOBATMAN 0x00514970
+f32 Unk_00514970_s::Get(i32 idx) { return ((f32 *)this)[idx]; }
+
+struct Unk_005149e0_s {
+  i32 *values; // 0x0
+  i32 Get(i32 idx);
+};
+
+// FUNCTION: LEGOBATMAN 0x005149e0
+i32 Unk_005149e0_s::Get(i32 idx) { return values[idx]; }
+
 // FUNCTION: LEGOBATMAN 0x005149f0
 void FloatAt8::SetIndex(i32 idx, i32 update_ratio) {
   i32 n, c;
@@ -240,6 +255,15 @@ struct Unk_00514a90_s {
 
 // FUNCTION: LEGOBATMAN 0x00514a90
 i32 Unk_00514a90_s::Get() { return value; }
+
+struct Unk_00514aa0_s {
+  u8 unk_00[0x10];
+  f32 *values; // 0x10
+  f32 Get(i32 idx);
+};
+
+// FUNCTION: LEGOBATMAN 0x00514aa0
+f32 Unk_00514aa0_s::Get(i32 idx) { return values[idx]; }
 
 // FUNCTION: LEGOBATMAN 0x00514ab0
 bool Unk00514ab0::IsMode1Or3() { return mode == 1 || mode == 3; }

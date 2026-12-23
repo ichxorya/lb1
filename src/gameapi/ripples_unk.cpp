@@ -179,19 +179,14 @@ static void SetupMainPoolPtrs(RIPPLE_NODE *nodes, i32 count) {
   }
 }
 
-static RIPPLE_SET *RippleAllocSet(VARIPTR *buffer) {
-  RIPPLE_SET *set = (RIPPLE_SET *)((buffer->addr + 3) & ~3u);
-  buffer->addr = (u32)(set + 1);
-  return set;
-}
-
 static RIPPLE_NODE *RippleAllocNodes(VARIPTR *buffer, i32 count) {
   RIPPLE_NODE *nodes = (RIPPLE_NODE *)((buffer->addr + 127) & ~127u);
   buffer->addr = (u32)nodes + count * sizeof(*nodes);
   return nodes;
 }
 
-static RIPPLE_NODE **RippleAllocEraseList(VARIPTR *buffer, i32 count) {
+// FUNCTION: LEGOBATMAN 0x00655f50
+RIPPLE_NODE **__fastcall RippleAllocEraseList(VARIPTR *buffer, i32 count) {
   RIPPLE_NODE **erase_list = (RIPPLE_NODE **)((buffer->addr + 3) & ~3u);
   buffer->addr = (u32)(erase_list + count);
   return erase_list;
@@ -224,6 +219,13 @@ void RippleReset(RippleResetView *v) {
   v->count = count;
   SetupMainPoolPtrs(v->nodes, v->count);
   v->head = v->nodes;
+}
+
+// FUNCTION: LEGOBATMAN 0x00655f90
+RIPPLE_SET *__fastcall RippleAllocSet(VARIPTR *buffer) {
+  RIPPLE_SET *set = (RIPPLE_SET *)((buffer->addr + 3) & ~3u);
+  buffer->addr = (u32)(set + 1);
+  return set;
 }
 
 // from saga-pc legoapi/ripples.cpp

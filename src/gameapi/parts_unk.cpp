@@ -1080,6 +1080,27 @@ void FUN_0057e1d0(int a, int b);
 void Unk_0067dca0(int a);
 void NuRndrEndScene(void);
 
+// FUNCTION: LEGOBATMAN 0x0057f370
+void FUN_0057f370(i32 flicker) {
+  if (g_unk00a28ce8 != 0) {
+    int h = NuTexUnk006e6230(NuTexUnk006e6220(g_unk00a28ccc, 0));
+    g_unk0095da8c = h;
+    // Both arms are the same call: only a branch here keeps the argument pops
+    // above apart from this call's.
+    if (flicker != 0) {
+      FUN_00713aa0(1, 2, 1);
+    } else {
+      FUN_00713aa0(1, 2, 1);
+    }
+    if (g_unk00a0f9c4 > 0) {
+      FUN_0057e1d0(0, 2);
+    }
+    Unk_0067dca0(h);
+    NuRndrEndScene();
+    NuTexUnk006e6240(g_unk0095da8c);
+  }
+}
+
 // FUNCTION: LEGOBATMAN 0x0057f3e0
 void FUN_0057f3e0(void) {
   if (g_unk00a28ce8 != 0) {
@@ -3554,6 +3575,151 @@ i32 PlatformChecks(i32 count, NUVEC *movement) {
   TerI = old_query;
   return count;
 }
+
+struct AtGroup {
+  NUVEC origin; // 0x00
+  char padc[0x2c - 0xc];
+  i32 chunk_type;  // 0x2c
+  i16 scene_index; // 0x30
+  i16 pad32;
+  f32 radius; // 0x34
+};
+struct AtPlatform {
+  NUMTX previous_matrix;   // 0x00
+  NUMTX *scene_object;     // 0x40
+  i32 field_0x44;          // 0x44
+  i16 terrain_group_index; // 0x48
+  i16 scene_object_index;  // 0x4a
+  u32 rotating : 1;        // 0x4c
+  u32 hit : 1;
+  i16 bounce_frames; // 0x50
+  i16 pad52;
+  f32 bounce_impulse;  // 0x54
+  f32 bounce_offset;   // 0x58
+  f32 bounce_velocity; // 0x5c
+  f32 bounce_spring;   // 0x60
+  f32 bounce_damping;  // 0x64
+  u32 *instance_flags; // 0x68
+};
+struct AtTerrain {
+  AtGroup *groups; // 0x00
+  char pad4[0x68 - 4];
+  AtPlatform *platforms;          // 0x68
+  i16 active_platform_groups[96]; // 0x6c
+  i32 active_platform_count;      // 0x12c
+  char pad130[0x14c - 0x130];
+  i16 group_count; // 0x14c
+  u16 file_version;
+  i32 group_index_count;      // 0x150
+  i32 removed_platform_count; // 0x154
+  i16 removed_platforms[32];  // 0x158
+  char pad198[0x1b9a - 0x198];
+  i16 platform_cell_group_count; // 0x1b9a
+  char pad1b9c[0x1bb4 - 0x1b9c];
+  i16 *group_indices; // 0x1bb4
+  char pad1bb8[0xa484 - 0x1bb8];
+  i32 max_group_indices; // 0xa484
+  i32 max_groups;        // 0xa488
+  i32 max_platforms;     // 0xa48c
+};
+#define AT ((AtTerrain *)CurrentTerrain)
+
+// name is a pairing hint (saga-pc-guess): verify
+// FUNCTION: LEGOBATMAN 0x005826a0
+extern "C" i32 AddMSituExtraTerrRot(i32 source_index, NUMTX *matrix,
+                                    NUMTX *previous, i32 rotating,
+                                    AtTerrain *source) {
+  AtTerrain *terrain;
+  AtGroup *group;
+  i32 index;
+  i32 i;
+
+  if (source == NULL) {
+    return -1;
+  }
+  if (CurrentTerrain == NULL) {
+    CurrentTerrain = (struct TERRAIN_SET *)source;
+    for (i = 0; i < AT->removed_platform_count; ++i) {
+      DeletePlatinst(AT->removed_platforms[i]);
+    }
+    AT->removed_platform_count = 0;
+    curSphereter = 0;
+  }
+  terrain = AT;
+  if (terrain->group_index_count >= terrain->max_group_indices) {
+    return -1;
+  }
+  if (terrain->group_count >= terrain->max_groups) {
+    return -1;
+  }
+  if (matrix == NULL) {
+    return -1;
+  }
+  if (previous == NULL && rotating) {
+    return -1;
+  }
+  if (source->removed_platform_count >= 32) {
+    return -1;
+  }
+  if (source_index >= source->group_count) {
+    return -1;
+  }
+  index = -1;
+  for (i = 0; i < terrain->max_platforms; ++i) {
+    if (terrain->platforms[i].scene_object == NULL) {
+      index = i;
+      break;
+    }
+  }
+  if (index == -1) {
+    return -1;
+  }
+
+  group = &terrain->groups[terrain->group_count];
+  *group = source->groups[source_index];
+  group->scene_index = index;
+  group->chunk_type = 1;
+  AT->platforms[index].scene_object = matrix;
+  if (rotating) {
+    AT->platforms[index].previous_matrix = *previous;
+    AT->platforms[index].rotating = 1;
+  } else {
+    if (previous != NULL) {
+      AT->platforms[index].previous_matrix.m30 = previous->m30;
+      AT->platforms[index].previous_matrix.m31 = previous->m31;
+      AT->platforms[index].previous_matrix.m32 = previous->m32;
+    } else {
+      AT->platforms[index].previous_matrix.m30 = matrix->m30;
+      AT->platforms[index].previous_matrix.m31 = matrix->m31;
+      AT->platforms[index].previous_matrix.m32 = matrix->m32;
+    }
+    AT->platforms[index].rotating = 0;
+  }
+  group->origin.x = matrix->m30;
+  group->origin.y = matrix->m31;
+  group->origin.z = matrix->m32;
+  AT->platforms[index].terrain_group_index = AT->group_count;
+  AT->platforms[index].scene_object_index = 0;
+  AT->platforms[index].instance_flags = NULL;
+  AT->group_indices[AT->group_index_count] = AT->group_count;
+  AT->group_index_count++;
+  AT->platforms[index].bounce_impulse = 0.0f;
+  AT->platforms[index].bounce_offset = 0.0f;
+  AT->platforms[index].bounce_velocity = 0.0f;
+  AT->platforms[index].bounce_damping = 0.0f;
+  AT->platforms[index].bounce_spring = 0.0f;
+  AT->platforms[index].hit = 0;
+  if (AT->active_platform_count < 96) {
+    AT->active_platform_groups[AT->active_platform_count] = AT->group_count;
+    AT->active_platform_count++;
+  }
+  AT->group_count++;
+  AT->platform_cell_group_count++;
+  AT->removed_platforms[AT->removed_platform_count] = index;
+  AT->removed_platform_count++;
+  return index;
+}
+#undef AT
 
 typedef union SyFloatBits {
   f32 value;

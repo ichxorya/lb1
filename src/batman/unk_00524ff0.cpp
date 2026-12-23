@@ -723,6 +723,14 @@ extern "C" i32 NuInitHardware(VARIPTR *buffer, VARIPTR *end, ...) {
   return 1;
 }
 
+// GLOBAL: LEGOBATMAN 0x009d0898
+extern u8 g_unk009d0898[];
+
+// FUNCTION: LEGOBATMAN 0x00525df0
+extern "C" i32 NuKeyboardDevicePresent(i32 index) {
+  return g_unk009d0898[index];
+}
+
 // FUNCTION: LEGOBATMAN 0x00525e00
 void Unk_00525e00(void) {}
 

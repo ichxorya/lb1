@@ -23,6 +23,57 @@ void Unk_InlineUser_005d4570(f32 *v, f32 a, i32 i) {
 
 #include <stddef.h>
 
+#include "../nu2api/nucore/nustring.h"
+
+i32 Text_ExpandButtonString(char *input, char *output);
+
+// from saga-pc legoapi/text.cpp
+// FUNCTION: LEGOBATMAN 0x005d4630
+void Text_ExpandAllButtonStrings(char *input, char *output) {
+  char token[256];
+  char expanded[64];
+
+  *output = '\0';
+  while (*input != '\0') {
+    i32 token_length;
+    if (*input == '[') {
+      token[0] = *input;
+      token_length = 1;
+      while (input[token_length] != '\0' && input[token_length] != ']') {
+        token[token_length] = input[token_length];
+        ++token_length;
+      }
+      if (input[token_length] != '\0') {
+        token[token_length++] = ']';
+        token[token_length] = '\0';
+        token_length = NuStrLen(token);
+        if (token_length > 0 && Text_ExpandButtonString(token, expanded) != 0) {
+          char *character = expanded;
+          while (*character != '\0') {
+            *output = *character;
+            output[1] = '\0';
+            ++character;
+            ++output;
+          }
+          NuStrCat(output, expanded);
+          input += token_length;
+          continue;
+        }
+      }
+      *output = *input;
+      output[1] = '\0';
+      ++output;
+      ++input;
+    } else {
+      *output = *input;
+      output[1] = '\0';
+      ++output;
+      ++input;
+    }
+  }
+  *output = '\0';
+}
+
 // TCS layout, from saga-pc legoapi/menus/core/hint.h
 
 // TCS layout, from saga-pc legoapi/menus/core/hint.h
@@ -359,6 +410,23 @@ void Hint_SaveGameState(HINT *hint) {
         hintsys.save_bits[index / 32] |= 1u << (index & 31);
       }
       return;
+    }
+  }
+}
+
+// from saga-pc legoapi/hint.cpp
+// FUNCTION: LEGOBATMAN 0x005d4fd0
+void Hint_SaveAllGameState(void) {
+  HINT *hint = hintsys.hints;
+  i32 index;
+  if (hint == NULL || hintsys.save_bits == NULL) {
+    return;
+  }
+  for (index = 0; hint->id != -1; ++hint, ++index) {
+    if (((u8 *)hint)[0x16]) {
+      Hint_SaveBits(index, 1);
+    } else {
+      Hint_SaveBits(index, 0);
     }
   }
 }

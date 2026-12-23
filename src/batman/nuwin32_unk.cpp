@@ -473,12 +473,16 @@ extern "C" void *NuHwParameter33;
 
 extern i32 g_unk0094d3b0;
 extern char g_unk009d1490[];
-extern "C" __declspec(dllimport) HRESULT __stdcall
-SHGetFolderPathA(HWND, int, HANDLE, DWORD, LPSTR);
+extern "C"
+    __declspec(dllimport) HRESULT __stdcall SHGetFolderPathA(HWND, int, HANDLE,
+                                                             DWORD, LPSTR);
 
 extern void NudxFw_D3DBeginCriticalSection(void);
 extern void NudxFw_D3DEndCriticalSection(void);
 extern MSG g_unk009d1184;
+
+// FUNCTION: LEGOBATMAN 0x00527140
+i32 NuWindowsGetConfigValue(i32 index) { return NuWindowsConfigValues[index]; }
 
 // FUNCTION: LEGOBATMAN 0x00527150
 i32 _NuProcessSystemEvents(void) {
@@ -510,13 +514,67 @@ extern "C" char *PcGetUserFolder(const char *unused_company,
   return g_unk009d1490;
 }
 
+// FUNCTION: LEGOBATMAN 0x00527210
+// from saga-pc nu2api/platform_files.cpp (read counterpart of 0x527440)
+extern "C" i32 PcReadUserFile(const char *name, const char *prefix,
+                              i32 use_user_folder, void *buffer, i32 size) {
+  char path[256];
+  if (use_user_folder == 1) {
+    strcpy(path, PcGetUserFolder((char *)g_unk0094d3a8, (char *)g_unk0094d3ac));
+    strcat(path, "\\");
+    strcat(path, (char *)g_unk0094d3a8);
+    strcat(path, "\\");
+    strcat(path, (char *)g_unk0094d3ac);
+    strcat(path, "\\");
+    strcat(path, prefix);
+  } else {
+    strcpy(path, prefix);
+  }
+  strcat(path, name);
+  FILE *file = fopen(path, "rb");
+  if (!file) {
+    return 0;
+  }
+  fread(buffer, size, 1, file);
+  fclose(file);
+  return 1;
+}
+
+// FUNCTION: LEGOBATMAN 0x00527440
+// from saga-pc nu2api/platform_files.cpp
+extern "C" i32 PcWriteUserFile(const char *name, const char *prefix,
+                               i32 use_user_folder, const void *buffer,
+                               i32 size) {
+  char path[256];
+  if (use_user_folder == 1) {
+    strcpy(path, PcGetUserFolder((char *)g_unk0094d3a8, (char *)g_unk0094d3ac));
+    strcat(path, "\\");
+    strcat(path, (char *)g_unk0094d3a8);
+    strcat(path, "\\");
+    strcat(path, (char *)g_unk0094d3ac);
+    strcat(path, "\\");
+    strcat(path, prefix);
+  } else {
+    strcpy(path, prefix);
+  }
+  strcat(path, name);
+  FILE *file = fopen(path, "wb");
+  if (!file) {
+    return 0;
+  }
+  fwrite(buffer, size, 1, file);
+  fclose(file);
+  return 1;
+}
+
 // GLOBAL: LEGOBATMAN 0x009d1698
 extern char PcFileDirectory[256];
 // GLOBAL: LEGOBATMAN 0x009d1598
 extern char PcFilePath[256];
 
-extern "C" __declspec(dllimport) int __stdcall
-SHCreateDirectoryExA(HWND, LPCSTR, void *);
+extern "C"
+    __declspec(dllimport) int __stdcall SHCreateDirectoryExA(HWND, LPCSTR,
+                                                             void *);
 extern char g_unk0094c048;
 
 // FUNCTION: LEGOBATMAN 0x00527670
@@ -627,6 +685,9 @@ extern u8 g_unk009d1154[];
 
 // FUNCTION: LEGOBATMAN 0x00527b90
 u8 *Unk_00527b90(void) { return g_unk009d1154; }
+
+// FUNCTION: LEGOBATMAN 0x00527ba0
+void Unk_00527ba0(i32 value) { g_unk009d1370 = value; }
 
 // GLOBAL: LEGOBATMAN 0x009d1330
 extern i32 g_unk009d1330;

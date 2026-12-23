@@ -480,6 +480,9 @@ BOLT *Bolt_Alloc() {
   return bolt;
 }
 
+// FUNCTION: LEGOBATMAN 0x005e81b0
+void Unk_005e81b0(BOLT *bolt) { bolt->active = 0; }
+
 // temporary same-TU callers so the statics take their register conventions
 static i32 Bolt_HitBlowupPrivate(BOLT *bolt, NUVEC *points, NUVEC *minimum,
                                  NUVEC *maximum, f32 radius, u8 *hit_flags);
@@ -1238,8 +1241,8 @@ void BoltSys_Init(char *path, BTSys_s *system, void *buf, void *buf_end) {
           (void (*)(struct BoltObj_s *, NUVEC *))Bolt_GetShootOrigin_Default;
     if (BoltSys->shoot_direction == 0)
       BoltSys->shoot_direction =
-          (i32 (*)(struct BoltObj_s *, NUVEC *,
-                   struct BoltTypeKw_s *))Bolt_GetShootDirection_Default;
+          (i32(*)(struct BoltObj_s *, NUVEC *,
+                  struct BoltTypeKw_s *))Bolt_GetShootDirection_Default;
   }
   if (BoltSys != 0) {
     file = NuFileOpen(path, 0);
@@ -1308,6 +1311,8 @@ extern "C" void EdFileSwapEndianess16(void *data);
 struct NETMESSAGE_DATA {
   u8 bytes[0x4b0];
   u32 references; // 0x4b0
+
+  NETMESSAGE_DATA *AcquireFirstReference();
 };
 struct NETMESSAGE_POOL {
   NETMESSAGE_DATA items[4];
@@ -1445,6 +1450,12 @@ void NETMESSAGE::Read(const void *dst, i32 size, i32 count) {
     }
   }
   read += total;
+}
+
+// FUNCTION: LEGOBATMAN 0x005ead70
+NETMESSAGE_DATA *NETMESSAGE_DATA::AcquireFirstReference() {
+  references = 1;
+  return this;
 }
 
 // FUNCTION: LEGOBATMAN 0x005ead80

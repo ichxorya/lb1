@@ -93,6 +93,10 @@ struct PC_NUFADEGROUP_s *NuFadeObjAllocateGrp(void) {
 }
 
 // from saga-pc nu2api/nuobject.c
+// FUNCTION: LEGOBATMAN 0x0067b8c0
+void NuFadeObjFreeGrp(struct PC_NUFADEGROUP_s *group) { group->active = 0; }
+
+// from saga-pc nu2api/nuobject.c
 // FUNCTION: LEGOBATMAN 0x0067b8d0
 i16 *NuFadeObjAllocData(i32 count) {
   if (NuFadeObjDataIndex + count < NuFadeMaxDataPC) {

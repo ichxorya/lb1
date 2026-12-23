@@ -14,6 +14,7 @@
 
 #include "../../nu2api/nucore/common.h"
 #include "../../nu2api/numath/nuinline_unk.h"
+#include "../../nu2api/numath/numtx_inline_unk.h"
 #include "../../nu2api/numath/nutrig_unk.h"
 #include <stddef.h>
 #include <stdlib.h>
@@ -1214,6 +1215,7 @@ void *TerrainInitEx(i32 level_num, void *buf, void *buf_end, i32 options,
 void *NuScratchAlloc32(i32 size);
 void NuScratchRelease(void);
 i32 NuFileLoadBuffer(char *name, void *buffer, i32 size);
+void NuVecRotateY(NUVEC *v, NUVEC *v0, i32 a);
 
 // FUNCTION: LEGOBATMAN 0x00564070
 i32 ReadTerrainPickup(char *base_path, i16 **buffer, TERRPICKUPSET *terrain) {
@@ -1680,6 +1682,74 @@ void TerrDraw(TERRAIN_SHAPE *terrain, i16 index) {
   }
 }
 
+// STUB: LEGOBATMAN 0x00565120
+void TerrDrawSitu(TERRAIN_SHAPE *terrain, NUVEC *situation) {
+  i32 i;
+  f32 t;
+
+  if (terrain->normals[1].y > 65535.0) {
+    for (i = 0; i <= 1; ++i) {
+      t = (f32)i;
+      NuRndrLine3dDbg(situation->x + terrain->vectors[0].x,
+                      situation->y + terrain->vectors[0].y,
+                      situation->z + terrain->vectors[0].z,
+                      situation->x + terrain->vectors[1].x +
+                          (terrain->vectors[2].x - terrain->vectors[1].x) * t,
+                      situation->y + terrain->vectors[1].y +
+                          (terrain->vectors[2].y - terrain->vectors[1].y) * t,
+                      situation->z + terrain->vectors[1].z +
+                          (terrain->vectors[2].z - terrain->vectors[1].z) * t,
+                      0x003f7f80);
+    }
+    for (i = 0; i <= 1; ++i) {
+      t = (f32)i;
+      NuRndrLine3dDbg(situation->x + terrain->vectors[1].x,
+                      situation->y + terrain->vectors[1].y,
+                      situation->z + terrain->vectors[1].z,
+                      situation->x + terrain->vectors[0].x +
+                          (terrain->vectors[2].x - terrain->vectors[0].x) * t,
+                      situation->y + terrain->vectors[0].y +
+                          (terrain->vectors[2].y - terrain->vectors[0].y) * t,
+                      situation->z + terrain->vectors[0].z +
+                          (terrain->vectors[2].z - terrain->vectors[0].z) * t,
+                      0x003f7f80);
+    }
+  } else {
+    for (i = 0; i <= 1; ++i) {
+      t = (f32)i;
+      NuRndrLine3dDbg(situation->x + terrain->vectors[0].x +
+                          (terrain->vectors[1].x - terrain->vectors[0].x) * t,
+                      situation->y + terrain->vectors[0].y +
+                          (terrain->vectors[1].y - terrain->vectors[0].y) * t,
+                      situation->z + terrain->vectors[0].z +
+                          (terrain->vectors[1].z - terrain->vectors[0].z) * t,
+                      situation->x + terrain->vectors[2].x +
+                          (terrain->vectors[3].x - terrain->vectors[2].x) * t,
+                      situation->y + terrain->vectors[2].y +
+                          (terrain->vectors[3].y - terrain->vectors[2].y) * t,
+                      situation->z + terrain->vectors[2].z +
+                          (terrain->vectors[3].z - terrain->vectors[2].z) * t,
+                      0xffff7f80);
+    }
+    for (i = 0; i <= 1; ++i) {
+      t = (f32)i;
+      NuRndrLine3dDbg(situation->x + terrain->vectors[0].x +
+                          (terrain->vectors[2].x - terrain->vectors[0].x) * t,
+                      situation->y + terrain->vectors[0].y +
+                          (terrain->vectors[2].y - terrain->vectors[0].y) * t,
+                      situation->z + terrain->vectors[0].z +
+                          (terrain->vectors[2].z - terrain->vectors[0].z) * t,
+                      situation->x + terrain->vectors[1].x +
+                          (terrain->vectors[3].x - terrain->vectors[1].x) * t,
+                      situation->y + terrain->vectors[1].y +
+                          (terrain->vectors[3].y - terrain->vectors[1].y) * t,
+                      situation->z + terrain->vectors[1].z +
+                          (terrain->vectors[3].z - terrain->vectors[1].z) * t,
+                      0xffff7f80);
+    }
+  }
+}
+
 void TerrDrawPlat(TERRAIN_SHAPE *terrain, i16 index);
 void SphereDrawEx(NUVEC *centre, f32 radius, f32 vertical_scale, i32 colour);
 void NuVec4MtxTransformVU0(struct nuvec4_s *out, struct nuvec4_s *in,
@@ -1815,6 +1885,148 @@ void TerrDrawPlat(TERRAIN_SHAPE *terrain, i16 index) {
                   CurTerr->groups[index].origin.z + points[0].z + normal->z,
                   (green << 8) + blue);
 }
+// FUNCTION: LEGOBATMAN 0x00565b00
+void TerrDrawPlatCol(TERRAIN_SHAPE *terrain, i16 index, i32 colour) {
+  NUVEC4 points[6];
+  i32 i;
+  f32 t;
+  NUVEC4 *normal;
+
+  i32 visible = 1;
+  if (CurTerr->platforms[CurTerr->groups[index].scene_index].instance_flags !=
+      NULL) {
+    if (CurTerr->platforms[CurTerr->groups[index].scene_index]
+            .display_list_backed) {
+      visible = *CurTerr->platforms[CurTerr->groups[index].scene_index]
+                     .instance_flags &
+                2;
+    } else if ((*CurTerr->platforms[CurTerr->groups[index].scene_index]
+                     .instance_flags &
+                1) == 0) {
+      visible = 0;
+    }
+  }
+  if (!visible) {
+    return;
+  }
+
+  for (i = 0; i < 3; ++i) {
+    points[i].x = terrain->vectors[i].x;
+    points[i].y = terrain->vectors[i].y;
+    points[i].z = terrain->vectors[i].z;
+    points[i].w = 0.0f;
+  }
+  normal = &points[4];
+  normal->x = terrain->normals[0].x * (f64)0.4f;
+  normal->y = terrain->normals[0].y * (f64)0.4f;
+  normal->z = terrain->normals[0].z * (f64)0.4f;
+  points[4].w = 0.0f;
+
+  if (CurTerr->platforms[CurTerr->groups[index].scene_index].rotating) {
+    NuVec4MtxTransformVU0(
+        &points[0], &points[0],
+        CurTerr->platforms[CurTerr->groups[index].scene_index].scene_object);
+    NuVec4MtxTransformVU0(
+        &points[1], &points[1],
+        CurTerr->platforms[CurTerr->groups[index].scene_index].scene_object);
+    NuVec4MtxTransformVU0(
+        &points[2], &points[2],
+        CurTerr->platforms[CurTerr->groups[index].scene_index].scene_object);
+    NuVec4MtxTransformVU0(
+        normal, normal,
+        CurTerr->platforms[CurTerr->groups[index].scene_index].scene_object);
+  }
+
+  if (terrain->normals[1].y > 65535.0) {
+    for (i = 0; i <= 1; ++i) {
+      t = (f32)i;
+      NuRndrLine3dDbg(CurTerr->groups[index].origin.x + points[0].x,
+                      CurTerr->groups[index].origin.y + points[0].y,
+                      CurTerr->groups[index].origin.z + points[0].z,
+                      CurTerr->groups[index].origin.x + points[1].x +
+                          (points[2].x - points[1].x) * t,
+                      CurTerr->groups[index].origin.y + points[1].y +
+                          (points[2].y - points[1].y) * t,
+                      CurTerr->groups[index].origin.z + points[1].z +
+                          (points[2].z - points[1].z) * t,
+                      colour);
+    }
+    for (i = 0; i <= 1; ++i) {
+      t = (f32)i;
+      NuRndrLine3dDbg(CurTerr->groups[index].origin.x + points[1].x,
+                      CurTerr->groups[index].origin.y + points[1].y,
+                      CurTerr->groups[index].origin.z + points[1].z,
+                      CurTerr->groups[index].origin.x + points[0].x +
+                          (points[2].x - points[0].x) * t,
+                      CurTerr->groups[index].origin.y + points[0].y +
+                          (points[2].y - points[0].y) * t,
+                      CurTerr->groups[index].origin.z + points[0].z +
+                          (points[2].z - points[0].z) * t,
+                      colour);
+    }
+  } else {
+    points[3].x = terrain->vectors[3].x;
+    points[3].y = terrain->vectors[3].y;
+    points[3].z = terrain->vectors[3].z;
+    points[3].w = 0.0f;
+    NuVec4MtxTransformVU0(
+        &points[3], &points[3],
+        CurTerr->platforms[CurTerr->groups[index].scene_index].scene_object);
+    points[5].x = terrain->normals[1].x * (f64)0.4f;
+    points[5].y = terrain->normals[1].y * (f64)0.4f;
+    points[5].z = terrain->normals[1].z * (f64)0.4f;
+    points[5].w = 0.0f;
+    NuVec4MtxTransformVU0(
+        normal, normal,
+        CurTerr->platforms[CurTerr->groups[index].scene_index].scene_object);
+    for (i = 0; i <= 1; ++i) {
+      t = (f32)i;
+      NuRndrLine3dDbg(CurTerr->groups[index].origin.x + points[0].x +
+                          (points[1].x - points[0].x) * t,
+                      CurTerr->groups[index].origin.y + points[0].y +
+                          (points[1].y - points[0].y) * t,
+                      CurTerr->groups[index].origin.z + points[0].z +
+                          (points[1].z - points[0].z) * t,
+                      CurTerr->groups[index].origin.x + points[2].x +
+                          (points[3].x - points[2].x) * t,
+                      CurTerr->groups[index].origin.y + points[2].y +
+                          (points[3].y - points[2].y) * t,
+                      CurTerr->groups[index].origin.z + points[2].z +
+                          (points[3].z - points[2].z) * t,
+                      colour);
+    }
+    for (i = 0; i <= 1; ++i) {
+      t = (f32)i;
+      NuRndrLine3dDbg(CurTerr->groups[index].origin.x + points[0].x +
+                          (points[2].x - points[0].x) * t,
+                      CurTerr->groups[index].origin.y + points[0].y +
+                          (points[2].y - points[0].y) * t,
+                      CurTerr->groups[index].origin.z + points[0].z +
+                          (points[2].z - points[0].z) * t,
+                      CurTerr->groups[index].origin.x + points[1].x +
+                          (points[3].x - points[1].x) * t,
+                      CurTerr->groups[index].origin.y + points[1].y +
+                          (points[3].y - points[1].y) * t,
+                      CurTerr->groups[index].origin.z + points[1].z +
+                          (points[3].z - points[1].z) * t,
+                      colour);
+    }
+    NuRndrLine3dDbg(CurTerr->groups[index].origin.x + points[3].x,
+                    CurTerr->groups[index].origin.y + points[3].y,
+                    CurTerr->groups[index].origin.z + points[3].z,
+                    CurTerr->groups[index].origin.x + points[3].x + points[5].x,
+                    CurTerr->groups[index].origin.y + points[3].y + points[5].y,
+                    CurTerr->groups[index].origin.z + points[3].z + points[5].z,
+                    0xff);
+  }
+  NuRndrLine3dDbg(CurTerr->groups[index].origin.x + points[0].x,
+                  CurTerr->groups[index].origin.y + points[0].y,
+                  CurTerr->groups[index].origin.z + points[0].z,
+                  CurTerr->groups[index].origin.x + points[0].x + normal->x,
+                  CurTerr->groups[index].origin.y + points[0].y + normal->y,
+                  CurTerr->groups[index].origin.z + points[0].z + normal->z,
+                  0xff);
+}
 
 // FUNCTION: LEGOBATMAN 0x005662f0
 void TerrDrawImpactPol(void) {
@@ -1915,6 +2127,31 @@ void SphereDrawEx(NUVEC *centre, f32 radius, f32 vertical_scale, i32 colour) {
 // FUNCTION: LEGOBATMAN 0x00566690
 void SphereDraw(NUVEC *centre, f32 radius, f32 vertical_scale) {
   SphereDrawEx(centre, radius, vertical_scale, 0x00400000);
+}
+
+// FUNCTION: LEGOBATMAN 0x005666c0
+void DrawWallSpline(f32 height) {
+  i32 i;
+  NUVEC start;
+  NUVEC end;
+  if (WallSplCount == 0) {
+    return;
+  }
+  for (i = 0; i < WallSplCount; i += 2) {
+    start.x = WallSplList[i].position.x;
+    start.y = height;
+    start.z = WallSplList[i].position.z;
+    if (i == WallSplCount) {
+      end.x = WallSplList[i].position.x;
+      end.z = WallSplList[i].position.z;
+    } else {
+      end.x = WallSplList[i + 1].position.x;
+      end.z = WallSplList[i + 1].position.z;
+    }
+    end.y = height;
+    NuRndrLine3dDbg(start.x, start.y, start.z, end.x, end.y, end.z,
+                    (i32)0x80808080);
+  }
 }
 
 // STUB: LEGOBATMAN 0x00566770
@@ -6448,6 +6685,30 @@ void CubeImpact(NUMTX *current, NUMTX *previous, NUVEC *normal, f32 scale,
   impact->z = scale * transformed[selected].z + current->m32;
 }
 
+// FUNCTION: LEGOBATMAN 0x00572a00
+void TerrainWallSideSlide(NUVEC *movement, void *id, f32 speed,
+                          f32 upward_scale, i32 angle) {
+  if (CurTerr == NULL) {
+    return;
+  }
+  CurTrackInfo = ScanTerrId(id);
+  if (CurTrackInfo == NULL || CurTrackInfo->wall_contact_state == 0) {
+    return;
+  }
+  if (speed != 0.0f) {
+    NUVEC slide = {0.0f, 0.0f, speed};
+    NuVecRotateY(&slide, &slide, angle);
+    FullDeflect(&CurTrackInfo->impact_normal, &slide, &slide);
+    slide.x += speed * CurTrackInfo->impact_normal.x * (f64)0.4f;
+    slide.z += speed * CurTrackInfo->impact_normal.z * (f64)0.4f;
+    movement->x += slide.x;
+    movement->z = slide.z + movement->z;
+  }
+  if (movement->y > 0.0f) {
+    movement->y = movement->y * upward_scale;
+  }
+}
+
 // FUNCTION: LEGOBATMAN 0x00572b10
 i32 NewTerrainOnAPlatform(void *id) {
   if (CurTerr == NULL)
@@ -6581,6 +6842,94 @@ i32 NewRayCastScaleYMask(NUVEC *position, NUVEC *movement, f32 radius,
   }
   NuScratchRelease();
   return TerI->hit_type;
+}
+
+// FUNCTION: LEGOBATMAN 0x00572f70
+void TerrainPolyEdge(NUVEC *first, NUVEC *second) {
+  TERRAIN_GROUP *groups;
+
+  if ((TerI->hit_type & 0xf) != 2)
+    return;
+
+  switch (TerI->hit_edge) {
+  case 1:
+    groups = CurTerr->groups;
+    first->x = groups[TerI->terrain_group_index].origin.x +
+               TerI->surface->vectors[0].x;
+    first->y = groups[TerI->terrain_group_index].origin.y +
+               TerI->surface->vectors[0].y;
+    first->z = groups[TerI->terrain_group_index].origin.z +
+               TerI->surface->vectors[0].z;
+    second->x = groups[TerI->terrain_group_index].origin.x +
+                TerI->surface->vectors[1].x;
+    second->y = groups[TerI->terrain_group_index].origin.y +
+                TerI->surface->vectors[1].y;
+    second->z = groups[TerI->terrain_group_index].origin.z +
+                TerI->surface->vectors[1].z;
+    break;
+  case 2:
+    groups = CurTerr->groups;
+    first->x = groups[TerI->terrain_group_index].origin.x +
+               TerI->surface->vectors[1].x;
+    first->y = groups[TerI->terrain_group_index].origin.y +
+               TerI->surface->vectors[1].y;
+    first->z = groups[TerI->terrain_group_index].origin.z +
+               TerI->surface->vectors[1].z;
+    second->x = groups[TerI->terrain_group_index].origin.x +
+                TerI->surface->vectors[2].x;
+    second->y = groups[TerI->terrain_group_index].origin.y +
+                TerI->surface->vectors[2].y;
+    second->z = groups[TerI->terrain_group_index].origin.z +
+                TerI->surface->vectors[2].z;
+    break;
+  case 3:
+    groups = CurTerr->groups;
+    first->x = groups[TerI->terrain_group_index].origin.x +
+               TerI->surface->vectors[2].x;
+    first->y = groups[TerI->terrain_group_index].origin.y +
+               TerI->surface->vectors[2].y;
+    first->z = groups[TerI->terrain_group_index].origin.z +
+               TerI->surface->vectors[2].z;
+    second->x = groups[TerI->terrain_group_index].origin.x +
+                TerI->surface->vectors[0].x;
+    second->y = groups[TerI->terrain_group_index].origin.y +
+                TerI->surface->vectors[0].y;
+    second->z = groups[TerI->terrain_group_index].origin.z +
+                TerI->surface->vectors[0].z;
+    break;
+  case 4:
+    groups = CurTerr->groups;
+    first->x = groups[TerI->terrain_group_index].origin.x +
+               TerI->surface->vectors[1].x;
+    first->y = groups[TerI->terrain_group_index].origin.y +
+               TerI->surface->vectors[1].y;
+    first->z = groups[TerI->terrain_group_index].origin.z +
+               TerI->surface->vectors[1].z;
+    second->x = groups[TerI->terrain_group_index].origin.x +
+                TerI->surface->vectors[3].x;
+    second->y = groups[TerI->terrain_group_index].origin.y +
+                TerI->surface->vectors[3].y;
+    second->z = groups[TerI->terrain_group_index].origin.z +
+                TerI->surface->vectors[3].z;
+    break;
+  case 5:
+    groups = CurTerr->groups;
+    first->x = groups[TerI->terrain_group_index].origin.x +
+               TerI->surface->vectors[3].x;
+    first->y = groups[TerI->terrain_group_index].origin.y +
+               TerI->surface->vectors[3].y;
+    first->z = groups[TerI->terrain_group_index].origin.z +
+               TerI->surface->vectors[3].z;
+    second->x = groups[TerI->terrain_group_index].origin.x +
+                TerI->surface->vectors[2].x;
+    second->y = groups[TerI->terrain_group_index].origin.y +
+                TerI->surface->vectors[2].y;
+    second->z = groups[TerI->terrain_group_index].origin.z +
+                TerI->surface->vectors[2].z;
+    break;
+  default:
+    break;
+  }
 }
 
 // FUNCTION: LEGOBATMAN 0x00573310
@@ -7867,6 +8216,57 @@ void ScanTerrainHandel(i32 terrain_mask, i16 *handle) {
   TerrPlatDis = -1;
 }
 
+// FUNCTION: LEGOBATMAN 0x00577170
+i32 NewRayCastSetHandel(NUVEC *position, NUVEC *movement, f32 radius,
+                        f32 separation_epsilon, f32 compare_epsilon,
+                        i16 *handle, i32 scan_type) {
+  plathitid = -1;
+  TerrPolyObj = -1;
+  TerrPoly = NULL;
+  TerrWallInfo = 0;
+  castnum = -1;
+  if (CurTerr == NULL) {
+    return 0;
+  }
+  if (handle == NULL) {
+    return 0;
+  }
+  TerI = (TerrainQuery_s *)NuScratchAlloc32(sizeof(TerrainQuery_s));
+  TerI->object_scale = 1.0f;
+  TerI->object_scale_sq = 1.0f;
+  TerI->inverse_object_scale = 1.0f;
+  TerI->inverse_object_scale_sq = 1.0f;
+  TerrOverRideScan = NULL;
+  TerI->collision_radius = radius;
+  if (radius == 0.0f) {
+    TerI->inverse_collision_radius = 0.0f;
+  } else {
+    TerI->inverse_collision_radius = NuFdiv(1.0f, radius);
+  }
+  TerI->collision_radius_sq = TerI->collision_radius * TerI->collision_radius;
+  TerI->start_position.x = TerI->position.x = position->x;
+  TerI->start_position.y = TerI->position.y = position->y;
+  TerI->start_position.z = TerI->position.z = position->z;
+  TerI->movement = *movement;
+  TerI->start_movement = *movement;
+  TerI->separation_epsilon = separation_epsilon;
+  TerI->compare_epsilon = compare_epsilon;
+  TerI->object_index = -1;
+  TerI->hit_flags = NULL;
+  TerI->scan_result = 1;
+  ScanTerrainHandel(scan_type, handle);
+  DerotateMovementVector();
+  HitTerrain();
+  if (TerI->hit_type != 0) {
+    RayImpact(movement);
+    TerrainImpactNorm();
+    ShadNorm = TerI->movement_normal;
+    TerrPoly = TerI->surface;
+  }
+  NuScratchRelease();
+  return TerI->hit_type;
+}
+
 // FUNCTION: LEGOBATMAN 0x00577320
 f32 NewShadowHandelEx(NUVEC *position, f32 a, f32 height_above,
                       f32 height_below, i32 terrain_mask, i16 *handle) {
@@ -7923,6 +8323,76 @@ void TerrainPlatGetMtx(i32 index, f32 **previous, void **current) {
     *previous = &CurTerr->platforms[index].previous_matrix.m00;
     *current = CurTerr->platforms[index].scene_object;
   }
+}
+
+// FUNCTION: LEGOBATMAN 0x005774d0
+i32 TerrainTrackBack(NUVEC *position, NUVEC *direction, f32 radius, f32 backoff,
+                     NUVEC *result) {
+  TerrainQuery_s *query;
+  f32 inverse_radius;
+
+  if (CurTerr == NULL) {
+    return 0;
+  }
+  if (TerrPolyObj == -1) {
+    return 0;
+  }
+  query = (TerrainQuery_s *)NuScratchAlloc32(sizeof(TerrainQuery_s));
+  query->object_scale = 1.0f;
+  query->object_scale_sq = 1.0f;
+  query->inverse_object_scale = 1.0f;
+  TerI = query;
+  query->inverse_object_scale_sq = 1.0f;
+  query->collision_radius = radius;
+  if (radius != 0.0f) {
+    inverse_radius = 1.0f / radius;
+  } else {
+    inverse_radius = 0.0f;
+  }
+  query->inverse_collision_radius = inverse_radius;
+  query->collision_radius_sq = radius * radius;
+  {
+    const f64 forward_radius = (f64)radius + 0.5;
+    query->position.x = direction->x * forward_radius + position->x;
+    query->position.y = direction->y * forward_radius + position->y;
+    query->position.z = direction->z * forward_radius + position->z;
+  }
+  {
+    const f64 reverse_radius = (f64)radius + (f64)0.8f;
+    query->movement.x = -direction->x * reverse_radius;
+    query->movement.y = -direction->y * reverse_radius;
+    query->movement.z = -direction->z * reverse_radius;
+  }
+  query->object_index = -1;
+  query->hit_flags = NULL;
+  DerotateMovementVector();
+  HitTerrPoly(TerrPoly, TerrPolyObj);
+  query = TerI;
+  switch (query->hit_type) {
+  case 1:
+  case 2:
+  case 3:
+  case 4:
+    query->hit_time -= backoff;
+    if (query->hit_time < 0.0f) {
+      query->hit_time = 0.0f;
+    }
+    result->x = query->movement.x * query->hit_time + query->position.x;
+    result->y = query->movement.y * query->hit_time + query->position.y;
+    result->z = query->movement.z * query->hit_time + query->position.z;
+    break;
+  case 0:
+  case 0x11:
+  case 0x12:
+  case 0x13:
+  case 0x14:
+    result->x = query->position.x;
+    result->y = query->position.y;
+    result->z = query->position.z;
+    break;
+  }
+  NuScratchRelease();
+  return TerI->hit_type;
 }
 
 // STUB: LEGOBATMAN 0x00577680
@@ -8336,6 +8806,88 @@ void ScanTerrainPlatform(i32 group_index, i32 terrain_mask) {
   group_header->header.terrain_group = 0;
 }
 
+// FUNCTION: LEGOBATMAN 0x00578480
+i32 NewRayCastPlatForm(NUVEC *position, NUVEC *movement, f32 radius,
+                       f32 separation_epsilon, i32 platform_index,
+                       i32 terrain_mask) {
+  plathitid = -1;
+  TerrPolyObj = -1;
+  TerrPoly = NULL;
+  TerrWallInfo = 0;
+  castnum = -1;
+  if (CurTerr == NULL) {
+    return 0;
+  }
+  TerI = (TerrainQuery_s *)NuScratchAlloc32(sizeof(TerrainQuery_s));
+  TerI->object_scale = 1.0f;
+  TerI->object_scale_sq = 1.0f;
+  TerI->inverse_object_scale = 1.0f;
+  TerI->inverse_object_scale_sq = 1.0f;
+  TerrOverRideScan = NULL;
+  TerI->collision_radius = radius;
+  if (radius == 0.0f) {
+    TerI->inverse_collision_radius = 0.0f;
+  } else {
+    TerI->inverse_collision_radius = NuFdiv(1.0f, radius);
+  }
+  TerI->collision_radius_sq = radius * radius;
+  TerI->start_position.x = TerI->position.x = position->x;
+  TerI->start_position.y = TerI->position.y = position->y;
+  TerI->start_position.z = TerI->position.z = position->z;
+  TerI->movement = *movement;
+  TerI->start_movement = *movement;
+  TerI->object_index = -1;
+  TerI->hit_flags = NULL;
+  TerI->scan_result = 1;
+  TerI->separation_epsilon = separation_epsilon;
+  TerI->compare_epsilon = 0.0f;
+  ScanTerrainPlatform(CurTerr->platforms[platform_index].terrain_group_index,
+                      terrain_mask);
+  DerotateMovementVector();
+  HitTerrain();
+  if (TerI->hit_type != 0) {
+    RayImpact(movement);
+    TerrainImpactNorm();
+    ShadNorm = TerI->movement_normal;
+  }
+  NuScratchRelease();
+  return TerI->hit_type;
+}
+
+// FUNCTION: LEGOBATMAN 0x00578620
+void TerrShowCamTerr(void) {
+  TerrainQuery_s *query;
+  plathitid = -1;
+  TerrPolyObj = -1;
+  TerrPoly = NULL;
+  TerrWallInfo = 0;
+  PlatCrush = 0;
+  terrhitflags = 0;
+  query = (TerrainQuery_s *)NuScratchAlloc32(sizeof(TerrainQuery_s));
+  query->object_scale = 1.0f;
+  query->object_scale_sq = 1.0f;
+  query->inverse_object_scale = 1.0f;
+  query->inverse_object_scale_sq = 1.0f;
+  TerI = query;
+  query->collision_radius = 0.1f;
+  query->inverse_collision_radius = 10.0f;
+  query->collision_radius_sq = 0.1f * 0.1f;
+  query->start_position.x = query->position.x = CameraMtx.m30 - 2.0;
+  query->start_position.y = query->position.y = CameraMtx.m31 - 2.0;
+  query->start_position.z = query->position.z = CameraMtx.m32 - 2.0;
+  query->start_movement.x = query->movement.x = 4.0f;
+  query->start_movement.y = query->movement.y = 4.0f;
+  query->start_movement.z = query->movement.z = 4.0f;
+  query->object_index = 0;
+  query->hit_flags = NULL;
+  query->scan_result = 0;
+  query->radius = 0.0f;
+  query->separation_epsilon = 0.01f;
+  query->compare_epsilon = 0.00001f;
+  ScanTerrain(1, 1, 0);
+  NuScratchRelease();
+}
+
 // FUNCTION: LEGOBATMAN 0x00578720
 void DrawHitTerrain(void) {
   i16 *scan;
@@ -8587,6 +9139,183 @@ i32 TerrainSkinCreateInfoCurrent(NUMTX *matrix, void *blend, void *sample_rows,
                                source_scene_index, mode, CurTerr);
 }
 
+// from saga-pc gameapi/gameliball.cpp _TerrainSkinRebuildIndex
+// STUB: LEGOBATMAN 0x00579010
+u8 *TerrainSkinRebuildIndex(i32 pool_slots) {
+  TERRSET *terrain = CurTerr;
+  TERRAIN_GROUP *group;
+  SKINMEMINFO *use;
+  u32 cursor;
+  i16 *selectors;
+  f32 *min_x;
+  f32 *max_x;
+  f32 *min_z;
+  f32 *max_z;
+  f32 world_min_x = 200000000.0f;
+  f32 world_min_y = 200000000.0f;
+  f32 world_min_z = 200000000.0f;
+  f32 world_max_x = -200000000.0f;
+  f32 world_max_y = -200000000.0f;
+  f32 world_max_z = -200000000.0f;
+  i32 i;
+  i32 cell_index;
+  TERRAIN_GROUP *main_group;
+  TERRAIN_GROUP *cell_group;
+  TERRAIN_GROUP *platform_group;
+  cursor = (u32)PlatSkinMemEnd;
+  cursor &= ~1u;
+  cursor -= terrain->max_groups * 2u;
+  selectors = (i16 *)cursor;
+  cursor &= ~3u;
+  cursor -= terrain->max_groups * 4u;
+  min_x = (f32 *)cursor;
+  cursor -= terrain->max_groups * 4u;
+  max_x = (f32 *)cursor;
+  cursor -= terrain->max_groups * 4u;
+  min_z = (f32 *)cursor;
+  cursor -= terrain->max_groups * 4u;
+  max_z = (f32 *)cursor;
+  for (i = 0, group = terrain->groups; i < terrain->group_count; ++group, ++i) {
+    if (group->chunk_type == 0) {
+      if (group->bounds_min.x < world_min_x) {
+        world_min_x = group->bounds_min.x;
+      }
+      if (group->bounds_min.y < world_min_y) {
+        world_min_y = group->bounds_min.y;
+      }
+      if (group->bounds_min.z < world_min_z) {
+        world_min_z = group->bounds_min.z;
+      }
+      if (group->bounds_max.x > world_max_x) {
+        world_max_x = group->bounds_max.x;
+      }
+      if (group->bounds_max.y > world_max_y) {
+        world_max_y = group->bounds_max.y;
+      }
+      if (group->bounds_max.z > world_max_z) {
+        world_max_z = group->bounds_max.z;
+      }
+    }
+    if (group->chunk_type == 1) {
+      if (group->bounds_min.x < world_min_x) {
+        world_min_x = group->bounds_min.x + group->origin.x;
+      }
+      if (group->bounds_min.y < world_min_y) {
+        world_min_y = group->origin.y + group->bounds_min.y;
+      }
+      if (group->bounds_min.z < world_min_z) {
+        world_min_z = group->origin.z + group->bounds_min.z;
+      }
+      if (group->bounds_max.x > world_max_x) {
+        world_max_x = group->bounds_max.x + group->origin.x;
+      }
+      if (group->bounds_max.y > world_max_y) {
+        world_max_y = group->origin.y + group->bounds_max.y;
+      }
+      if (group->bounds_max.z > world_max_z) {
+        world_max_z = group->origin.z + group->bounds_max.z;
+      }
+    }
+  }
+  terrain->group_index_count = 0;
+  for (i = 0, main_group = terrain->groups; i < terrain->group_count;
+       ++main_group, ++i) {
+    if (main_group->chunk_type == 0) {
+      i32 x;
+      i32 z;
+      min_z[i] = min_x[i] = 200000000.0f;
+      max_z[i] = max_x[i] = -200000000.0f;
+      if (main_group->bounds_min.x < min_x[i]) {
+        min_x[i] = main_group->bounds_min.x;
+      }
+      if (main_group->bounds_min.z < min_z[i]) {
+        min_z[i] = main_group->bounds_min.z;
+      }
+      if (main_group->bounds_max.x > max_x[i]) {
+        max_x[i] = main_group->bounds_max.x;
+      }
+      if (main_group->bounds_max.z > max_z[i]) {
+        max_z[i] = main_group->bounds_max.z;
+      }
+      x = (i32)((f64)((i32)(((f64)min_x[i] + max_x[i]) * 0.5 - world_min_x) *
+                      7) /
+                ((f64)world_max_x - world_min_x));
+      if (x < 0) {
+        x = 0;
+      } else if (x > 6) {
+        x = 6;
+      }
+      z = (i32)((f64)((i32)(((f64)min_z[i] + max_z[i]) * 0.5 - world_min_z) *
+                      7) /
+                ((f64)world_max_z - world_min_z));
+      if (z < 0) {
+        z = 0;
+      } else if (z > 6) {
+        z = 6;
+      }
+      selectors[i] = (i16)(z * 7 + x);
+    }
+  }
+  // The clear runs one past cells[256].
+  for (i = 0; i < 257; ++i) {
+    terrain->cells[i].group_count = 0;
+  }
+  terrain->used_cell_count = 0;
+  for (cell_index = 0; cell_index < 49; ++cell_index) {
+    world_min_x = 200000000.0f;
+    world_min_z = 200000000.0f;
+    world_max_x = -200000000.0f;
+    world_max_z = -200000000.0f;
+    terrain->cells[terrain->used_cell_count].first_group =
+        (i16)terrain->group_index_count;
+    cell_group = terrain->groups;
+    for (i = 0; i < terrain->group_count; ++cell_group, ++i) {
+      if (selectors[i] == cell_index && cell_group->chunk_type == 0) {
+        if (min_x[i] < world_min_x) {
+          world_min_x = min_x[i];
+        }
+        if (min_z[i] < world_min_z) {
+          world_min_z = min_z[i];
+        }
+        if (max_x[i] > world_max_x) {
+          world_max_x = max_x[i];
+        }
+        if (max_z[i] > world_max_z) {
+          world_max_z = max_z[i];
+        }
+        ++terrain->cells[terrain->used_cell_count].group_count;
+        terrain->group_indices[terrain->group_index_count++] = (i16)i;
+      }
+    }
+    if (terrain->cells[terrain->used_cell_count].group_count != 0) {
+      terrain->cells[terrain->used_cell_count].min_x = world_min_x;
+      terrain->cells[terrain->used_cell_count].min_z = world_min_z;
+      terrain->cells[terrain->used_cell_count].max_x = world_max_x;
+      terrain->cells[terrain->used_cell_count].max_z = world_max_z;
+      ++terrain->used_cell_count;
+    }
+  }
+  terrain->cells[256].first_group = (i16)terrain->group_index_count;
+  platform_group = terrain->groups;
+  for (i = 0; i < terrain->group_count; ++i) {
+    if (platform_group->chunk_type == 1) {
+      terrain->group_indices[terrain->group_index_count++] = (i16)i;
+      ++terrain->cells[256].group_count;
+      terrain->platforms[platform_group->scene_index].terrain_group_index =
+          (i16)i;
+      ++platform_group; // Advances only on the platform branch.
+    }
+  }
+  use = (SKINMEMINFO *)(PlatSkinMem + PlatSkinMaxSize * pool_slots);
+  SkinMemInfo = use;
+  for (i = 0; i < pool_slots; ++i) {
+    use[i].last_use = 0;
+    use[i].skin_index = -1;
+  }
+  PlatSkinMaxStore = pool_slots;
+  return (u8 *)(use + pool_slots);
+}
+
 // FUNCTION: LEGOBATMAN 0x00579600
 TERRAIN_GROUP *TerrainGetModelByInst(i32 instance) {
   i32 i;
@@ -8619,6 +9348,15 @@ typedef struct SOUND_REGISTRY {
   char **names; // 0xc8
 } SOUND_REGISTRY;
 i32 GetSfxId(const char *name);
+
+// GLOBAL: LEGOBATMAN 0x00969630
+extern f32 g_unk00969630[16];
+
+// FUNCTION: LEGOBATMAN 0x00579690
+static void Unk_00579690(f32 *dst) { NuMtxCopyInline(dst, g_unk00969630); }
+
+// Keeps Unk_00579690 alive until its callers are in this file.
+void Unk_InlineUser_00579690(f32 *dst) { Unk_00579690(dst); }
 
 // FUNCTION: LEGOBATMAN 0x005796a0
 void RegisterSounds(SOUND_REGISTRY *registry) {
@@ -8672,4 +9410,26 @@ void TerrainForEachSoundId(i32 *list, void (*cb)(i32)) {
     }
     id = *list;
   } while (id != -1);
+}
+
+// FUNCTION: LEGOBATMAN 0x00579780
+void TerrainForSoundId(i32 id, void (*cb)(i32)) {
+  i32 g;
+  i32 i;
+  i32 n;
+  if (g_soundInfo == NULL) {
+    return;
+  }
+  if (id < 0) {
+    return;
+  }
+  cb(id);
+  g = g_soundInfo[id].group;
+  if (g == -1) {
+    return;
+  }
+  n = g_groups[g].count;
+  for (i = 0; i < n; i++) {
+    cb(g_groupBuffer[g_groups[g].start + i]);
+  }
 }

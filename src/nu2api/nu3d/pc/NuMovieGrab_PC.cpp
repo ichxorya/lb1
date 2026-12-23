@@ -86,10 +86,12 @@ extern i32(__stdcall *g_unk02a17948)(i32, i32, void *, void *, i32, i32);
 i32 FUN_006e8f40(i32 n, i32 *handles);
 
 void Unk_006e40d0(void);
-extern "C" __declspec(dllimport) unsigned long __stdcall
-WaitForMultipleObjectsEx(unsigned long, void *const *, int, unsigned long, int);
-extern "C" __declspec(dllimport) int __stdcall
-GetExitCodeThread(void *, unsigned long *);
+extern "C"
+    __declspec(dllimport) unsigned long __stdcall WaitForMultipleObjectsEx(
+        unsigned long, void *const *, int, unsigned long, int);
+extern "C"
+    __declspec(dllimport) int __stdcall GetExitCodeThread(void *,
+                                                          unsigned long *);
 extern "C" __declspec(dllimport) int __stdcall CloseHandle(void *);
 
 // Waits for the worker threads and closes their handles; 0 on failure.
@@ -1275,6 +1277,48 @@ extern i32 g_unk029ee87c;
 // FUNCTION: LEGOBATMAN 0x006eadd0
 i32 Unk_006eadd0(void) { return g_unk029ee87c; }
 
+struct Unk006eae00Obj {
+  i32 f0;
+  i32 f4;
+};
+
+// FUNCTION: LEGOBATMAN 0x006eae00
+static __declspec(noinline) void Unk_006eae00(Unk006eae00Obj *o, i32 v) {
+  o->f4 = v;
+}
+
+// Keeps Unk_006eae00 alive and static; the exe has no reference to it.
+void Unk_InlineUser_006eae00(Unk006eae00Obj *o, i32 v) { Unk_006eae00(o, v); }
+
+struct Unk006eae10Obj {
+  u8 f0;
+  u8 f1;
+};
+
+// FUNCTION: LEGOBATMAN 0x006eae10
+static __declspec(noinline) void Unk_006eae10(Unk006eae10Obj *o) { o->f1 = 3; }
+
+// Keeps Unk_006eae10 alive and static; the exe has no reference to it.
+void Unk_InlineUser_006eae10(Unk006eae10Obj *o) { Unk_006eae10(o); }
+
+// FUNCTION: LEGOBATMAN 0x006eae20
+static __declspec(noinline) void Unk_006eae20(Unk006eae10Obj *o) { o->f1 = 0; }
+
+// Keeps Unk_006eae20 alive and static; the exe has no reference to it.
+void Unk_InlineUser_006eae20(Unk006eae10Obj *o) { Unk_006eae20(o); }
+
+// FUNCTION: LEGOBATMAN 0x006eae30
+static __declspec(noinline) void Unk_006eae30(Unk006eae10Obj *o) { o->f1 = 1; }
+
+// Keeps Unk_006eae30 alive and static; the exe has no reference to it.
+void Unk_InlineUser_006eae30(Unk006eae10Obj *o) { Unk_006eae30(o); }
+
+// FUNCTION: LEGOBATMAN 0x006eae40
+static __declspec(noinline) void Unk_006eae40(Unk006eae10Obj *o) { o->f1 = 4; }
+
+// Keeps Unk_006eae40 alive and static; the exe has no reference to it.
+void Unk_InlineUser_006eae40(Unk006eae10Obj *o) { Unk_006eae40(o); }
+
 // FUNCTION: LEGOBATMAN 0x006eaf10
 void FUN_006eaf10(Unk6eaf10 *o) {
   o->f0 = 0;
@@ -1670,7 +1714,31 @@ void FUN_006eb810(MovieInitBlock *p) {
   p->d[0x24 / 4] = 0;
   p->d[0x26c / 4] = 0;
 }
-// write it here
+
+// GLOBAL: LEGOBATMAN 0x029f3f14
+extern i32 nuspecial_vertex_noffsets;
+// GLOBAL: LEGOBATMAN 0x029f3f18
+extern u32 nuspecial_vertex_offsets;
+
+// FUNCTION: LEGOBATMAN 0x006eb7b0
+u32 *NuDisplayListWriteVertexOffsets(void) {
+  DLVertexGroupCursor *cursor;
+  u32 *packet;
+
+  if (nuspecial_vertex_noffsets > 0) {
+    NuDisplayListStreamCursor->addr =
+        (NuDisplayListStreamCursor->addr + 15) & ~15;
+    cursor = NuDisplayListStreamCursor;
+    packet = cursor->u32_ptr;
+    *packet = nuspecial_vertex_noffsets;
+    cursor->addr += 4;
+    NuMemCpy(cursor->u32_ptr, (void *)nuspecial_vertex_offsets,
+             nuspecial_vertex_noffsets * 16);
+    cursor->addr += nuspecial_vertex_noffsets * 16;
+    return packet;
+  }
+  return 0;
+}
 
 extern u8 DAT_00b104a1;
 extern u8 DAT_00b104a2;
@@ -1686,8 +1754,12 @@ void FUN_006eb840(char *p);
 // FUNCTION: LEGOBATMAN 0x006eb8a0
 void FUN_006eb8a0(void) { FUN_006eb840((char *)&DAT_00b102c8); }
 
-extern char g_mtx029960d0[], g_mtx00b05940[];
-extern f32 g_f009a1958;
+// GLOBAL: LEGOBATMAN 0x029960d0
+extern NUMTX RndrStateTransform;
+// GLOBAL: LEGOBATMAN 0x00b05940
+extern NUMTX RndrStateScaledTransform;
+// GLOBAL: LEGOBATMAN 0x009a1958
+extern f32 RndrStateTransformScale;
 extern i32 g_i00b10514, g_i00b10518;
 void NuMtxSetIdentity(numtx_s *m);
 
@@ -1700,9 +1772,9 @@ u8 *Unk_006eb8b0(void) { return g_unk00b102c8; }
 // FUNCTION: LEGOBATMAN 0x006eb8c0
 void FUN_006eb8c0(void) {
   memset(&DAT_00b102c8, 0, 0x29c);
-  NuMtxSetIdentity((numtx_s *)g_mtx029960d0);
-  NuMtxSetIdentity((numtx_s *)g_mtx00b05940);
-  g_f009a1958 = 1.0f;
+  NuMtxSetIdentity(&RndrStateTransform);
+  NuMtxSetIdentity(&RndrStateScaledTransform);
+  RndrStateTransformScale = 1.0f;
   g_rndr_state_global_id += 1;
   DAT_00b102e2 += 1;
   g_i00b10518 = 0;
@@ -1724,6 +1796,61 @@ void RndrStateSetConstAlphaTint(u8 a, u8 b, f32 c, f32 *v) {
   PCRndrGlobalId += one;
   DAT_00b102d2 += one;
   DAT_00b10534 = 0;
+}
+
+struct NuRndrStateMtl {
+  u8 pad0[0x30];
+  NuRndrStateMtl *next; // 0x30
+  u8 pad34[0x60 - 0x34];
+  f32 transform_scale; // 0x60
+  u8 pad64[0x99 - 0x64];
+  u8 material_kind; // 0x99
+};
+void NuMtxPreScale(numtx_s *m, nuvec_s *s);
+
+// FUNCTION: LEGOBATMAN 0x006eb980
+void NuRndrStateGetTransform(NUMTX *output, const NuRndrStateMtl *material) {
+  const NuRndrStateMtl *selected = material;
+  f32 scale;
+  NUVEC scaling;
+
+  if (selected->next != 0) {
+    selected = selected->next;
+  }
+  if (selected->material_kind != 0x81 && selected->material_kind != 0x85) {
+    *output = RndrStateTransform;
+    return;
+  }
+  scale = selected->transform_scale != 0.0f ? selected->transform_scale : 1.0f;
+  if (scale != RndrStateTransformScale) {
+    RndrStateTransformScale = scale;
+    RndrStateScaledTransform = RndrStateTransform;
+    if (scale != 1.0f) {
+      scaling.z = scale;
+      scaling.y = scale;
+      scaling.x = scale;
+      NuMtxPreScale(&RndrStateScaledTransform, &scaling);
+    }
+  }
+  *output = RndrStateScaledTransform;
+}
+
+// FUNCTION: LEGOBATMAN 0x006eba50
+void NuRndrStateSetTransform(const NUMTX *matrix) {
+  f32 temporary;
+
+  RndrStateTransformScale = 1.0f;
+  RndrStateTransform = *matrix;
+  temporary = RndrStateTransform.m01;
+  RndrStateTransform.m01 = RndrStateTransform.m10;
+  RndrStateTransform.m10 = temporary;
+  temporary = RndrStateTransform.m02;
+  RndrStateTransform.m02 = RndrStateTransform.m20;
+  RndrStateTransform.m20 = temporary;
+  temporary = RndrStateTransform.m21;
+  RndrStateTransform.m21 = RndrStateTransform.m12;
+  RndrStateTransform.m12 = temporary;
+  RndrStateScaledTransform = RndrStateTransform;
 }
 
 extern u16 DAT_00b102e0;

@@ -1531,6 +1531,82 @@ static f32 meleeTarg_flashTime[4];
 static i8 meleeTarg_localCount[4];
 static f32 meleeTarg_scaleSize[4];
 
+// GLOBAL: LEGOBATMAN 0x0094387c
+extern f32 g_unk0094387c;
+
+// FUNCTION: LEGOBATMAN 0x004dfe30
+void FUN_004dfe30(i16 *targets, char *defeated, f32 *values, i32 count,
+                  f32 y_offset) {
+  i32 row_counts[3];
+  i32 row;
+  i32 i;
+  f32 size;
+  f32 spacing;
+  f32 offset;
+  f32 x;
+  f32 y;
+  if (g_unk00a97d70 != 0.0f || count <= 0) {
+    return;
+  }
+  memset(row_counts, 0, sizeof(row_counts));
+  row = 0;
+  for (i = 0; i < count; ++i) {
+    if (targets[i] == -1) {
+      ++row;
+    } else {
+      ++row_counts[row];
+    }
+  }
+  size = g_unk009606c4 * g_unk00943878;
+  spacing = g_unk00943880 * g_unk00943878;
+  offset = g_unk00943878 * g_unk00943884;
+  x = (f32) - ((row_counts[0] - 1) * (f64)spacing * 0.5);
+  y = g_unk0094387c - offset;
+  y += y_offset;
+  row = 0;
+  for (i = 0; i < count; ++i) {
+    if (targets[i] == -1) {
+      ++row;
+      ++i;
+      y += offset;
+      x = (f32) - (row_counts[row] * (f64)spacing * 0.5);
+      if ((((row_counts[row] - row_counts[row - 1] % 2) + row) & 1) == 0) {
+        x = (f32)((f64)spacing * 0.5 + x);
+      }
+    }
+    FUN_0061f8f0(targets[i], 0, x, y, 0.0f, size, 0x86, values[i], values[i], 1,
+                 0);
+    x += spacing;
+  }
+}
+
+// FUNCTION: LEGOBATMAN 0x004e05c0
+void FUN_004e05c0(i16 *targets, u8 *dimmed, f32 *values, i32 count) {
+  f32 size;
+  f32 spacing;
+  f32 offset;
+  f32 x;
+  i32 i;
+  if (g_unk00a97d70 != 0.0f || count <= 0) {
+    return;
+  }
+  size = g_unk009606c4 * g_unk00943878;
+  spacing = g_unk00943880 * 0.5 * g_unk00943878;
+  offset = g_unk00943884 * 0.5 * g_unk00943878;
+  x = (f64)(1 - count) * spacing * 0.5;
+  for (i = 0; i < count; ++i) {
+    f32 y = (i & 1) != 0 ? offset + g_unk0094387c : g_unk0094387c - offset;
+    if (values != 0) {
+      FUN_0061f8f0(targets[i], 0, x, y, 0.0f, size, 0x86, values[i], values[i],
+                   1, 0);
+    } else {
+      f32 alpha = dimmed[i] != 0 ? 0.25f : 1.0f;
+      FUN_0061f8f0(targets[i], 0, x, y, 0.0f, size, 0x86, alpha, alpha, 1, 0);
+    }
+    x += spacing;
+  }
+}
+
 // FUNCTION: LEGOBATMAN 0x004e0060
 void FUN_004e0060(i16 *targets, u8 *counts, i32 count, u8 reset,
                   void *special) {

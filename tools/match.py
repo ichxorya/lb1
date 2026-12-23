@@ -121,14 +121,23 @@ class Memo:
 
 _ANNOTATIONS = Memo("annotations")
 
+def asked_for(path, line):
+    """Whether this run is about that annotation: it is, unless the command
+    line names other files or addresses. Several people can edit one tree, and
+    a half-written annotation should only stop a run that needs it."""
+    files = [a for a in sys.argv[1:] if a.endswith((".cpp", ".c"))]
+    addrs = {int(a, 16) for a in sys.argv[1:] if re.fullmatch(r"(?:0x)?[0-9a-fA-F]{6,8}", a)}
+    return not (files or addrs) or Path(path).resolve() in {Path(f).resolve() for f in files} \
+        or int(ANNOT.search(line)[1], 16) in addrs
+
 def annotations(path, stubs=False):
     """[(addr, 'Class::name' or 'name')] in file order (STUBs instead, if asked)."""
     raw = path.read_bytes()
     out, sigs, lost = _ANNOTATIONS.get((hashlib.sha1(raw).digest(), stubs), lambda: parse_annotations(raw.decode(), stubs))
     for n in lost:
-        if not stubs:
+        if not stubs and asked_for(path, raw.decode().splitlines()[n - 1]):
             die(f"{path}:{n}: cannot find a function name after the annotation")
-        print(f"match: warning: {path}:{n}: STUB not followed by a function", file=sys.stderr)
+        print(f"match: warning: {path}:{n}: {'STUB' if stubs else 'FUNCTION'} not followed by a function", file=sys.stderr)
     for addr, sig in sigs:
         SIG[(path, addr)] = sig
     return list(out)
@@ -155,9 +164,10 @@ def parse_annotations(text, stubs):
             # slide onto an unrelated prototype further down)
             if not s or s.startswith("//") or (stubs and s.startswith("#")):
                 continue
-            # clang-format may put a long return type on its own line
+            # clang-format may put a long return type on its own line, with
+            # its __declspec(noinline)
             k = j
-            while "(" not in s and k + 1 < len(lines) and k < j + 3:
+            while "(" not in DECLSPEC.sub(" ", s) and k + 1 < len(lines) and k < j + 3:
                 k += 1
                 s += " " + lines[k].strip()
             mm = IDENT.search(DECLSPEC.sub(" ", s))

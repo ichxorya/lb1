@@ -7,6 +7,7 @@
 #include "numath.h"
 #include "numath_types.h"
 #include "nutrig.h"
+#include "nuvec4.h"
 
 // Same-TU copy: NuVecDist only matches with this inlined, not hand-expanded.
 static void NuVecSub(nuvec_s *v, nuvec_s *v0, nuvec_s *v1) {
@@ -236,6 +237,37 @@ extern "C" i32 NuVecCompareTolerance(NUVEC *a, NUVEC *b, f32 tolerance) {
     return 0;
   }
   return 1;
+}
+
+// from saga-pc nu2api/numath_includes.cpp
+static __inline f32 NuHalfToFloat(i16 value) {
+  u16 bits = (u16)value;
+
+  union {
+    u32 bits;
+    f32 value;
+  } packed;
+
+  if (bits == 0) {
+    return 0.0f;
+  }
+  packed.bits = ((u32)(bits >> 15) << 31) |
+                ((u32)(((bits >> 10) & 31) + 112) << 23) |
+                ((u32)(bits & 0x3ff) << 13);
+  return packed.value;
+}
+
+struct NUHALFVEC4 {
+  i16 x, y, z, w;
+};
+
+// from saga-pc nu2api/numath_includes.cpp
+// FUNCTION: LEGOBATMAN 0x00690c90
+void NuHalfVec4ToNuVec4(NUHALFVEC4 *v, NUVEC4 *out) {
+  out->x = NuHalfToFloat(v->x);
+  out->y = NuHalfToFloat(v->y);
+  out->z = NuHalfToFloat(v->z);
+  out->w = NuHalfToFloat(v->w);
 }
 
 typedef i32 NUANG;
@@ -546,6 +578,47 @@ void NuMtxGetPerspectiveD3D(NUMTX *mtx, f32 *fovy, f32 *aspect, f32 *zNear,
                             f32 *zFar) {
   f32 Q = mtx->m22;
   *zNear = -mtx->m32 / Q;
+  *zFar = (*zNear * Q) / (Q - 1.0f);
+  *aspect = mtx->m11 / mtx->m00;
+  f32 angle = NuAtan2D(1.0f / mtx->m11, 1.0f);
+  f32 degrees = angle * 9.58738019107841e-05;
+  *fovy = (degrees * 360.0f) / 3.1415927410125732;
+}
+
+// from saga-pc nu2api/numath_includes.cpp
+// FUNCTION: LEGOBATMAN 0x00691820
+extern "C" void NuMtxGetPerspectivePS3(NUMTX *mtx, f32 *fovy, f32 *aspect,
+                                       f32 *zNear, f32 *zFar) {
+  f32 Q = mtx->m22;
+  f32 B = mtx->m32;
+
+  *zNear = -B / (Q + 1.0f);
+  *zFar = (*zNear * B) / (*zNear * 2.0f + B);
+  *aspect = mtx->m11 / mtx->m00;
+  f32 angle = NuAtan2D(1.0f / mtx->m11, 1.0f);
+  f32 degrees = angle * 9.58738019107841e-05;
+  *fovy = (degrees * 360.0f) / 3.1415927410125732;
+}
+
+// from saga-pc nu2api/numath_includes.cpp
+// FUNCTION: LEGOBATMAN 0x006918c0
+extern "C" void NuMtxGetPerspectiveOGL(NUMTX *mtx, f32 *fovy, f32 *aspect,
+                                       f32 *zNear, f32 *zFar) {
+  f32 depth = mtx->m22;
+  *zNear = 2.0f * depth / mtx->m32 - 1.0f;
+  *zFar = (*zNear * depth) / (depth - 1.0f);
+  *aspect = mtx->m11 / mtx->m00;
+  f32 angle = NuAtan2D(1.0f / mtx->m11, 1.0f);
+  f32 degrees = angle * 9.58738019107841e-05;
+  *fovy = (degrees * 360.0f) / 3.1415927410125732;
+}
+
+// from saga-pc nu2api/numath_includes.cpp
+// FUNCTION: LEGOBATMAN 0x00691950
+extern "C" void NuMtxGetPerspectiveBlend(NUMTX *mtx, f32 *fovy, f32 *aspect,
+                                         f32 *zNear, f32 *zFar) {
+  f32 Q = (mtx->m22 + 1.0f) * 0.5f;
+  *zNear = -(mtx->m32 * 0.5f) / Q;
   *zFar = (*zNear * Q) / (Q - 1.0f);
   *aspect = mtx->m11 / mtx->m00;
   f32 angle = NuAtan2D(1.0f / mtx->m11, 1.0f);

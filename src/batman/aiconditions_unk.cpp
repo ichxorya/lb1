@@ -1622,6 +1622,53 @@ i32 Unk_InlineUser_00446de0(char *a, char *b, char *c) {
          IsSpecialRouteCharacterSkipped(c);
 }
 
+struct SuitRouteRecord {
+  u8 pad0[8];
+  char *name; // 0x8
+  u8 padc[0x50 - 0xc];
+};
+struct SuitRouteList {
+  SuitRouteRecord *items;
+  i32 count;
+};
+// GLOBAL: LEGOBATMAN 0x00965a14
+extern SuitRouteList *g_965a14;
+
+// FUNCTION: LEGOBATMAN 0x00446e30
+static char SpecialRouteCharacterTypeID(char *name) {
+  i32 skipped = 0;
+  if (NuStrICmp(name, "Everyone") == 0) {
+    return 0x40;
+  }
+  if (g_965a14->items != NULL) {
+    for (i32 suit = 0; suit < g_965a14->count; ++suit) {
+      if (NuStrICmp(name, g_965a14->items[suit].name) == 0) {
+        return (char)suit;
+      }
+    }
+  }
+  if (CurrentStoryCList != NULL) {
+    i32 route = 0;
+    while (CurrentStoryCList[route + skipped].model_id != -1 &&
+           route + skipped < 0x40) {
+      if (IsSpecialRouteCharacterSkipped(
+              apicharsys->chars[CurrentStoryCList[route + skipped].model_id]
+                  .name)) {
+        ++skipped;
+      } else {
+        if (NuStrICmp(
+                name,
+                apicharsys->chars[CurrentStoryCList[route + skipped].model_id]
+                    .name) == 0) {
+          return (char)(g_965a14->count + route);
+        }
+        ++route;
+      }
+    }
+  }
+  return -1;
+}
+
 // from saga-pc legogame/gameai.cpp (LevelCharacterName)
 // FUNCTION: LEGOBATMAN 0x00446fd0
 char *FUN_00446fd0(u8 index) {
@@ -1806,6 +1853,30 @@ i32 FUN_00447990(char *ai) {
   return 0;
 }
 
+extern nuvec_s v000;
+extern "C++" void SnapCreaturePos(GameObject_s *object, nuvec_s *position,
+                                  i32 angle, AIPATHINFO *path_info,
+                                  i32 set_on_surface);
+
+// FUNCTION: LEGOBATMAN 0x00447b20
+static i32 AIBigJumpToDestination(char *ai, nuvec_s *destination) {
+  if (destination != NULL && ai != NULL && *(char **)ai != NULL &&
+      *(u8 *)(ai + 0x257) == 0 && *(u8 *)(*(char **)ai + 0x9db) != 0x2b) {
+    if (*(u32 *)(*(char **)ai + 0x1158) != 0) {
+      SnapCreaturePos(*(GameObject_s **)ai, destination, 0, NULL, 0);
+    } else if (!(*(u32 *)(*(char **)(ai + 0x54) + 4) & 0x200000)) {
+      StartBigJump(*(GameObject_s **)ai, destination, 0, 0.5f, 1.0f, 0, 0);
+    } else {
+      *(nuvec_s *)(ai + 0x8c) = *destination;
+      *(nuvec_s *)(ai + 0x5c) = *destination;
+      *(nuvec_s *)(ai + 0x68) = v000;
+      FUN_00426fd0(*(void **)ai);
+      *(f32 *)(ai + 0x1d8) = 0.0f;
+    }
+  }
+  return 1;
+}
+
 struct Unk447c70Obj {
   char pad0[0x1fc];
   u32 flags; // 0x1fc
@@ -1855,10 +1926,10 @@ struct UnkAIResetView {
   u32 f15d8;
 };
 
-void FUN_00446e30();
 void FUN_00447020();
 void FUN_00447300();
-void FUN_00447400();
+struct GoalSpeedObj;
+static f32 GetCharacterGoalSpeed(GoalSpeedObj *object);
 void FUN_004474a0();
 void FUN_004474d0();
 void FUN_00447500();
@@ -1872,7 +1943,6 @@ void FUN_00447180();
 struct GameObject_s;
 struct AISYS_s;
 GameObject_s *GetNamedAPIObject(AISYS_s *, char *);
-void FUN_00447b20();
 i32 GameAIActionParseSpeed(char *, u8 *);
 struct AIACTIONENTRY_s;
 struct AICONDITIONENTRY_s;
@@ -1921,8 +1991,8 @@ void SecurityDoorType_SetTable(SECURITYDOORTYPE_s *);
 void FUN_00447d00() {
   RegisterAIScriptActions(g_unk0093bb98);
   FUN_006a1940(g_unk0093b148);
-  FUN_006a6130((u8 (*)(char *))FindStoryCharByName);
-  FUN_006a6140((void *)FUN_00446e30);
+  FUN_006a6130((u8(*)(char *))FindStoryCharByName);
+  FUN_006a6140((void *)SpecialRouteCharacterTypeID);
   FUN_006a6150((void *)FUN_00446fd0);
   FUN_006a6160((void *)FUN_00447020);
   FUN_006a6170((void *)LevelCharacterGlobalID);
@@ -1930,7 +2000,7 @@ void FUN_00447d00() {
   FUN_006a6190((void *)FUN_00447300);
   FUN_006a61b0((void *)FUN_00447330);
   FUN_006a61c0((void *)FUN_0040180c);
-  FUN_006a61d0((void *)FUN_00447400);
+  FUN_006a61d0((void *)GetCharacterGoalSpeed);
   FUN_006a6260((void *)FUN_004474a0);
   FUN_006a6270((void *)FUN_004474d0);
   FUN_006a6280((void *)FUN_00447500);
@@ -1938,7 +2008,7 @@ void FUN_00447d00() {
   FUN_006a6200((void *)FUN_00447850);
   FUN_006a6230((void *)GameAIActionParseSpeed);
   FUN_006a6240((void *)FUN_00447990);
-  FUN_006a6250((void *)FUN_00447b20);
+  FUN_006a6250((void *)AIBigJumpToDestination);
   FUN_006a61e0((void *)FUN_00447c50);
   FUN_006a61f0((void *)FUN_00401ffa);
   SetUnk00ad695c((i32)GetNamedAPIObject);
@@ -2735,6 +2805,44 @@ i32 GameAIActionParseSpeed(char *str, u8 *out) {
   return 0;
 }
 
+struct GoalSpeedGameChar {
+  u8 pad0[0xa8];
+  f32 tiptoe_speed; // 0xa8
+  f32 walk_speed;   // 0xac
+  f32 run_speed;    // 0xb0
+};
+struct GoalSpeedCharData {
+  u8 pad0[0x24];
+  GoalSpeedGameChar *game_character; // 0x24
+};
+struct GoalSpeedAI {
+  u8 pad0[0x13f];
+  u8 goal_speed_mode; // 0x13f
+};
+struct GoalSpeedObj {
+  u8 pad0[4];
+  GoalSpeedAI *ai; // 0x4
+  u8 pad8[0x54 - 8];
+  GoalSpeedCharData *character_data; // 0x54
+};
+
+// FUNCTION: LEGOBATMAN 0x00447400
+static f32 GetCharacterGoalSpeed(GoalSpeedObj *object) {
+  if (object == NULL || object->ai == NULL) {
+    return 0.0f;
+  }
+  switch (object->ai->goal_speed_mode) {
+  case 0:
+    return object->character_data->game_character->run_speed * FRAMETIME;
+  case 1:
+    return object->character_data->game_character->walk_speed * FRAMETIME;
+  case 2:
+    return object->character_data->game_character->tiptoe_speed * FRAMETIME;
+  default:
+    return 0.0f;
+  }
+}
+
 struct GetNamedAICreature_s {
   char name[0xa8];
 };
@@ -2798,9 +2906,19 @@ GameObject_s *GetNamedAPIObject(AISYS_s *sys, char *name) {
   return NULL;
 }
 
+struct LevelScriptView {
+  u8 pad0[8];
+  char *name; // 0x8
+};
 struct LEVELSCRIPTPROCESS_s {
-  char name[0x10];           // 0x00
-  u8 processor[0xdc - 0x10]; // 0x10, AISCRIPTPROCESS
+  char name[0x10];         // 0x00
+  u8 processor[4];         // 0x10, AISCRIPTPROCESS
+  LevelScriptView *script; // 0x14
+  u8 pad18[0xb4 - 0x18];
+  char *trigger_area; // 0xb4
+  char *locator;      // 0xb8
+  char *locator_set;  // 0xbc
+  u8 padc0[0xdc - 0xc0];
 };
 
 void AISysSetLevelPath(AISYS_s *sys, void *path);
@@ -3503,7 +3621,51 @@ void AIProcessor_AddGizmos(GIZMOSYS_s *gizmo_sys, i32 type_id, void *world_ptr,
   }
 }
 
-char *AIProcessor_GetGizmoName(GIZMO_s *gizmo);
+// GLOBAL: LEGOBATMAN 0x009c6118
+static char g_unk009c6118[0x10];
+
+// FUNCTION: LEGOBATMAN 0x00449c10
+static char *AIProcessor_GetGizmoName(GIZMO_s *gizmo) {
+  if (gizmo == NULL || gizmo->object == NULL) {
+    return NULL;
+  }
+  LEVELSCRIPTPROCESS_s *process = (LEVELSCRIPTPROCESS_s *)gizmo->object;
+  if (NuStrLen(process->name) != 0) {
+    return process->name;
+  }
+  if (process->script != NULL && process->script->name != NULL) {
+    NuStrNCpy(g_unk009c6118, process->script->name, sizeof(g_unk009c6118));
+  } else {
+    NuStrCpy(g_unk009c6118, "");
+  }
+  i8 length = (i8)NuStrLen(g_unk009c6118);
+  if (process->locator_set != NULL) {
+    length += (i8)NuStrLen("()");
+    length += (i8)NuStrLen(process->locator_set);
+    if (length < 16) {
+      NuStrCat(g_unk009c6118, "(");
+      NuStrCat(g_unk009c6118, process->locator_set);
+      NuStrCat(g_unk009c6118, ")");
+    }
+  } else if (process->locator != NULL) {
+    length += (i8)NuStrLen("()");
+    length += (i8)NuStrLen(process->locator);
+    if (length < 16) {
+      NuStrCat(g_unk009c6118, "(");
+      NuStrCat(g_unk009c6118, process->locator);
+      NuStrCat(g_unk009c6118, ")");
+    }
+  } else if (process->trigger_area != NULL) {
+    length += (i8)NuStrLen("()");
+    length += (i8)NuStrLen(process->trigger_area);
+    if (length < 16) {
+      NuStrCat(g_unk009c6118, "(");
+      NuStrCat(g_unk009c6118, process->trigger_area);
+      NuStrCat(g_unk009c6118, ")");
+    }
+  }
+  return g_unk009c6118;
+}
 
 // FUNCTION: LEGOBATMAN 0x00449dd0
 static i32 AIProcessor_GetOutput(GIZMO_s *gizmo, i32 a, i32 b) {

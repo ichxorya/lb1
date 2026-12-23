@@ -307,6 +307,9 @@ extern f32 m_noFocusCameraTime;
 // FUNCTION: LEGOBATMAN 0x00492ea0
 i32 Unk_00492ea0(void) { return 1; }
 
+// FUNCTION: LEGOBATMAN 0x00492eb0
+i32 FUN_00492eb0(void) { return g_unk009cf570; }
+
 // FUNCTION: LEGOBATMAN 0x00492ec0
 void FUN_00492ec0(i32 a, i32 b) {
   if (a == 0) {
@@ -339,6 +342,15 @@ struct Unk_00492f80_s {
 
 // FUNCTION: LEGOBATMAN 0x00492f80
 i32 Unk_00492f80_s::Get() { return value; }
+
+// GLOBAL: LEGOBATMAN 0x009c5870
+extern i32 g_unk009c5870;
+
+// FUNCTION: LEGOBATMAN 0x00492f90
+i32 FUN_00492f90(void) { return g_unk009c5870 == 0; }
+
+// FUNCTION: LEGOBATMAN 0x00492fa0
+i32 FUN_00492fa0(void) { return 1; }
 
 // FUNCTION: LEGOBATMAN 0x00492fb0
 bool Hub_HasUnk009c9130() { return g_unk009c9130 != 0; }
@@ -941,6 +953,7 @@ extern i32 g_unk009c96f4;
 
 struct Customiser {
   static i32 LoadAll(WORLDINFO_s *);
+  static void Draw3D();
 };
 
 extern f32 FRAMETIME;
@@ -2394,6 +2407,43 @@ extern Hub4988f0Obj *g_unk00acb6c8;
 
 extern LEVELDATA_s *g_unk00aca8b4;
 
+struct STATUSCOLLECT_s {
+  u16 completion_points; // 0x00
+};
+extern STATUSCOLLECT_s *Game_CompletionSave;
+extern i32 COMPLETIONPOINTS;
+extern GameObject_s *Player[8];
+float NuVecXZDistSqr(nuvec_s *a, nuvec_s *b, nuvec_s *d);
+// GLOBAL: LEGOBATMAN 0x0093f5bc
+extern nuvec_s g_unk0093f5bc;
+
+// from saga-pc legogame/hub.cpp
+// FUNCTION: LEGOBATMAN 0x004987b0
+i32 Percent_UpdateHint(HINT *hint) {
+  if (hint->unknown_15[1] == 0 &&
+      g_unk00960894->current_level == g_unk00aca8b4 && g_unk00a97d70 == 0.0f &&
+      Game_CompletionSave != NULL &&
+      Game_CompletionSave->completion_points >= COMPLETIONPOINTS) {
+    i32 nearby = 0;
+    i32 active = 0;
+    i32 index;
+    for (index = 0; index < 2; ++index) {
+      GameObject_s *object = Player[index];
+      if (object != NULL && (object->flags1fc & 0x80) != 0) {
+        ++active;
+        if (NuVecXZDistSqr(&object->position, &g_unk0093f5bc, NULL) < 4.0f) {
+          ++nearby;
+        }
+      }
+    }
+    if (active > 0 && nearby == active) {
+      hint->colour_index = 4;
+      return 1;
+    }
+  }
+  return 0;
+}
+
 // from saga-pc legogame/hub.cpp
 // FUNCTION: LEGOBATMAN 0x00498890
 i32 Unk_00498890(HINT *hint) {
@@ -2642,8 +2692,6 @@ extern u8 MENUFLASH0B;
 extern u8 MENUFLASH1R;
 extern u8 MENUFLASH1G;
 extern u8 MENUFLASH1B;
-// GLOBAL: LEGOBATMAN 0x009c5870
-extern i32 g_unk009c5870;
 // GLOBAL: LEGOBATMAN 0x009c9764
 extern f32 g_unk009c9764;
 // GLOBAL: LEGOBATMAN 0x009c9768
@@ -3596,8 +3644,39 @@ struct HubGameSave {
 // GLOBAL: LEGOBATMAN 0x00acad64
 extern i32 g_unk00acad64;
 
+// GLOBAL: LEGOBATMAN 0x00969630
+extern f32 g_unk00969630[16];
+
+// FUNCTION: LEGOBATMAN 0x00499fe0
+static void FUN_00499fe0(f32 *dst) { NuMtxCopyInline(dst, g_unk00969630); }
+
+// Keeps FUN_00499fe0 alive and static until its caller is in this file.
+void Unk_InlineUser_00499fe0(f32 *a, f32 *b) {
+  FUN_00499fe0(a);
+  FUN_00499fe0(b);
+}
+
+struct Unk_00499ff0_s {
+  f32 m[16];
+  void CopyFromGlobal();
+};
+
+// FUNCTION: LEGOBATMAN 0x00499ff0
+void Unk_00499ff0_s::CopyFromGlobal() { NuMtxCopyInline(m, g_unk00969630); }
+
 // FUNCTION: LEGOBATMAN 0x0049a000
 void Unk_0049a000(i32 value) { g_unk00acad64 = value; }
+
+// GLOBAL: LEGOBATMAN 0x00aca68c
+extern i32 g_unk00aca68c;
+// GLOBAL: LEGOBATMAN 0x00aca690
+extern i32 g_unk00aca690;
+
+// FUNCTION: LEGOBATMAN 0x0049a010
+i32 FUN_0049a010(void) { return g_unk00aca68c; }
+
+// FUNCTION: LEGOBATMAN 0x0049a020
+i32 FUN_0049a020(void) { return g_unk00aca690; }
 
 // FUNCTION: LEGOBATMAN 0x0049a590
 static void HubDrawSuperBonusStats(HubStatsArea *area, f32 alpha) {
@@ -4869,10 +4948,6 @@ void Arcade_AwardPoint(i32 player_index, i32 reset_streak, i32 amount);
 void FUN_004a6580(i32 a, i32 b, i32 area, i32 c, i32 d);
 extern "C" void NewMenuBatte(i32 a, i32 b, i32 c);
 
-// GLOBAL: LEGOBATMAN 0x00aca68c
-extern i32 g_unk00aca68c;
-// GLOBAL: LEGOBATMAN 0x00aca690
-extern i32 g_unk00aca690;
 // GLOBAL: LEGOBATMAN 0x00aca844
 extern f32 g_unk00aca844;
 // GLOBAL: LEGOBATMAN 0x00aca82d
@@ -4968,6 +5043,107 @@ void FUN_0049e860(i32 mode) {
     pos.y += off.y;
     pos.z += off.z;
     slots[i].obj->position = *(nuvec_s *)&pos;
+  }
+}
+
+i32 CustomiserEntryLoaded(CustomiserOwnerView *o);
+void FUN_004efba0(char *w);
+void FUN_0049d3e0(WORLDINFO_s *world);
+void NuQFntPushPrintMode(u32 mode);
+void NuQFntPopPrintMode(void);
+i32 NuQFntSetCoordinateSystem(i32 mode);
+struct QFntUtf8Unk;
+f32 NuQFntStringWidthUTF8Unk(QFntUtf8Unk *font, char *str);
+void NuQFntSet(struct vufnt_s *font);
+void NuQFntSetScale(struct vufnt_s *font, f32 x_scale, f32 y_scale);
+void NuQFntSetMtx(struct vufnt_s *font, numtx_s *mtx);
+void NuQFntSetColour(struct vufnt_s *font, u32 colour);
+void NuQFntMove(struct vufnt_s *font, f32 x, f32 y, f32 z);
+void NuQFntPrintU(struct vufnt_s *font, char *text);
+void NuMtxTranslate(numtx_s *m, nuvec_s *v);
+nuvec_s *NuSpecialGetDrawPos(nuhspecial_s *sp);
+i32 NuSpecialDrawAtAlpha(nuhspecial_s *handle, numtx_s *matrix, f32 alpha);
+
+// GLOBAL: LEGOBATMAN 0x0093f5c8
+extern i32 g_unk0093f5c8;
+// GLOBAL: LEGOBATMAN 0x0093f5cc
+extern f32 g_unk0093f5cc;
+// GLOBAL: LEGOBATMAN 0x0093f5d0
+extern u32 g_unk0093f5d0;
+// GLOBAL: LEGOBATMAN 0x0093f5d4
+extern u32 g_unk0093f5d4;
+// GLOBAL: LEGOBATMAN 0x009c9760
+extern u8 g_unk009c9760;
+// GLOBAL: LEGOBATMAN 0x0093ea00
+extern nuvec_s g_unk0093ea00;
+
+// from saga-pc legogame/hub.cpp
+// FUNCTION: LEGOBATMAN 0x004a0ab0
+void Hub_Draw3D(WORLDINFO_s *world) {
+  if (CustomiserEntryLoaded((CustomiserOwnerView *)world)) {
+    Customiser::Draw3D();
+  }
+  FUN_004efba0((char *)world);
+  FUN_0049d3e0(world);
+  if (QFont3DZ != NULL) {
+    const i32 spin = (i32)((f64)NuFmod(g_unk00a96020, 5.0f) / 5.0 * 65536.0);
+    const u16 angle = (u16)(i32)((f64)NuSinApprox(spin) * 2730.0 +
+                                 (f32)((g_unk0093f5c8 << 16) / 360));
+    const i32 pulse =
+        (i32)((f64)NuFmod(g_unk00a96020, 3.21f) / (f64)3.21f * 65536.0);
+    const f32 bob = NuSinApprox(pulse) * g_unk0093f5cc;
+    const i32 alpha = (i32)((f64)g_unk009c96dc * 15.0 + 56.0);
+    char text[128];
+    f32 matrix[16];
+    u32 colour;
+    sprintf(text, "%.1f%%",
+            (f64)(*(u16 *)(g_unk009c59cc + 0x7bd4) * 100) /
+                (f64)COMPLETIONPOINTS);
+    NuMtxSetRotationYInline(matrix, angle);
+    NuMtxTranslate((numtx_s *)matrix, &g_unk0093ea00);
+    matrix[13] += bob;
+    NuQFntPushPrintMode(4);
+    NuQFntSet(QFont3DZ);
+    NuQFntSetMtx(QFont3DZ, (numtx_s *)matrix);
+    NuQFntSetCoordinateSystem(4);
+    colour = ((((u32)alpha << 8) | (u8)g_unk0093f5d4) << 8 | (u8)g_unk0093f5d0)
+                 << 8 |
+             g_unk009c9760;
+    NuQFntSetColour(QFont3DZ, colour);
+    NuQFntSetScale(QFont3DZ, 0.00375f, 0.005f);
+    NuQFntMove(
+        QFont3DZ,
+        (f32)(-NuQFntStringWidthUTF8Unk((QFntUtf8Unk *)QFont3DZ, text) * 0.5),
+        0.0f, 0.0f);
+    NuQFntPrintU(QFont3DZ, text);
+    NuQFntPopPrintMode();
+    Text_MakeTime(*(f32 *)(g_unk009c59cc + 0x7be4), 1, 1, 1, text);
+    NuMtxSetRotationYInline(matrix, angle);
+    NuMtxTranslate((numtx_s *)matrix, &g_unk0093ea00);
+    matrix[13] += bob;
+    matrix[13] = (f32)(matrix[13] + (f64)0.16f);
+    NuQFntPushPrintMode(4);
+    NuQFntSet(QFont3DZ);
+    NuQFntSetMtx(QFont3DZ, (numtx_s *)matrix);
+    NuQFntSetCoordinateSystem(4);
+    colour = ((((u32)alpha << 8) | (u8)g_unk0093f5d4) << 8 | (u8)g_unk0093f5d0)
+                 << 8 |
+             g_unk009c9760;
+    NuQFntSetColour(QFont3DZ, colour);
+    NuQFntSetScale(QFont3DZ, 0.0028124998f, 0.00375f);
+    NuQFntMove(
+        QFont3DZ,
+        (f32)(-NuQFntStringWidthUTF8Unk((QFntUtf8Unk *)QFont3DZ, text) * 0.5),
+        0.0f, 0.0f);
+    NuQFntPrintU(QFont3DZ, text);
+    NuQFntPopPrintMode();
+    if (NuSpecialExistsFn(&g_unk009ca3b4)) {
+      const nuvec_s position = *NuSpecialGetDrawPos(&g_unk009ca3b4);
+      NuMtxSetRotationYInline(matrix, angle);
+      NuMtxTranslate((numtx_s *)matrix, (nuvec_s *)&position);
+      NuSpecialDrawAtAlpha(&g_unk009ca3b4, (numtx_s *)matrix,
+                           (f32)(g_unk009c96dc * (f64)0.2f + (f64)0.8f));
+    }
   }
 }
 
@@ -5123,7 +5299,6 @@ extern MISSIONSYS *MissionSys;
 // GLOBAL: LEGOBATMAN 0x00ad11c4
 extern i32 g_unk00ad11c4;
 
-extern "C" nuvec_s *NuSpecialGetDrawPos(nuhspecial_s *sp);
 void NuVecMtxRotate(nuvec_s *out, nuvec_s *v, numtx_s *m);
 void NuVecRotateY(nuvec_s *v, nuvec_s *v0, i32 a);
 void NuVecAdd(nuvec_s *out, nuvec_s *a, nuvec_s *b);
@@ -5834,6 +6009,27 @@ extern i32 g_unk00ab0894;
 extern i32 g_unk009686d4;
 struct LEVELDATA;
 LEVELDATA *Area_FindNextPlayLevel(i32 levelIdx);
+
+// FUNCTION: LEGOBATMAN 0x004a2150
+void FUN_004a2150(void) {
+  if (MenuStopDraw == 0) {
+    HubDrawSelectMode();
+  }
+}
+
+// FUNCTION: LEGOBATMAN 0x004a2170
+void FUN_004a2170(void) {
+  if (MenuStopDraw == 0) {
+    HubDrawBonusMode();
+  }
+}
+
+// FUNCTION: LEGOBATMAN 0x004a2190
+void FUN_004a2190(void) {
+  if (MenuStopDraw == 0) {
+    HubDrawFreePlaySelect();
+  }
+}
 
 // STUB: LEGOBATMAN 0x004a21b0
 // Exact length; only the `down = 0` store lands one instruction early.

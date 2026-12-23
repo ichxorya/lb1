@@ -317,6 +317,47 @@ struct GizWorld00482aa0 {
 };
 struct GameObject_s;
 struct GAMEPAD_s;
+// GLOBAL: LEGOBATMAN 0x0095ff24
+extern i32 obstacle_gizmotype_id;
+
+// from saga-pc legogame/gizactions.cpp
+// FUNCTION: LEGOBATMAN 0x004828d0
+void GizActions_ChangeObstTriggerType(void **flow, void *box, char **params,
+                                      i32 count) {
+  i32 i;
+  i32 mode = -1;
+  char *name = NULL;
+  for (i = 0; i < count; ++i) {
+    char *value = NuStrIStr(params[i], "name=");
+    if (value != NULL) {
+      name = value + NuStrLen("name=");
+    } else if (NuStrICmp(params[i], "AUTOSTART") == 0) {
+      mode = 0;
+    } else if (NuStrICmp(params[i], "PROXIMITY") == 0) {
+      mode = 1;
+    } else if (NuStrICmp(params[i], "PROXIMITYGROUND") == 0) {
+      mode = 2;
+    } else if (NuStrICmp(params[i], "NOTRIGGER") == 0) {
+      mode = 3;
+    } else if (NuStrICmp(params[i], "TECHNOONLY") == 0) {
+      mode = 4;
+    } else if (NuStrICmp(params[i], "INBOXANDGROUND") == 0) {
+      mode = 6;
+    } else if (NuStrICmp(params[i], "INBOX") == 0) {
+      mode = 5;
+    } else if (NuStrICmp(params[i], "PUSHONLY") == 0) {
+      mode = 7;
+    }
+  }
+  if (name == NULL || mode == -1) {
+    return;
+  }
+  void **gizmo = (void **)GizmoFindByName(*flow, obstacle_gizmotype_id, name);
+  if (gizmo != NULL && *gizmo != NULL) {
+    ((u8 *)*gizmo)[0xc5] = (u8)mode;
+  }
+}
+
 struct GAMECAMERA_s;
 struct TechnoTarget_s;
 // GLOBAL: LEGOBATMAN 0x0095f624

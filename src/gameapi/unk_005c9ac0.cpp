@@ -185,6 +185,34 @@ void Shards_UpdateBeforeCharacters(void *world_ptr, void *unused, f32 dt) {
 }
 
 void Shards_UpdateAfterCharacters(void *world, void *unused, f32 dt);
+float NuVecDistSqr(nuvec_s *a, nuvec_s *b, nuvec_s *d);
+
+// FUNCTION: LEGOBATMAN 0x005ca3d0
+SHARD *FUN_005ca3d0(WORLDINFO_s *world, nuvec_s *position, GameObject_s *object,
+                    f32 *distance_squared) {
+  SHARD *shard = world->shards;
+  SHARD *nearest = NULL;
+  f32 best_distance = 1000000000.0f;
+  f32 distance;
+  i32 i;
+  for (i = 0; i < world->shard_count; ++i, ++shard) {
+    if (object != NULL) {
+      if (!shard->active || !shard->visible || shard->spinning ||
+          shard->collected) {
+        continue;
+      }
+    }
+    distance = NuVecDistSqr(position, &shard->draw_position, NULL);
+    if (distance < best_distance) {
+      best_distance = distance;
+      nearest = shard;
+    }
+  }
+  if (distance_squared != NULL) {
+    *distance_squared = best_distance;
+  }
+  return nearest;
+}
 
 // FUNCTION: LEGOBATMAN 0x005ca470
 void Shards_Draw(void *world_ptr, void *unused, f32 delta_time) {

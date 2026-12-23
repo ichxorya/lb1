@@ -339,6 +339,23 @@ void DeferredItemList::FUN_00708c80(i32 a, i32 b, i32 c) {
   }
 }
 
+// FUNCTION: LEGOBATMAN 0x00708ce0
+static __declspec(noinline) u32 Unk_00708ce0(u32 value, u32 align) {
+  return (value + align - 1) & ~(align - 1);
+}
+
+// Keeps Unk_00708ce0 alive and static: its callers are not known.
+u32 Unk_InlineUser_00708ce0(u32 value, u32 align) {
+  return Unk_00708ce0(value, align);
+}
+
+void Unk_0058fc70(i32 id);
+// GLOBAL: LEGOBATMAN 0x029f557c
+extern i32 g_unk029f557c;
+
+// FUNCTION: LEGOBATMAN 0x00708cf0
+void FUN_00708cf0(void) { Unk_0058fc70(g_unk029f557c); }
+
 // FUNCTION: LEGOBATMAN 0x00708d00
 static i32 NuFileWriteBlockHeader(i32 file, void *data, void *data2) {
   NuFileWrite(file, data, 4);
@@ -458,6 +475,16 @@ static void Unk_WriteBody(i32 file, Unk708f60Data *d) {
   NuFileWriteShort(file, d->top);
   NuFileWriteShort(file, d->right);
   NuFileWriteShort(file, d->bottom);
+}
+
+// FUNCTION: LEGOBATMAN 0x00709010
+static __declspec(noinline) void Unk_00709010(i32 file, i32 *value) {
+  NuFileWriteInt(file, *value);
+}
+
+// Keeps Unk_00709010 alive and static: its callers are not known.
+void Unk_InlineUser_00709010(i32 file, i32 *value) {
+  Unk_00709010(file, value);
 }
 
 #include <stdio.h>

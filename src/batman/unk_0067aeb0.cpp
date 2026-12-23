@@ -69,6 +69,23 @@ char *FUN_0067afa0(i32 slot) {
   return g_savePath3;
 }
 
+// GLOBAL: LEGOBATMAN 0x00ad3850
+extern char g_savePath4[];
+
+// FUNCTION: LEGOBATMAN 0x0067b070
+char *FUN_0067b070(void) {
+  i32 i;
+  PcCreateUserFolder(g_savePath1);
+  strcat(g_savePath1, "Saved Games");
+  i = 0;
+  do {
+    g_savePath4[i] = g_savePath1[i];
+  } while (g_savePath1[i++] != 0);
+  strcat(g_savePath4, "\\");
+  strcat(g_savePath4, "code.bin");
+  return g_savePath4;
+}
+
 // from saga-pc nu2api/socksysall.c
 // FUNCTION: LEGOBATMAN 0x0067b120
 i32 saveload_getinfo(void) {

@@ -77,6 +77,11 @@ f32 NuASinRad_006658a0(f32 sin) {
 
 // FUNCTION: LEGOBATMAN 0x00665a40
 static void NuVec4Set(f32 *v, f32 x, f32 y, f32 z, f32 w);
+// FUNCTION: LEGOBATMAN 0x00665a60
+f32 FUN_00665a60(f32 x) {
+  x *= x;
+  return x;
+}
 // FUNCTION: LEGOBATMAN 0x00665a90
 static void NuVecAddInline(f32 *out, f32 *a, f32 *b);
 // FUNCTION: LEGOBATMAN 0x00665ab0
@@ -102,6 +107,33 @@ f32 NuSqrtSafe(f32 x) {
 
 // FUNCTION: LEGOBATMAN 0x00665b40
 static f32 NuVecMagSqrInline(f32 *v);
+
+static __forceinline void FlockVecSub(f32 *out, f32 *a, f32 *b) {
+  out[0] = a[0] - b[0];
+  out[1] = a[1] - b[1];
+  out[2] = a[2] - b[2];
+}
+
+static __forceinline f32 FlockVecMagSqr(f32 *v) {
+  return v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
+}
+
+// FUNCTION: LEGOBATMAN 0x00665b70
+static f32 NuVecDistSqrUnk(f32 *v0, f32 *v1, f32 *d) {
+  f32 dist[3];
+  if (d != 0) {
+    FlockVecSub(d, v0, v1);
+    return FlockVecMagSqr(d);
+  } else {
+    FlockVecSub(dist, v0, v1);
+    return FlockVecMagSqr(dist);
+  }
+}
+
+// Keeps NuVecDistSqrUnk alive and static until its caller is in this file.
+f32 Unk_InlineUser_00665b70(f32 *a, f32 *b, f32 *d) {
+  return NuVecDistSqrUnk(a, b, d) + NuVecDistSqrUnk(b, a, d);
+}
 
 typedef struct nufpar_s NUFPAR;
 
@@ -141,6 +173,15 @@ f32 Unk_InlineUser_00665c00(const f32 *src, f32 *dst) {
   return NuVec3NormaliseUnk(src, dst);
 }
 
+// FUNCTION: LEGOBATMAN 0x00665dc0
+static __declspec(noinline) void FUN_00665dc0(f32 *out, f32 *in) {
+  out[0] = -in[0];
+  out[2] = -in[2];
+}
+
+// Keeps FUN_00665dc0 alive and static; no caller is known.
+void Unk_InlineUser_00665dc0(f32 *out, f32 *in) { FUN_00665dc0(out, in); }
+
 // FUNCTION: LEGOBATMAN 0x00665ee0
 void SetUnk00ad2590(u8 v) { g_unk00ad2590 = v; }
 
@@ -149,6 +190,11 @@ extern u16 g_unk00ad2594;
 
 // FUNCTION: LEGOBATMAN 0x00665ef0
 void SetUnk00ad2594(u16 v) { g_unk00ad2594 = v; }
+
+extern u8 g_unk00ad2591;
+
+// FUNCTION: LEGOBATMAN 0x00665f00
+void FUN_00665f00(u8 v) { g_unk00ad2591 = v; }
 
 struct Unk6665f10Inner {
   char pad0[0x34];
@@ -618,6 +664,9 @@ void GizFlockSpline_SetLengthPtr(char *p, i32 *q) {
     }
   }
 }
+
+// FUNCTION: LEGOBATMAN 0x006667c0
+i32 FUN_006667c0(i16 **p) { return **p; }
 
 struct Unk006667f0Hdr {
   i16 count;

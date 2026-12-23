@@ -557,7 +557,7 @@ extern Unk71fe90Obj **g_unk029f446c;
 extern u32 g_unk029f44b4;
 extern Unk71fe90Obj **g_unk029f44b8;
 void Unk_006fceb0(void);
-#define Unk006fceb0Ret() ((i32 (*)(void))Unk_006fceb0)()
+#define Unk006fceb0Ret() ((i32(*)(void))Unk_006fceb0)()
 
 // FUNCTION: LEGOBATMAN 0x0071fe90
 void NuDisplayListDestroyMtl(Unk71fe90Obj *obj) {
@@ -1052,7 +1052,7 @@ void FUN_00720900(NUDISPLAY_LIST_VIEW *sc) {
     }
     for (i = 0; i < scene->node_count; i++) {
       NUDISPLAYSORTNODE *target =
-          (NUDISPLAYSORTNODE *)&((char (*)[0x24])scene->nodes)[i];
+          (NUDISPLAYSORTNODE *)&((char(*)[0x24])scene->nodes)[i];
       NUDISPLAYSORTNODE *prev = NULL;
       NUDISPLAYSORTNODE *cur = g_unk029f452c;
       while (cur != target) {
@@ -1522,6 +1522,29 @@ void FUN_007216d0(void) {
   NuThreadCriticalSectionEnd(g_unk029f45f4);
 }
 
+// name is a pairing hint (saga-pc-guess): verify
+// FUNCTION: LEGOBATMAN 0x007217a0
+void NuDisplayListFlagScenes(void) {
+  i32 i;
+  NuThreadCriticalSectionBegin(g_unk029f45f4);
+  i = 0;
+  if (g_unk029f4018 > 0) {
+    NUDISPLAY_LIST_VIEW **scenes = g_unk029f401c;
+    do {
+      NUDISPLAY_LIST_VIEW *scene = *scenes;
+      if ((scene->render_flags & 6) != 0) {
+        scene->render_flags |= 8;
+      }
+      ++i;
+      ++scenes;
+    } while (i < g_unk029f4018);
+  }
+  if ((g_unk029f441c.render_flags & 2) != 0) {
+    g_unk029f441c.render_flags |= 8;
+  }
+  NuThreadCriticalSectionEnd(g_unk029f45f4);
+}
+
 struct Unk721800Set {
   struct nudisplay_list_s *scene; // 0x00
   i32 material_count;             // 0x04
@@ -1988,6 +2011,19 @@ struct Unk722300 {
   u32 flags;
 };
 extern i32 g_unk009d10c4;
+
+// name is a pairing hint (saga-pc-guess): verify
+// FUNCTION: LEGOBATMAN 0x00722290
+void fun_005e0b60(NUDISPLAY_LIST_VIEW *scene) {
+  i32 i;
+  for (i = 0; i < (i32)scene->material_count; ++i) {
+    scene->material_lists[i]->mtl_item->id = 0;
+  }
+  for (i = 0; i < (i32)scene->clip_count; ++i) {
+    ((u8 *)scene->clip_used[(scene->render_flags >> 15) & 1])[i >> 2] |=
+        (u8)(1 << (i % 4 * 2));
+  }
+}
 
 // STUB: LEGOBATMAN 0x00722300
 static void FUN_00722300(Unk722300 *s) {

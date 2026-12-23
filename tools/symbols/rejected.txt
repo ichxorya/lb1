@@ -13,3 +13,17 @@
 006c9ca0 register-convention static (args in edi/ecx); instNuGCutSceneCreate is global (Mac T, called from saga cutscene.cpp), so not instNuGCutSceneCreate
 0073ca3b CRT __security_check_cookie (cmp ecx, __security_cookie; jne report), not NuFParDestroy
 005b0510 nearest-point spline search with GetNearestSplinePos's arguments, not InitSplinePosition (0x5b2c20 has saga's body)
+004ab2f0 updates and draws the status screen, not ResetStatusScreen
+00513240 draws the shop's background rectangle, not SecurityCamera::Update
+004cb910 fires the bounty hunter rocket, not Move_CHARACTER
+005352a0 sets the volume of a playing channel, not NuSoundPlay3d
+00535470 9-argument wrapper that passes 0 as a tenth, not NUAPIAudio::InstanceSetVolume(int, long)
+00535110 sound shutdown, not NuSoundPlayPri
+00533a00 splits an OA init string at the first ';', not oaAddFrameValue
+005c6270 distance to the nearest player, not InteractiveDisplay::InitializeLevel
+005edc20 looks up a gizmo blowup by packed id, not PlayerItemBlowup_SetInfo
+005f39c0 drops the items in a mask, not PlayerItems_WhipSnatchCurrentItem
+005cc940 kills build-it parts, not ActivateCharacter
+006058c0 calls Whipper_RestartSfx for every whipper, not Whippers_InitTerrain
+00698350 finds an item by name, not __eprintf
+0069a520 static that formats a float2 from a buffer and two floats, not ShaderBuilderGen::printCgHlslProperty

@@ -725,6 +725,35 @@ extern char *g_unk00a95800;
 // GLOBAL: LEGOBATMAN 0x00851460
 extern const f64 g_unk00851460;
 
+struct Unk005d4220Opts {
+  char pad0[0xc];
+  u8 fc;
+};
+// GLOBAL: LEGOBATMAN 0x00ab0578
+extern Unk005d4220Opts *g_unk00ab0578;
+// GLOBAL: LEGOBATMAN 0x00a957fc
+extern char *g_unk00a957fc;
+
+// FUNCTION: LEGOBATMAN 0x005d4220
+void FUN_005d4220(FancyView_005d4480 *v, nuvec_s *pos, f32 scale) {
+  f32 size = g_unk00ab0578 != 0 && g_unk00ab0578->fc != 0 ? 0.85f : 1.0f;
+  f32 width = size * 0.25;
+  i32 alpha = (i64)((NuSinApprox((i32)(u16)(i32)(NuFmod(g_unk00a96028, 0.25f) *
+                                                 4.0 * 65536.0)) *
+                         (f64)0.2f +
+                     (f64)0.8f) *
+                    (i32)v->f7);
+  f64 rise = scale * g_unk00851460;
+  Text3DEx(g_unk00a95800, pos->x, pos->y + rise, pos->z, scale, scale, scale,
+           v->f100, v->f4, v->f5, v->f6, alpha);
+  Text3DEx(g_unk00a957fc, pos->x, pos->y - rise, pos->z, scale, scale, scale,
+           v->f100, v->f4, v->f5, v->f6, alpha);
+  Text3DEx(">", pos->x - scale * width, pos->y, pos->z, scale, scale, scale,
+           v->f100, v->f4, v->f5, v->f6, alpha);
+  Text3DEx("<", pos->x + scale * width, pos->y, pos->z, scale, scale, scale,
+           v->f100, v->f4, v->f5, v->f6, alpha);
+}
+
 // FUNCTION: LEGOBATMAN 0x005d4480
 void FUN_005d4480(FancyView_005d4480 *v, nuvec_s *pos, f32 scale) {
   i32 alpha = (i64)((NuSinApprox((i32)(u16)(i32)(NuFmod(g_unk00a96028, 0.25f) *

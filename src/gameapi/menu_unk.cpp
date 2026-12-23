@@ -287,6 +287,12 @@ void Unk6befa0::Apply() {
   ((Unk6bf090Settings *)g_unk0094bc40)->FUN_00524330();
 }
 
+// GLOBAL: LEGOBATMAN 0x00ad7294
+extern Unk6befa0 g_unk00ad7294;
+
+// FUNCTION: LEGOBATMAN 0x006bf140
+void Unk_006bf140(void) { g_unk00ad7294.Fill(); }
+
 // FUNCTION: LEGOBATMAN 0x006bf150
 void Unk_006bf150(void) {}
 
@@ -310,14 +316,23 @@ i32 MenuCanChangeShadows(void) {
   return g_menuShadowsLocked == 0 || g_shadowMethod == 1;
 }
 
+// FUNCTION: LEGOBATMAN 0x006bf1c0
+void Unk_006bf1c0(void) { g_unk00ad7294.Fill(); }
+
 // FUNCTION: LEGOBATMAN 0x006bf1d0
 void Unk_006bf1d0(void) {}
 
 // FUNCTION: LEGOBATMAN 0x006bf210
 void Unk_006bf210(void) {}
 
+// FUNCTION: LEGOBATMAN 0x006bf220
+void Unk_006bf220(i16 *menu) { menu[5] = 0; }
+
 // FUNCTION: LEGOBATMAN 0x006bf230
 void Unk_006bf230(void) {}
+
+// FUNCTION: LEGOBATMAN 0x006bf240
+void Unk_006bf240(i16 *menu) { menu[5] = 0; }
 
 // FUNCTION: LEGOBATMAN 0x006bf250
 void Unk_006bf250(void) {}
@@ -457,6 +472,25 @@ void MenuSetColours(u8 normal_r, u8 normal_g, u8 normal_b, u8 entry_r,
   MENUFLASH1G = flash1_g;
   MENUFLASH1B = flash1_b;
 }
+
+// GLOBAL: LEGOBATMAN 0x00ad7310
+extern f32 menu_pulsate_speed;
+
+// FUNCTION: LEGOBATMAN 0x006bf500
+void MenuSetPulsateSpeed(f32 speed) { menu_pulsate_speed = speed; }
+
+struct menu_s;
+
+// GLOBAL: LEGOBATMAN 0x00ad7318
+extern void (*predrawfn)(menu_s *menu);
+// GLOBAL: LEGOBATMAN 0x0099e3b0
+extern void (*headerdrawfn)(void);
+
+// FUNCTION: LEGOBATMAN 0x006bf530
+void MenuSetPreDrawFn(void (*fn)(menu_s *menu)) { predrawfn = fn; }
+
+// FUNCTION: LEGOBATMAN 0x006bf540
+void MenuSetHeaderDrawFn(void (*fn)(void)) { headerdrawfn = fn; }
 
 // from saga legoapi/menus/screens/gamemenuall.cpp
 // FUNCTION: LEGOBATMAN 0x006bf550
@@ -788,8 +822,6 @@ void MenuRepeat(i32 *held, i32 *repeat, f32 *repeat_time, u8 *repeat_count,
 
 // GLOBAL: LEGOBATMAN 0x00ad72d8
 extern i32 MenuResult;
-// GLOBAL: LEGOBATMAN 0x00ad7310
-extern f32 menu_pulsate_speed;
 // GLOBAL: LEGOBATMAN 0x00ad730c
 extern i32 menu_pulsate_angle;
 // GLOBAL: LEGOBATMAN 0x00ad7314
@@ -1222,6 +1254,38 @@ void MenuEnterAutoSaveCancel(MENU *menu) {
   }
 }
 
+// GLOBAL: LEGOBATMAN 0x0096901c
+extern i32 g_saveSlotPrev;
+// GLOBAL: LEGOBATMAN 0x00ad72cc
+extern i32 MenuLoadOccurred;
+// GLOBAL: LEGOBATMAN 0x00ad72f0
+extern i32 g_unk00ad72f0;
+
+// from saga-pc gameapi/gamemenuall.cpp
+// FUNCTION: LEGOBATMAN 0x006c0480
+void FUN_006c0480(MENU *menu) {
+  memcard_cardchanged = 0;
+  memcard_autosaveenabled = 0;
+  memcard_autosavedisabled = 0;
+  g_saveSlotPrev = -1;
+  i32 last_column = SAVESLOTS <= 6 ? SAVESLOTS : memcard_slotsused;
+  menu->last_column = (i16)(last_column - 1);
+  menu->state = 2;
+  menu->last_row = 1;
+  slideleft = slideright = lastslot = 0;
+  g_unk00ad72f0 = 1;
+  Menu_LastFlow = 3;
+  MenuLoadOccurred = 0;
+  MenuLoadStarted = 0;
+  if (saveload_filecorrupt != 0) {
+    NewMenuBatte(0x3fc, -1, -1);
+  } else if (saveload_cardtype != 2) {
+    NewMenuBatte(0x3ec, -1, -1);
+  } else if (saveload_savepresent == 0 || saveload_cardformatted == 0) {
+    NewMenuBatte(0x3ed, -1, -1);
+  }
+}
+
 void BackupMenu(void);
 
 // FUNCTION: LEGOBATMAN 0x006c0550
@@ -1238,9 +1302,6 @@ void Unk_006c0560(void) {
 
 // FUNCTION: LEGOBATMAN 0x006c05c0
 void Unk_006c05c0(void) { Menu_InSaveFlow = 0; }
-
-// GLOBAL: LEGOBATMAN 0x00ad72f0
-extern i32 g_unk00ad72f0;
 
 // FUNCTION: LEGOBATMAN 0x006c05d0
 void Unk_006c05d0(void) { g_unk00ad72f0 = 0; }
@@ -1291,6 +1352,25 @@ void MenuUpdateNotEnoughSpace(MENU *menu) {
   }
 }
 
+// from saga-pc gameapi/gamemenuall.cpp
+// FUNCTION: LEGOBATMAN 0x006c0780
+void MenuUpdateNoMemoryCard(MENU *menu) {
+  if (menu->confirm_pressed != 0) {
+    MenuSFX = g_Unk0099e394;
+    if (menu->selected_row == 0) {
+      BackupMenu();
+    } else {
+      BackupMenuNoFn();
+      NewMenuBatte(0x3f9, 1, -1);
+    }
+  }
+  if (menu->cancel_pressed != 0) {
+    MenuSFX = g_Unk0099e394;
+    BackupMenuNoFn();
+    NewMenuBatte(0x3f9, 1, -1);
+  }
+}
+
 // FUNCTION: LEGOBATMAN 0x006c07f0
 void Unk_006c07f0(void) {}
 
@@ -1313,6 +1393,30 @@ void MenuUpdateFormatting(MENU *menu) {
   }
 }
 
+// GLOBAL: LEGOBATMAN 0x00ad73ac
+extern i32 memcard_deletestarted;
+
+// from saga-pc gameapi/gamemenuall.cpp
+// FUNCTION: LEGOBATMAN 0x006c0960
+void MenuUpdateDeleteConfirm(MENU *menu) {
+  if (menu->confirm_pressed != 0) {
+    MenuSFX = g_Unk0099e394;
+    if (menu->selected_row == 1) {
+      BackupMenu();
+    } else {
+      memcard_slot = -1;
+      memcard_deleteneeded = 1;
+      memcard_deletestarted = 0;
+      BackupMenuNoFn();
+      BackupMenuNoFn();
+      NewMenuBatte(0x3f7, 0, -1);
+    }
+  } else if (menu->cancel_pressed != 0) {
+    MenuSFX = g_Unk0099e394;
+    BackupMenu();
+  }
+}
+
 extern f32 memcard_deleteresult_delay;
 
 // from saga-pc gameapi/gamemenuall.cpp
@@ -1326,6 +1430,148 @@ void MenuUpdateDeleting(MENU *menu) {
     }
   }
   if (memcard_deleteresult_delay <= 0.0f) {
+    BackupMenu();
+  }
+}
+
+// from saga-pc gameapi/gamemenuall.cpp
+// FUNCTION: LEGOBATMAN 0x006c0a40
+void MenuUpdateSaveConfirm(MENU *menu) {
+  if (menu->confirm_pressed != 0) {
+    MenuSFX = g_Unk0099e394;
+    if (menu->selected_row == 1) {
+      BackupMenu();
+    } else {
+      memcard_saveneeded = 1;
+      memcard_savestarted = 0;
+      memcard_savefailed = 0;
+      BackupMenuNoFn();
+      NewMenuBatte(0x3f1, 0, -1);
+    }
+  } else if (menu->cancel_pressed != 0) {
+    BackupMenu();
+    MenuSFX = g_Unk0099e394;
+  }
+}
+
+// GLOBAL: LEGOBATMAN 0x00ad7388
+extern i32 memcard_savestarted;
+// GLOBAL: LEGOBATMAN 0x00ad73d4
+extern f32 memcard_savemessage_delay;
+// GLOBAL: LEGOBATMAN 0x00ad73e8
+extern f32 memcard_saveresult_delay;
+// GLOBAL: LEGOBATMAN 0x00ad7414
+extern i32 g_saveUnk00ad7414;
+
+// from saga-pc gameapi/gamemenuall.cpp
+// FUNCTION: LEGOBATMAN 0x006c0ab0
+void MenuUpdateSaving(MENU *menu) {
+  if (memcard_saveneeded != 0) {
+    memcard_savemessage_delay = 1.5f;
+  }
+  if (memcard_saveneeded != 0 || memcard_savestarted != 0 ||
+      memcard_savemessage_delay > 0.0f) {
+    memcard_saveresult_delay = 1.5f;
+    if (memcard_saveneeded != 0 &&
+        (memcard_cardchanged != 0 || saveload_cardtype == -1)) {
+      memcard_saveneeded = 0;
+      memcard_savefailed = 1;
+    }
+  }
+  if (memcard_saveresult_delay <= 0.0f) {
+    if (memcard_savefailed != 0) {
+      BackupMenu();
+    } else if (g_saveUnk00ad7414 != 0 && g_saveSlotPrev != -1) {
+      BackupMenuNoFn();
+      BackupMenuNoFn();
+      NewMenuBatte(0x3f2, 1, -1);
+    } else {
+      BackupMenuNoFn();
+      BackupMenu();
+    }
+  }
+}
+
+void FUN_006c0480(MENU *menu);
+// GLOBAL: LEGOBATMAN 0x00ad33f0
+extern i32 g_unk00ad33f0[];
+// GLOBAL: LEGOBATMAN 0x00ad7368
+extern i32 g_unk00ad7368;
+
+// from saga-pc gameapi/gamemenuall.cpp
+// FUNCTION: LEGOBATMAN 0x006c0c20
+void FUN_006c0c20(MENU *menu) {
+  if (memcard_cardchanged != 0 || saveload_cardtype != 2) {
+    FUN_006c0480(menu);
+    return;
+  }
+  if (menu->confirm_pressed != 0) {
+    MenuSFX = g_Unk0099e394;
+    if (menu->selected_row == 0) {
+      g_unk00ad7368 = menu->selected_column - menu->first_column;
+      if (g_unk00ad33f0[g_unk00ad7368] != 0) {
+        NewMenuBatte(0x3f5, 1, -1);
+      } else {
+        MenuSFX = g_Unk0099e39c;
+      }
+    } else if (menu->selected_row == menu->last_row) {
+      NewMenuBatte(0x3f9, 1, -1);
+    }
+  }
+}
+
+// from saga-pc gameapi/gamemenuall.cpp
+// FUNCTION: LEGOBATMAN 0x006c0cb0
+void MenuUpdateLoadConfirm(MENU *menu) {
+  if (menu->confirm_pressed != 0) {
+    MenuSFX = g_Unk0099e394;
+    if (menu->selected_row == 1) {
+      BackupMenu();
+    } else {
+      MenuLoadStarted = 1;
+      memcard_loadneeded = 1;
+      memcard_loadstarted = 0;
+      memcard_loadfailed = 0;
+      memcard_loadcorrupt = 0;
+      BackupMenuNoFn();
+      NewMenuBatte(0x3f6, 0, -1);
+    }
+  } else if (menu->cancel_pressed != 0) {
+    MenuSFX = g_Unk0099e394;
+    BackupMenu();
+  }
+}
+
+// GLOBAL: LEGOBATMAN 0x00ad73d0
+extern f32 memcard_loadmessage_delay;
+// GLOBAL: LEGOBATMAN 0x00ad73e4
+extern f32 memcard_loadresult_delay;
+
+// from saga-pc gameapi/gamemenuall.cpp
+// FUNCTION: LEGOBATMAN 0x006c0d30
+void MenuUpdateLoading(MENU *menu) {
+  if (memcard_loadneeded != 0) {
+    memcard_loadmessage_delay = 1.5f;
+  }
+  if (memcard_loadneeded != 0 || memcard_loadstarted != 0 ||
+      memcard_loadmessage_delay > 0.0f) {
+    memcard_loadresult_delay = 1.5f;
+    if (memcard_loadneeded != 0 &&
+        (memcard_cardchanged != 0 || saveload_cardtype == -1)) {
+      memcard_loadneeded = 0;
+      memcard_loadfailed = 1;
+    }
+  }
+  if (memcard_loadresult_delay <= 0.0f) {
+    if (memcard_loadfailed == 0 && memcard_loadcorrupt == 0) {
+      if (g_saveUnk00ad7414 != 0 && g_saveSlotPrev != -1) {
+        BackupMenuNoFn();
+        BackupMenuNoFn();
+        NewMenuBatte(0x3f2, 1, -1);
+        return;
+      }
+      BackupMenuNoFn();
+    }
     BackupMenu();
   }
 }
@@ -1361,6 +1607,71 @@ void Unk_006c0e40(MENU *menu) {
   } else if (menu->cancel_pressed != 0) {
     BackupMenu();
     MenuSFX = g_Unk0099e394;
+  }
+}
+
+// from saga-pc gameapi/gamemenuall.cpp
+// FUNCTION: LEGOBATMAN 0x006c0e90
+void FUN_006c0e90(MENU *menu) {
+  if (menu->confirm_pressed != 0) {
+    if (menu->selected_row == 0) {
+      MenuSFX = g_Unk0099e394;
+      if ((i32)MenuInfo[((MENU *)&GameMenu[GameMenuLevel - 1])->menu].data[0] ==
+          0x3e8) {
+        BackupMenuNoFn();
+        NewMenuBatte(0x3f8, 1, -1);
+      } else if ((i32)MenuInfo[((MENU *)&GameMenu[GameMenuLevel - 1])->menu]
+                     .data[0] == 0x3f4) {
+        BackupMenuNoFn();
+        NewMenuBatte(0x3f9, 1, -1);
+      } else {
+        BackupMenu();
+      }
+    } else {
+      MenuSFX = g_Unk0099e394;
+      BackupMenuNoFn();
+      NewMenuBatte(0x3ee, 1, -1);
+    }
+  } else if (menu->cancel_pressed != 0) {
+    MenuSFX = g_Unk0099e394;
+    BackupMenuNoFn();
+    NewMenuBatte(0x3ee, 1, -1);
+  }
+}
+
+// GLOBAL: LEGOBATMAN 0x00ad341c
+extern i32 g_unk00ad341c;
+
+// FUNCTION: LEGOBATMAN 0x006c0f40
+void FUN_006c0f40(MENU *menu) {
+  g_unk00ad72e0 = 3;
+  menu->previous_item = g_unk00ad72e0;
+  switch (g_unk00ad72e0) {
+  case 7:
+    if (menu->confirm_pressed != 0) {
+      g_unk00ad72e0 = 3;
+      MenuSFX = g_Unk0099e394;
+      BackupMenu();
+      return;
+    }
+    break;
+  case 0:
+    if (g_unk00ad341c == 1) {
+      g_unk00ad72f4 = 1;
+      Menu_LastFlow = 1;
+    }
+    break;
+  }
+  if (g_unk00ad72e0 == 3) {
+    BackupMenu();
+    return;
+  }
+  if (g_unk00ad72e0 != menu->previous_item) {
+    if (g_unk00ad72e0 != 0) {
+      MenuAlpha = 0.0f;
+      MenuA = 0;
+    }
+    menu->time_04 = 0.0f;
   }
 }
 
@@ -1488,6 +1799,35 @@ extern unsigned short *g_txt_PC_FORMATTINGCOMPLETE;
 extern unsigned short *g_txt_PC_DELETECOMPLETE;
 extern unsigned short *g_txt_PC_NOTENOUGHSPACE;
 extern unsigned short *g_txt_PC_CONTROLLERREMOVED;
+
+struct PrimMtl;
+void FUN_006f5b20(u32 primitive_type, u32 vertex_format, PrimMtl *material);
+void NuPrim2DAddXYZ(f32 x, f32 y, f32 z);
+void NuPrimFlushCount(void);
+// GLOBAL: LEGOBATMAN 0x00ad7478
+extern i32 MenuMemCardFade;
+
+// from saga-pc gameapi/gamemenuall.cpp
+// FUNCTION: LEGOBATMAN 0x006c1140
+void MenuDrawMemCardFade(void) {
+  if (FUN_006c1050()) {
+    if (MenuMemCardFade < 0x80) {
+      MenuMemCardFade += 8;
+    }
+  } else if (MenuMemCardFade > 0) {
+    MenuMemCardFade -= 5;
+  }
+  if (MenuMemCardFade > 0) {
+    NuPrimPushCoordSystemInline(2);
+    FUN_006f5b20(0x10, 5, (PrimMtl *)MenuFadeMtl);
+    NuPrim2DAddCLR(MenuMemCardFade << 24);
+    NuPrim2DAddXYZ(0.0f, 0.0f, 0.0f);
+    NuPrim2DAddCLR(MenuMemCardFade << 24);
+    NuPrim2DAddXYZ(1.0f, 1.0f, 0.0f);
+    NuPrimFlushCount();
+    NuPrimPopCoordSystemInline();
+  }
+}
 
 // FUNCTION: LEGOBATMAN 0x006c1200
 void MenuLoadTechnicalStrings(char *filepath, char *language, VARIPTR *buffer,

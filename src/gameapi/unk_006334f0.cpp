@@ -324,6 +324,28 @@ void Unk_InlineUser_00633e40(u8 *codes, i32 *out) {
   out[0] = FindPickupTypeIndex(codes[0]);
   out[1] = FindPickupTypeIndex(codes[1]);
 }
+float NuVecDistSqr(nuvec_s *a, nuvec_s *b, nuvec_s *d);
+
+// FUNCTION: LEGOBATMAN 0x00633e70
+Unk_WorldInfo5220Entry *FUN_00633e70(WORLDINFO_s *world, nuvec_s *position,
+                                     f32 *distance_squared) {
+  Unk_WorldInfo5220Entry *pickup = world->p5220->list;
+  Unk_WorldInfo5220Entry *nearest = NULL;
+  f32 best_distance = 1000000000.0f;
+  f32 distance;
+  i32 index;
+  for (index = 0; index < world->p5220->count; ++index, ++pickup) {
+    distance = NuVecDistSqr(position, &pickup->position, NULL);
+    if (distance < best_distance) {
+      best_distance = distance;
+      nearest = pickup;
+    }
+  }
+  if (distance_squared != NULL) {
+    *distance_squared = best_distance;
+  }
+  return nearest;
+}
 struct MISSIONSYS_s;
 // GLOBAL: LEGOBATMAN 0x00acd7f8
 extern MISSIONSYS_s *MissionSys;

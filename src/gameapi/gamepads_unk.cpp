@@ -22,6 +22,18 @@ extern VARIPTR permbuffer_base;
 
 extern VARIPTR permbuffer_ptr;
 
+// GLOBAL: LEGOBATMAN 0x00a958b8
+extern u32 g_unk00a958b8;
+// GLOBAL: LEGOBATMAN 0x00a958c0
+extern u32 g_unk00a958c0;
+extern i32 g_unk00935480;
+
+// FUNCTION: LEGOBATMAN 0x0059ef70
+u32 FUN_0059ef70(void) { return g_unk00a958c0 - g_unk00a958b8; }
+
+// FUNCTION: LEGOBATMAN 0x0059ef80
+i32 FUN_0059ef80(void) { return g_unk00935480; }
+
 // from saga-pc legoapi/buffers.cpp
 // FUNCTION: LEGOBATMAN 0x0059ef90
 void StartPerm(void) {
@@ -71,10 +83,6 @@ void EndPerm(void) {
   g_wi1_end = superbuffer_end.addr;
   editbuffer_end.addr = superbuffer_end.addr - (u32)EDITBUFFERENDSIZE;
 }
-// GLOBAL: LEGOBATMAN 0x00a958b8
-extern u32 g_unk00a958b8;
-// GLOBAL: LEGOBATMAN 0x00a958c0
-extern u32 g_unk00a958c0;
 // GLOBAL: LEGOBATMAN 0x00ab3ae8
 extern u32 g_unk00ab3ae8;
 // GLOBAL: LEGOBATMAN 0x00ab3aec
@@ -1284,6 +1292,42 @@ void PlayFootStepSfx(GameObject_s *object_) {
   }
 }
 
+#include "../nu2api/numath/nuvec4.h"
+
+extern i32 NuRndrSetSpecularLightPS(const NUVEC *direction,
+                                    const NUVEC4 *intensity);
+
+// GLOBAL: LEGOBATMAN 0x029f1bdc
+extern NUVEC g_unk029f1bdc;
+// GLOBAL: LEGOBATMAN 0x029f1be8
+extern i32 g_unk029f1be8;
+// GLOBAL: LEGOBATMAN 0x029f1bec
+extern NUVEC4 g_unk029f1bec;
+// GLOBAL: LEGOBATMAN 0x029f1bfc
+extern i32 g_unk029f1bfc;
+
+// FUNCTION: LEGOBATMAN 0x005a1670
+static void FUN_005a1670(const NUVEC *direction, const NUVEC4 *intensity) {
+  if (direction != NULL) {
+    g_unk029f1bdc = *direction;
+    g_unk029f1be8 = 0;
+  } else {
+    g_unk029f1be8 = 1;
+  }
+  if (intensity != NULL) {
+    g_unk029f1bec = *intensity;
+    g_unk029f1bfc = 1;
+  } else {
+    g_unk029f1bfc = 0;
+  }
+  NuRndrSetSpecularLightPS(direction, intensity);
+}
+
+// Keeps FUN_005a1670 alive and static until its caller is in this file.
+void Unk_InlineUser_005a1670(const NUVEC *direction, const NUVEC4 *intensity) {
+  FUN_005a1670(direction, intensity);
+}
+
 // FUNCTION: LEGOBATMAN 0x005a1fb0
 void GameCam_NewShake(GAMECAMERA_s *camera, float amount, float duration,
                       float speed) {
@@ -1629,6 +1673,13 @@ extern u32 g_unk0095f74c;
 
 // FUNCTION: LEGOBATMAN 0x005a3260
 void Unk_005a3260(void) {}
+
+// FUNCTION: LEGOBATMAN 0x005a3270
+void FUN_005a3270(f32 *v) {
+  v[0] = 0.0f;
+  v[1] = 0.0f;
+  v[2] = 0.0f;
+}
 
 // FUNCTION: LEGOBATMAN 0x005a3280
 i32 Unk_005a3280(void) { return 0; }

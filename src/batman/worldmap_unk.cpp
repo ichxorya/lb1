@@ -292,6 +292,15 @@ i32 Unk_005184f0_s::Get() { return value; }
 // FUNCTION: LEGOBATMAN 0x00518500
 void Depth_00518500::StepDepth() { depth = (f32)(depth - (f64)0.05f); }
 
+struct Unk_00518520_s {
+  u8 unk_00[0x338];
+  f32 value; // 0x338
+  void Clear();
+};
+
+// FUNCTION: LEGOBATMAN 0x00518520
+void Unk_00518520_s::Clear() { value = 0.0f; }
+
 // FUNCTION: LEGOBATMAN 0x00518530
 bool Field20_00518530::Has20() { return field20 != 0; }
 

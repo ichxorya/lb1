@@ -335,7 +335,9 @@ struct BuildItAnimData {
   NUMTX end_mtx;   // 0x40
   NUMTX draw_mtx;  // 0x80
   f32 wobble_time; // 0xc0
-  u32 pad_c4;
+  u8 pad_c4[2];
+  u8 was_drawn; // 0xc6
+  u8 pad_c7;
 };
 
 struct BuildItPiece {
@@ -948,6 +950,60 @@ void GizBuildIts_EarlyUpdate(void *world, void *sys_ptr, f32 dt) {
 
 void GizBuildIts_Draw(void *world, void *sys, f32 dt);
 
+void ResetShadowMapRendering(void);
+void EnableShadowMapRendering(i32 enable);
+void GameAnimSet_DrawReflection(struct GAMEANIMSET_s *set, i32 axis, f32 offset,
+                                NUMTX *matrix);
+// GLOBAL: LEGOBATMAN 0x00abe214
+extern void (*g_unk00abe214)(WORLDINFO_s *world, GIZBUILDIT *buildit,
+                             i32 reflect);
+
+// FUNCTION: LEGOBATMAN 0x005cca60
+void GizBuildIts_Draw(void *world_ptr, void *sys_ptr, f32 dt) {
+  WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+  GIZBUILDITSYS *sys = (GIZBUILDITSYS *)sys_ptr;
+  NUMTX matrix;
+  if (sys == NULL)
+    return;
+  GIZBUILDIT *buildit = sys->buildits;
+  for (i32 i = 0; i < sys->count; i++, buildit++) {
+    if (!buildit->visible ||
+        (buildit->room_index >= 0 && world->p2ad8[buildit->room_index] == 0))
+      continue;
+    if (!(buildit->flags76 & 0x400))
+      ResetShadowMapRendering();
+    else
+      EnableShadowMapRendering(0);
+    if (g_unk00abe214 != NULL)
+      g_unk00abe214(world, buildit, buildit->flags76 & 0x100);
+    if (buildit->p18 != NULL) {
+      BUILDITANIMSET *set = (BUILDITANIMSET *)buildit->parts;
+      if (set == NULL)
+        continue;
+      f32 reflection_height = 0.0f;
+      if ((buildit->flags76 & 0x100) && set->objects != NULL &&
+          set->objects->data != NULL)
+        reflection_height = buildit->f50 + set->objects->data->start_mtx.m31;
+      for (BUILDITANIMOBJ *object = set->objects; object != NULL;
+           object = object->next) {
+        BuildItAnimData *data = object->data;
+        matrix = data->draw_mtx;
+        data->was_drawn = (u8)NuSpecialDrawAt(&object->special, &matrix);
+        if ((buildit->flags76 & 0x100) && !(object->pad20 & 2) &&
+            MatrixReflection(&data->draw_mtx, 2, reflection_height,
+                             WORLD->current_level->reflect_y, &matrix))
+          NuSpecialDrawAt(&object->special, &matrix);
+      }
+    } else {
+      ResetShadowMapRendering();
+      if (buildit->flags76 & 0x100)
+        GameAnimSet_DrawReflection((struct GAMEANIMSET_s *)buildit->parts, 2,
+                                   buildit->f50, NULL);
+    }
+  }
+  ResetShadowMapRendering();
+}
+
 struct KPMtx {
   f32 m[16];
 };
@@ -1383,7 +1439,47 @@ i32 GizBuildIts_Load(void *world_ptr, void *sys_ptr) {
   }
   return 1;
 }
-void GizmoBuildit_Activate(GIZMO *gizmo, i32 active);
+struct SetPosSpecial;
+void NuSpecialSetDrawPos(SetPosSpecial *special, f32 *position);
+i32 GameAnimSet_JumpToStart(struct GAMEANIMSET_s *set);
+
+// FUNCTION: LEGOBATMAN 0x005cd460
+void GizmoBuildit_Activate(GIZMO *gizmo, i32 active) {
+  if (gizmo == NULL)
+    return;
+  GIZBUILDIT *buildit = (GIZBUILDIT *)gizmo->object;
+  buildit->active = active != 0;
+  if (!buildit->active)
+    return;
+  if (buildit->flags76 & 0x200)
+    buildit->b9 = 0;
+  if (buildit->p18 == NULL)
+    GameAnimSet_JumpToStart((struct GAMEANIMSET_s *)buildit->parts);
+  i32 reward_released = buildit->b9;
+  GizBuildit_Reset(buildit, NULL);
+  buildit->b9 = reward_released != 0;
+  if (!(buildit->flags76 & 0x40) || GizBuildit_AutoBuildPosFn == NULL)
+    return;
+  nuvec_s position;
+  if (!GizBuildit_AutoBuildPosFn(NULL, &buildit->start_position, &position,
+                                 NULL))
+    return;
+  buildit->step_timer = buildit->step_duration = 0.3f;
+  for (i32 i = 0; i < buildit->anim_object_count; i++) {
+    if (buildit->p18 != NULL) {
+      BuildItAnimData *data = ((BUILDITANIMOBJ **)buildit->p14)[i]->data;
+      *(nuvec_s *)&data->draw_mtx.m30 = position;
+    } else {
+      NuSpecialSetDrawPos(
+          (SetPosSpecial *)&((BUILDITANIMOBJ **)buildit->p14)[i]->special,
+          &position.x);
+    }
+    AddGameDebris(WORLD->p138,
+                  g_unk00960a2c[qrand() / (0xffff / g_unk00960a28 + 1)],
+                  &position);
+  }
+}
+
 void GizBuildIts_LateUpdate(void *world, void *sys, f32 dt);
 
 // GLOBAL: LEGOBATMAN 0x00960a3c

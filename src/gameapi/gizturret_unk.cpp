@@ -29,7 +29,9 @@ typedef struct GIZTURRET_s {
   i32 i6c;        // 0x6c
   i32 i70;        // 0x70
   nuvec_s v74[6]; // 0x74
-  u8 padbc[0xec - 0xbc];
+  u8 padbc[0xe4 - 0xbc];
+  void *opponent; // 0xe4
+  u8 pade8[0xec - 0xe8];
   f32 fec; // 0xec
   f32 ff0; // 0xf0
   f32 ff4; // 0xf4
@@ -84,8 +86,8 @@ typedef struct GIZTURRETSYS_s {
 } GIZTURRETSYS_s;
 
 typedef struct GIZTURRETPROGRESS_s {
-  u32 visible[2]; // 0x00
-  u32 active[2];  // 0x08
+  u32 active[2];  // 0x00
+  u32 visible[2]; // 0x08
   u32 a10[2];     // 0x10
   u32 a18[2];     // 0x18
   u32 a20[2];     // 0x20
@@ -98,6 +100,17 @@ void *GizmoBufferAlloc(VARIPTR *buf, VARIPTR *buf_end, i32 size);
 void Unk00604f10(void *parts, i32 visible);
 i16 Unk005de820(void *world, i32 id);
 extern "C" int sprintf(char *buf, const char *fmt, ...);
+extern "C" void NuSpecialSetVisibility(void *special_ptr, i32 visible);
+void *GameBufferAlloc(variptr_u *buf, variptr_u *buf_end, i32 size);
+struct GAMEANIMOBJPOOL_s;
+struct GAMEANIMSYS_s;
+struct GAMEANIMSET_s;
+GAMEANIMOBJPOOL_s *GameAnimSet_CreateObjectPool(variptr_u *buf, variptr_u *end,
+                                                i32 object_data_size,
+                                                i32 capacity);
+GAMEANIMSET_s *GameAnimSet_Create(variptr_u *buf, variptr_u *buf_end,
+                                  GAMEANIMOBJPOOL_s *object_pool,
+                                  GAMEANIMSYS_s *system);
 
 // GLOBAL: LEGOBATMAN 0x00ad1fec
 extern char GizTurret_OutputNameBuf[];
@@ -291,6 +304,24 @@ void GizTurrets_AddLevelSfx(void *, void *system_ptr, i32 *sfx_ids,
   }
 }
 
+// FUNCTION: LEGOBATMAN 0x00660030
+void *GizTurrets_ReserveBufferSpace(WORLDINFO_s *world) {
+  GIZTURRETSYS_s *system = (GIZTURRETSYS_s *)GameBufferAlloc(
+      &world->buf104, &world->bufEnd108, sizeof(GIZTURRETSYS_s));
+  system->max = world->current_level->max_turrets;
+  system->turrets = (GIZTURRET_s *)GameBufferAlloc(
+      &world->buf104, &world->bufEnd108, system->max * sizeof(GIZTURRET_s));
+  system->pool = GameAnimSet_CreateObjectPool(&world->buf104, &world->bufEnd108,
+                                              4, system->max * 2);
+  for (i32 i = 0; i < system->max; ++i) {
+    system->turrets[i].parts = GameAnimSet_Create(
+        &world->buf104, &world->bufEnd108, (GAMEANIMOBJPOOL_s *)system->pool,
+        world->game_anim_sys);
+  }
+  *(GIZTURRETSYS_s **)((char *)world + 0x47cc) = system;
+  return system;
+}
+
 // FUNCTION: LEGOBATMAN 0x006600f0
 void GizTurret_Activate(GIZMO *gizmo, i32 active) {
   if (gizmo != NULL) {
@@ -474,18 +505,35 @@ static void GizTurret_ResetState(TurretResetView *t, TurretResetWorld *world) {
   }
 }
 
-struct TurretResetList {
-  TurretResetView **items;
-  char pad4[4];
-  u16 count;
-};
-
-// Keeps GizTurret_ResetState alive and static until its caller (0x00660400)
-// is in this file.
-void Unk_InlineUser_00660250(TurretResetWorld *world, TurretResetList *list) {
-  u16 i;
-  for (i = 0; i < list->count; i++) {
-    GizTurret_ResetState(list->items[0], world);
+// FUNCTION: LEGOBATMAN 0x00660400
+void GizTurrets_ResetAll(TurretResetWorld *world, GIZTURRETSYS_s *system,
+                         void *progress_pointer) {
+  GIZTURRETPROGRESS *progress = (GIZTURRETPROGRESS *)progress_pointer;
+  GIZTURRET_s *turret = system->turrets;
+  for (i32 index = 0; index < system->count; ++index, ++turret) {
+    GizTurret_ResetState((TurretResetView *)turret, world);
+    if (progress != NULL && index < 64) {
+      i32 word = index / 32;
+      u32 bit = 1 << (index & 31);
+      turret->visible = (progress->visible[word] & bit) != 0;
+      turret->active = (progress->active[word] & bit) != 0;
+      turret->b3 = (progress->a10[word] & bit) != 0;
+      turret->b4 = (progress->a18[word] & bit) != 0;
+      turret->b5 = (progress->a20[word] & bit) != 0;
+      turret->b10 = (progress->a28[word] & bit) != 0;
+      if (progress->shots[index] != 0xff) {
+        turret->b12e = progress->shots[index];
+      }
+    }
+    TurretResetSet *set = (TurretResetSet *)turret->parts;
+    if (set != NULL) {
+      for (TurretResetObj *object = set->objects; object != NULL;
+           object = object->next) {
+        if (object->data->kind == 3) {
+          NuSpecialSetVisibility(object->special, turret->b5);
+        }
+      }
+    }
   }
 }
 
@@ -529,6 +577,12 @@ char *GizTurret_FindTargetObject(void *unused, char *turret) {
   return result;
 }
 
+WORLDINFO_s *WorldInfo_CurrentlyActive(void);
+// GLOBAL: LEGOBATMAN 0x00aca574
+extern i32 g_unk00aca574;
+// GLOBAL: LEGOBATMAN 0x0095f624
+extern void *GameCam;
+
 // FUNCTION: LEGOBATMAN 0x00660710
 void GizTurret_CalculateInterceptVector(nuvec_s *origin, numtx_s *matrix,
                                         nuvec_s *target, nuvec_s *velocity,
@@ -571,6 +625,31 @@ void GizTurret_CalculateInterceptVector(nuvec_s *origin, numtx_s *matrix,
       *velocity_out = *origin;
     }
   }
+}
+
+// FUNCTION: LEGOBATMAN 0x00661600
+i32 GizTurrets_UpdateHint(void *hint) {
+  WORLDINFO_s *world = WorldInfo_CurrentlyActive();
+  GIZTURRETSYS_s *system = *(GIZTURRETSYS_s **)((char *)world + 0x47cc);
+  if (world->area != NULL && (*((u8 *)world->area + 0x7c) & 0x40) != 0) {
+    return 0;
+  }
+  if (g_unk00aca574 != 0) {
+    return 0;
+  }
+  if (system != NULL) {
+    GIZTURRET_s *turret = system->turrets;
+    for (i32 index = 0; index < system->count; ++index, ++turret) {
+      if (turret->active && turret->visible &&
+          (turret->flags108 & 0x4000) != 0 && (turret->flags108 & 0x10) == 0 &&
+          turret->opponent != NULL &&
+          NuVecDistSqr((nuvec_s *)((char *)GameCam + 0x11c), &turret->position,
+                       NULL) < 36.0f) {
+        return 1;
+      }
+    }
+  }
+  return 0;
 }
 
 // FUNCTION: LEGOBATMAN 0x006616b0
@@ -859,8 +938,8 @@ void *GizTurrets_AllocateProgressData(VARIPTR *buf, VARIPTR *buf_end) {
 void GizTurrets_ClearProgress(void *world, void *progress_ptr) {
   GIZTURRETPROGRESS *progress = (GIZTURRETPROGRESS *)progress_ptr;
   if (progress != NULL) {
-    memset(progress->visible, 0xff, sizeof(progress->visible));
     memset(progress->active, 0xff, sizeof(progress->active));
+    memset(progress->visible, 0xff, sizeof(progress->visible));
     memset(progress->a10, 0, sizeof(progress->a10));
     memset(progress->a18, 0, sizeof(progress->a18));
     memset(progress->a20, 0, sizeof(progress->a20));
@@ -1026,7 +1105,6 @@ extern "C" i32 FUN_005ae160(void);
 void GameCam_Judder(void *camera, f32 amount, i32 axis, nuvec_s *source);
 void NewRumbleAllPlayers(f32 strength, f32 duration, i32 frames, i32 a);
 void GameAnimSet_SetVisibility(void *set, i32 visibility);
-extern "C" void NuSpecialSetVisibility(void *special_ptr, i32 visible);
 nuvec_s *NuSpecialGetDrawPos(void *sp);
 void GizmoBlowUpTypeBlowUp(void *world, i32 type_index, nuvec_s *pos);
 void FUN_00604320(void *set, nuvec_s *a, void *b, i32 c, i32 d, i32 e, i32 f);
@@ -1039,7 +1117,6 @@ void AddPickups(i32 coins, i32 hearts, i32 torpedoes, i32 powerups,
                 i32 random_types, i32 panel);
 void Hint_SetComplete(i32 id);
 void NewBuzz(void *pad, f32 duration, i32 a);
-extern void *GameCam;
 extern nuvec_s g_unk0095fd20;
 extern i32 g_unk00960d98;
 extern Unk661d60Player *Player[];

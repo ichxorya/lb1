@@ -108,6 +108,11 @@ Custom register conventions of statics, ebx/esi/edi arguments, and stack vs regi
   unannotated `Unk_InlineUser_<addr>` caller; a caller without `static` changes
   nothing. `tools/permute.py` tries this first. Works above 0x51c580 too, even
   for functions our source calls from two files (0x611850; cause unknown).
+- [confirmed] **A tiny accessor that takes its pointer in `eax`** (`mov eax,[eax+N];
+  ret` or `add eax,8; ret`) with no caller in the source: `static
+  __declspec(noinline)` plus one unannotated `Unk_InlineUser_<addr>` caller.
+  `noinline` does not bring back the stack arguments of a `static` (0x692ad0,
+  0x6e5450, 0x694a90, 0x60fdd0).
 - [confirmed] **Static stand-in for a callee in another file**: put an unannotated
   `static` copy of its body above the caller and the caller's whole register
   allocation follows (0x6f5e60 with 0x6e7020 and 0x6e5cf0; 0x6b2d00; 0x6ec3c0 with

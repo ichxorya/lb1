@@ -92,7 +92,10 @@ public:
   i32 FUN_0052bac0();
   void FUN_0052b150(char *target, D3DTEXTUREFILTERTYPE filter);
   void FUN_0052ab90();
+  void FUN_0052a890();
   void FUN_0052a9a0();
+  void FUN_0052aab0();
+  void FUN_0052ab20();
   i32 FUN_0052bae0();
   void FUN_0052d040();
   void FUN_0052b7b0();
@@ -104,6 +107,7 @@ public:
   void FUN_0052ddc0(char skip);
   void FUN_0052df40(u32 color);
   void FUN_0052e2d0();
+  void FUN_0052e160();
   void BuildDeviceFromResolution(i32 reposition);
 
   i32 f0;                   // 0x000
@@ -302,6 +306,17 @@ struct Unk_00529f90_s {
 
 // FUNCTION: LEGOBATMAN 0x00529f90
 Unk_00529f90_s *Unk_00529f90_s::Get() { return this; }
+
+struct Unk_00529fa0_s {
+  f32 m[16];
+  Unk_00529fa0_s *Set(f32 *src);
+};
+
+// FUNCTION: LEGOBATMAN 0x00529fa0
+Unk_00529fa0_s *Unk_00529fa0_s::Set(f32 *src) {
+  NuMtxCopyInline(m, src);
+  return this;
+}
 
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc nu2api/hardware_dispatch.cpp
@@ -651,6 +666,15 @@ void CD3DCore::ApplyAspectMode(i32 mode) {
   g_unkadf658 = v;
 }
 
+struct Unk_0052a2c0_s {
+  u8 unk_00[0x674];
+  u16 value; // 0x674
+  void Set(u16 v);
+};
+
+// FUNCTION: LEGOBATMAN 0x0052a2c0
+void Unk_0052a2c0_s::Set(u16 v) { value = v; }
+
 struct Unk_0052a2d0_s {
   u8 unk_00[0x8];
   i32 value; // 0x8
@@ -686,6 +710,15 @@ u16 PC_EFFECT_SURFACE::GetWidth() { return width; }
 // from saga-pc nu2api/nu3d_pc_includes.cpp
 // FUNCTION: LEGOBATMAN 0x0052a310
 u16 PC_EFFECT_SURFACE::GetHeight() { return height; }
+
+// GLOBAL: LEGOBATMAN 0x009d10c4
+extern i32 g_unk009d10c4;
+
+// FUNCTION: LEGOBATMAN 0x0052a320
+i32 FUN_0052a320() { return g_unk009d10c4; }
+
+// FUNCTION: LEGOBATMAN 0x0052a340
+void FUN_0052a340() {}
 
 // The whole CD3DCore layout as its constructor writes it.
 struct CD3DCoreInit {
@@ -925,6 +958,41 @@ i32 CD3DCore::FindNearestMode(unsigned int width, unsigned int height,
   return selected;
 }
 
+// FUNCTION: LEGOBATMAN 0x0052a890
+void CD3DCore::FUN_0052a890() {
+  u32 original = next_mode;
+  i32 index = (i32)original;
+  i32 visited = 0;
+  while (visited != mode_count && modes[index].Width == modes[original].Width &&
+         modes[index].Height == modes[original].Height) {
+    ++index;
+    if (index == mode_count) {
+      index = 0;
+    }
+    ++visited;
+  }
+  i32 first = index;
+  i32 selected = index;
+  i32 reference = index;
+  i32 closest = 1000;
+  while (index < mode_count && modes[index].Width == modes[first].Width &&
+         modes[index].Height == modes[first].Height) {
+    if (modes[index].RefreshRate == modes[original].RefreshRate) {
+      next_mode = index;
+      return;
+    }
+    i32 difference =
+        abs((i32)(modes[index].RefreshRate - modes[reference].RefreshRate));
+    if (difference < closest) {
+      closest = difference;
+      selected = index;
+      reference = index;
+    }
+    ++index;
+  }
+  next_mode = selected;
+}
+
 // FUNCTION: LEGOBATMAN 0x0052a9a0
 void CD3DCore::FUN_0052a9a0() {
   u32 original = next_mode;
@@ -958,6 +1026,42 @@ void CD3DCore::FUN_0052a9a0() {
     --index;
   }
   next_mode = (u32)selected;
+}
+
+// FUNCTION: LEGOBATMAN 0x0052aab0
+void CD3DCore::FUN_0052aab0() {
+  u32 original = next_mode;
+  i32 index = (i32)original;
+  for (i32 visited = 0; visited < mode_count; ++visited) {
+    if (modes[index].Width == modes[original].Width &&
+        modes[index].Height == modes[original].Height &&
+        modes[index].RefreshRate != modes[original].RefreshRate) {
+      next_mode = index;
+      return;
+    }
+    ++index;
+    if (index >= mode_count) {
+      index = 0;
+    }
+  }
+}
+
+// FUNCTION: LEGOBATMAN 0x0052ab20
+void CD3DCore::FUN_0052ab20() {
+  u32 original = next_mode;
+  i32 index = (i32)original;
+  for (i32 visited = 0; visited < mode_count; ++visited) {
+    if (modes[index].Width == modes[original].Width &&
+        modes[index].Height == modes[original].Height &&
+        modes[index].RefreshRate != modes[original].RefreshRate) {
+      next_mode = index;
+      return;
+    }
+    --index;
+    if (index < 0) {
+      index = mode_count - 1;
+    }
+  }
 }
 
 // FUNCTION: LEGOBATMAN 0x0052ab90
@@ -1452,8 +1556,6 @@ extern u8 g_unk0094c0b7;
 extern u8 g_unk0094c0b9;
 // GLOBAL: LEGOBATMAN 0x0094c0bb
 extern u8 g_unk0094c0bb;
-// GLOBAL: LEGOBATMAN 0x009d10c4
-extern i32 g_unk009d10c4;
 
 // FUNCTION: LEGOBATMAN 0x0052b8b0
 void CD3DCore::FUN_0052b8b0() {
@@ -2927,6 +3029,9 @@ void CD3DCore::FUN_0052df40(u32 color) {
   }
   FUN_0052ddc0(0);
 }
+
+// FUNCTION: LEGOBATMAN 0x0052e160
+void CD3DCore::FUN_0052e160() { FUN_0052ddc0(1); }
 
 // FUNCTION: LEGOBATMAN 0x0052e170
 void CD3DCorePresent::FUN_0052e170(const RECT *a, const RECT *b, HWND c,

@@ -383,9 +383,23 @@ void CastPart(PartX *part, f32 time) {
   part->impact_normal = PartImpactNormalPrivate;
 }
 
+extern i32 g_unk0095e160;
+
+// FUNCTION: LEGOBATMAN 0x00583ef0
+void FUN_00583ef0(i32 v) { g_unk0095e160 = v; }
+
 extern u32 partseed;
 // FUNCTION: LEGOBATMAN 0x00583f00
 void NuPartSetSeed(u32 seed) { partseed = seed; }
+
+// FUNCTION: LEGOBATMAN 0x00583f10
+u32 FUN_00583f10(void) { return partseed; }
+
+// GLOBAL: LEGOBATMAN 0x00a3740c
+static f32 partglobaltime;
+
+// FUNCTION: LEGOBATMAN 0x00583f20
+void FUN_00583f20(void) { partglobaltime = 0.0f; }
 
 extern PART_s *Part;
 extern i32 MAXPARTS;
@@ -489,9 +503,6 @@ void FUN_00584270(char *p) {
       (i32)((NuRandFloatSeeded(&partseed) * 2.0 - 1.0) * *(i32 *)(p + 0x124)) +
       *(i32 *)(p + 0x118);
 }
-
-// GLOBAL: LEGOBATMAN 0x00a3740c
-static f32 partglobaltime;
 
 // from saga gameapi/objectsall.cpp
 // FUNCTION: LEGOBATMAN 0x00584300
@@ -750,6 +761,9 @@ char *GetPartName(i32 index) {
     return NULL;
   return part_types[index].name;
 }
+
+// FUNCTION: LEGOBATMAN 0x00584c40
+void FUN_00584c40(void) {}
 
 // FUNCTION: LEGOBATMAN 0x00584c50
 f32 PARTGetTotalOnTime(i32 index) {
@@ -1579,6 +1593,17 @@ void AddDebrisEffect(i32 *key, i32 effect, f32 x, f32 y, f32 z);
 void FUN_0057dd70(i32 handle, f32 value);
 i32 rtlDynamicAllocTemplate(void *set, i32 user_id);
 extern f32 PARTSCALEUPTIME;
+
+// GLOBAL: LEGOBATMAN 0x00969630
+extern f32 g_unk00969630[16];
+
+// FUNCTION: LEGOBATMAN 0x00585f90
+static __declspec(noinline) void FUN_00585f90(f32 *dst) {
+  NuMtxCopyInline(dst, g_unk00969630);
+}
+
+// Keeps FUN_00585f90 alive and static; no caller is known.
+void Unk_InlineUser_00585f90(f32 *dst) { FUN_00585f90(dst); }
 
 // from saga-pc gameapi/objectsall.cpp
 // FUNCTION: LEGOBATMAN 0x00585fa0

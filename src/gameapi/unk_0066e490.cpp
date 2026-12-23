@@ -257,8 +257,8 @@ extern "C++" f32 NuVecDistSqr(nuvec_s *a, nuvec_s *b, nuvec_s *d);
 extern f32 g_unk00851344;
 
 // FUNCTION: LEGOBATMAN 0x0066e8b0
-Unk66e8b0Ent *Unk_0066e8b0(Unk66e8b0List *list, nuvec_s *pos, f32 *out_dist,
-                           i32 filter, u32 mask, Unk66e8b0Ent *only) {
+Unk66e8b0Ent *Plug_FindNearest(Unk66e8b0List *list, nuvec_s *pos, f32 *out_dist,
+                               i32 filter, u32 mask, Unk66e8b0Ent *only) {
   f32 best = g_unk00851344;
   Unk66e8b0Ent *result = 0;
   if (list != 0) {

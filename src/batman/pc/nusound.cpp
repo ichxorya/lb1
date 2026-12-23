@@ -93,6 +93,9 @@ struct Unk_00533d70_s {
 // FUNCTION: LEGOBATMAN 0x00533d70
 i32 Unk_00533d70_s::Get() { return value; }
 
+// FUNCTION: LEGOBATMAN 0x00533d80
+void Unk_00533d80(void *mtx) { g_unk009e6e20 = mtx; }
+
 // FUNCTION: LEGOBATMAN 0x00533d90
 void *FUN_00533d90(void) {
   return g_unk009e6e20 ? g_unk009e6e20 : g_unk029f3d20;
@@ -940,6 +943,12 @@ int NuSoundUnk00535740(int flag) {
 // FUNCTION: LEGOBATMAN 0x00535860
 i32 Unk_00535860(void) { return 1; }
 
+// FUNCTION: LEGOBATMAN 0x00535870
+i32 Unk_00535870(void) {
+  Unk_00533c40();
+  return 0;
+}
+
 // FUNCTION: LEGOBATMAN 0x00535880
 void Unk_00535880(void) {}
 
@@ -1311,6 +1320,18 @@ void Unk_00535b00(void) {}
 
 // FUNCTION: LEGOBATMAN 0x00535b10
 void Unk_00535b10(void) {}
+
+// FUNCTION: LEGOBATMAN 0x00535b30
+i32 Unk_00535b30(void) {
+  Unk_00533c40();
+  return 0;
+}
+
+// FUNCTION: LEGOBATMAN 0x00535b40
+i32 Unk_00535b40(void) {
+  Unk_00533c40();
+  return 0;
+}
 
 // FUNCTION: LEGOBATMAN 0x00535b50
 void Unk_00535b50(void) {}

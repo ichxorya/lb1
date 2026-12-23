@@ -61,6 +61,27 @@ static void VisibilityTransformFour(NUVEC4 *out, NUVEC *point, NUMTX *matrix) {
            matrix->m23 * point->z + matrix->m33;
 }
 
+// FUNCTION: LEGOBATMAN 0x006fd8f0
+static void Unk_006fd8f0(NUVEC *output, const NUVEC *input,
+                         const NUMTX *matrix) {
+  f32 x =
+      input->x * matrix->m00 + input->y * matrix->m10 + input->z * matrix->m20;
+  f32 y =
+      input->x * matrix->m01 + input->y * matrix->m11 + input->z * matrix->m21;
+  f32 z =
+      input->x * matrix->m02 + input->y * matrix->m12 + input->z * matrix->m22;
+  output->z = z;
+  output->x = x;
+  output->y = y;
+}
+
+// Keeps Unk_006fd8f0 alive and static until its caller is in this file.
+void Unk_InlineUser_006fd8f0(NUVEC *output, const NUVEC *input,
+                             const NUMTX *matrix) {
+  Unk_006fd8f0(output, input, matrix);
+  Unk_006fd8f0(output + 1, input + 1, matrix + 1);
+}
+
 // GLOBAL: LEGOBATMAN 0x029ee7b0
 extern NUMTX VisibilityPrimaryWorldMatrix;
 
@@ -104,6 +125,7 @@ struct TbView {
 };
 
 extern "C" void *NuMemAllocFn(int size, const char *file, int line);
+extern "C" void NuMemFreeFn(void *addr, const char *file, int line);
 void Unk_006fceb0(void);
 // GLOBAL: LEGOBATMAN 0x029f1a60
 static TbView *g_timeBarTable[16] = {0};
@@ -192,6 +214,23 @@ i32 NuTimeBarCreateSet(i32 *colours) {
   VARIPTR buffer;
   buffer.addr = 0;
   return CreateTimeBar(NULL, buffer, colours, 16);
+}
+
+// FUNCTION: LEGOBATMAN 0x007176d0
+void NuTimeBarDestroySet(i32 set) {
+  TbView *timebar = g_timeBarTable[set + 1];
+  if (timebar->uses_buffer != 0) {
+    NuMemFreeFn(timebar->a[0], TB_FILE, 0x167);
+    NuMemFreeFn(timebar->a[1], TB_FILE, 0x168);
+    NuMemFreeFn(timebar->a[2], TB_FILE, 0x169);
+    NuMemFreeFn(timebar->a[3], TB_FILE, 0x16a);
+    NuMemFreeFn(timebar->a[4], TB_FILE, 0x16b);
+    NuMemFreeFn(timebar->a[5], TB_FILE, 0x16c);
+    NuMemFreeFn(timebar->a[6], TB_FILE, 0x16d);
+    NuMemFreeFn(timebar->a[7], TB_FILE, 0x16e);
+    NuMemFreeFn(timebar, TB_FILE, 0x170);
+  }
+  g_timeBarTable[set + 1] = NULL;
 }
 
 // FUNCTION: LEGOBATMAN 0x007177b0
@@ -398,6 +437,25 @@ void VisibilityTreeInitialise(void) {
     VisibilityAlternatePlaneMatrix.m22 = -vertical * inverse_vertical;
     VisibilityAlternatePlaneMatrix.m13 = -VisibilityAlternatePlaneMatrix.m12;
     VisibilityAlternatePlaneMatrix.m23 = VisibilityAlternatePlaneMatrix.m22;
+  }
+}
+
+void NuVecSub(NUVEC *out, NUVEC *a, NUVEC *b);
+float NuVecMagSqr(nuvec_s *v);
+
+// GLOBAL: LEGOBATMAN 0x029f3d50
+extern NUVEC g_unk029f3d50;
+
+// FUNCTION: LEGOBATMAN 0x00717d10
+void NuSortByCameraDistance(i32 *index, NUVEC *position, f32 *distances) {
+  NUVEC delta;
+  f32 distance;
+  if (distances[*index] != 0.0f) {
+    NuVecSub(&delta, position, &g_unk029f3d50);
+    distance = NuVecMagSqr(&delta);
+    while (distances[*index] > distance) {
+      ++*index;
+    }
   }
 }
 
@@ -1476,6 +1534,12 @@ extern i32 g_unk029f3ff0;
 // FUNCTION: LEGOBATMAN 0x00719890
 void Unk_00719890(i32 value) { g_unk029f3ff0 = value; }
 
+// GLOBAL: LEGOBATMAN 0x029f3e03
+extern u8 g_unk029f3e03;
+
+// FUNCTION: LEGOBATMAN 0x007198a0
+void Unk_007198a0(u8 value) { g_unk029f3e03 = value; }
+
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc nu2api/nu3d_includes.cpp
 // FUNCTION: LEGOBATMAN 0x007198b0
@@ -1577,7 +1641,13 @@ struct RiaMtx {
 struct RiaAnim {
   RiaMtx matrix;
   char pad40[0x1e];
-  i16 instance_index;
+  u16 instance_index;
+};
+struct RiaInstance {
+  RiaMtx matrix;
+  char pad40[0x48 - 0x40];
+  RiaAnim *anim;
+  char pad4c[0x50 - 0x4c];
 };
 struct RiaSpecial {
   RiaMtx matrix;
@@ -1638,6 +1708,42 @@ extern "C" void ReadInstanceIDs(NUFILE file, NUGSCN *scene) {
   scene->instance_ids = NuMemFileAddr(file);
 }
 
+// from saga-pc nu2api/nu3d_includes.cpp
+// FUNCTION: LEGOBATMAN 0x00719b70
+extern "C" void ReadInstAnimBlock(NUFILE file, NUGSCN *scene) {
+  i32 indexed;
+  i32 i;
+  scene->num_instance_animations = NuFileReadInt(file);
+  indexed = NuFileReadInt(file);
+  scene->instance_animations = (nuinstanim_s *)NuMemFileAddr(file);
+  if (indexed == 0) {
+    RiaAnim *animation = (RiaAnim *)scene->instance_animations;
+    if (animation != NULL) {
+      for (i = 0; i < scene->num_instances; i++) {
+        if (((RiaInstance *)scene->instances)[i].anim != NULL) {
+          ((RiaInstance *)scene->instances)[i].anim = animation;
+          ((RiaInstance *)scene->instances)[i].anim->matrix =
+              ((RiaInstance *)scene->instances)[i].matrix;
+          animation++;
+          ((RiaInstance *)scene->instances)[i].anim->instance_index = i;
+        }
+      }
+    }
+  } else if (scene->instance_animations != NULL) {
+    for (i = 0; i < scene->num_instance_animations; i++) {
+      RiaAnim *animation = &((RiaAnim *)scene->instance_animations)[i];
+      ((RiaInstance *)scene->instances)[animation->instance_index].anim =
+          animation;
+      animation->matrix =
+          ((RiaInstance *)scene->instances)[animation->instance_index].matrix;
+    }
+  }
+  if (scene->num_instance_animations != 0) {
+    scene->instance_animation_matrices =
+        (numtx_s *)Unk_006f04e0(scene->num_instance_animations * 64, 0x10);
+  }
+}
+
 extern i32 g_unk029f4004;
 
 // FUNCTION: LEGOBATMAN 0x00719c70
@@ -1674,8 +1780,48 @@ void NuGScnGetSpecial(PortalRefOut *out, RiaScene *scene, i32 idx) {
   }
 }
 
+#include "nu3d/nuspecial.h"
+
+static __forceinline nuinstanim_s *
+NuSpecialInstAnim(const nuhspecial_s *special) {
+  if (special->special != NULL) {
+    return special->special->instance->animation;
+  }
+  if (special->display_special != NULL) {
+    nuinstanim_s *anim = special->display_special->instance_animation;
+    if (anim != (nuinstanim_s *)-1 && anim != NULL) {
+      return anim;
+    }
+  }
+  return NULL;
+}
+
+// FUNCTION: LEGOBATMAN 0x00719cf0
+void NuSpecialSetInstAnimTime(nuhspecial_s *special, f32 frame) {
+  NUGSCN *scene = (NUGSCN *)special->scene;
+  if (scene == NULL) {
+    return;
+  }
+  nuinstanim_s *animation = NuSpecialInstAnim(special);
+  if (animation != NULL) {
+    animation->ltime = frame;
+    u32 flags = *(u32 *)&animation->flags50;
+    if ((flags >> 22) != 0 && scene->end_frame_lookup != NULL) {
+      u8 index = (u8)(flags >> 14);
+      u8 value;
+      StateAnimEvaluate2((STATE_ANIM *)((char *)scene->end_frame_lookup +
+                                        ((flags >> 22) - 1) * 0xc),
+                         &index, &value, frame);
+      *(u32 *)&animation->flags50 = (flags & ~0x3fc000U) | (index << 14);
+    }
+  }
+}
+
 // FUNCTION: LEGOBATMAN 0x00719d90
 void Unk_00719d90Set(i32 v) { g_unk029f4004 = v; }
+
+// FUNCTION: LEGOBATMAN 0x00719da0
+i32 Unk_00719da0Get(void) { return g_unk029f4004; }
 
 void NuVecScale(NUVEC *out, NUVEC *v, f32 s);
 void NuVecNeg(NUVEC *out, NUVEC *v);

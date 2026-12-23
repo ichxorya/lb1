@@ -450,6 +450,11 @@ void NuTimeGet(NUTIME_ *t);
 void NuTimeSub(NUTIME_ *t, NUTIME_ *a, NUTIME_ *b);
 f32 NuTimeSeconds(NUTIME_ *t);
 extern "C" void oaDisplayFrame(double t);
+extern "C" void oaAddBenchmark(const char *name);
+
+// FUNCTION: LEGOBATMAN 0x005332b0
+void FUN_005332b0() { oaAddBenchmark("Test1"); }
+
 // FUNCTION: LEGOBATMAN 0x00533400
 void FUN_00533400() {
   NUTIME_ now;

@@ -274,6 +274,7 @@ def place(addr, file):
     return f"{out}: unwritten; goes after {say(before)}, before {say(after)}"
 
 
+@functools.cache
 def outline(file):
     """The file's types with their line ranges, so nobody reads its top to find one."""
     path = ROOT / file
@@ -295,31 +296,52 @@ def outline(file):
     return text if len(text) < 2500 else text[:2500] + " ..."
 
 
-def declared(facts, own):
+def declared(facts, own, addr):
     """How src/ already declares what brief.py says the row calls and reads:
-    one line each, the row's own file first."""
+    one line each, and whether the row can use it as the file stands."""
     want = {int(a, 16) for a in re.findall(r"^    ([0-9a-f]{8}) ", facts, re.M)}
     want |= {int(a, 16) for l in facts.splitlines() if l.startswith("  globals:") for a in re.findall(r"0x([0-9a-f]+)", l)}
     mark = re.compile(r"^// (?:FUNCTION|STUB|GLOBAL|SYNTHETIC): LEGOBATMAN 0x([0-9a-fA-F]+)\n((?:.*\n){1,4})", re.M)
-    found, text = {}, {}
+    found, text, headers = {}, {}, {}
     for f in sorted(p for e in ("*.cpp", "*.c", "*.h") for p in (ROOT / "src").rglob(e)):
         here = str(f.relative_to(ROOT))
         src = f.read_text(errors="replace")
         if here == own:
             text[own] = src
+        if f.suffix == ".h":
+            headers.setdefault(f.name, src)
         for m in mark.finditer(src):
             a = int(m[1], 16)
             if a in want and (a not in found or here == own):
                 sig = re.split(r"[{;]", re.sub(r"^\s*//.*\n", "", m[2], flags=re.M))[0]
                 found[a] = (here, " ".join(sig.split())[:200])
     out = []
+    marks = [(int(m[2], 16), i + 1) for i, l in enumerate(text.get(own, "").splitlines()) if (m := MARK.match(l))]
+    goes = next((n for a, n in marks if a == addr), None) or min((m for m in marks if m[0] > addr), default=(0, 10**9))[1]
+    included, new = {}, [text.get(own, "")]
+    while new:  # every header the file gets, by name
+        names = {Path(n).name for n in re.findall(r'^#include\s+["<]([^">]+)', new.pop(), re.M)}
+        for n in names & headers.keys() - included.keys():
+            included[n] = headers[n]
+            new.append(headers[n])
     for a in sorted(found):
         here, sig = found[a]
         name = re.search(r"(\w+)\s*\(", sig) or re.search(r"(\w+)(?:\[\w*\])*(?: =.*)?$", sig)
-        proto = name and here != own and re.search(rf"^\w[^\n(=]*\b{name[1]}\b[^;{{]{{0,200}};", text.get(own, ""), re.M)
+        method = "::" in sig.split("(")[0]  # its class declares it, wherever the body is
+        decl = name and not method and re.compile(rf"^\w[^\n(=]*\b{name[1]}\b[^;{{]{{0,200}};", re.M)
+        proto = decl and decl.search(text.get(own, ""))
+        header = decl and next((n for n, t in included.items() if decl.search(t)), None)
         if proto:
             here, sig = own, " ".join(proto[0].split())[:200]
-        out.append(f"{a:08x} {'your file' if here == own else here}: {sig}")
+        if header:
+            here = f"{header}, which your file includes"
+        elif here == own:
+            at = proto.start() if proto else next(m.start() for m in mark.finditer(text[own]) if int(m[1], 16) == a)
+            line = text[own].count("\n", 0, at) + 1
+            here = f"your file, line {line}" + (" (BELOW where this row goes: declare it above)" if line > goes and not method else "")
+        elif not here.endswith(".h") and not method:
+            here += " (NOT declared in your file)"
+        out.append(f"{a:08x} {here}: {sig}")
     return "\n".join(out)
 
 
@@ -400,6 +422,9 @@ def theirs(r):
     return f"NOT exact in their game either ({max(f['objdiff_percent'] or 0 for f in hits):.1f}%): some spelling in it is wrong\n"
 
 
+OUTLINED = set()  # files whose types this call has printed
+
+
 def row(addr):
     r = tsv_row(addr)
     brief = [l[:160] for l in facts(addr).splitlines()]
@@ -409,8 +434,10 @@ def row(addr):
     if note.exists():
         print("\n## note\n" + note.read_text()[:5000])
     if types := outline(r.get("file", "")):
-        print("\n## types in the file\n" + types)
-    if known := declared("\n".join(brief), r.get("file", "")):
+        shown = r["file"] in OUTLINED
+        OUTLINED.add(r["file"])
+        print("\n## types in the file\n" + ("as listed above for this file" if shown else types))
+    if known := declared("\n".join(brief), r.get("file", ""), addr):
         print("\n## declared in src\n" + known)
     print("\n## twin\n" + (theirs(r) if r.get("ratio", "-") not in ("-", "") and float(r["ratio"]) >= 0.7 else "") + twin(r))
     if r.get("ratio", "-") not in ("-", "") and float(r["ratio"]) >= 0.75:
@@ -508,9 +535,7 @@ def fine(file):
 
 def score(addr):
     """(idiomscan's line, the score in its second column; 0 if it gave none)."""
-    out = tool("idiomscan", f"{addr:#x}", keep=10**6)
-    if errors := [l for l in out.splitlines() if re.search(r": (?:fatal )?error C\d+", l)]:  # not below pages of warnings
-        return "does not compile:\n" + "\n".join(errors[:20]), 0.0
+    out = tool("idiomscan", f"{addr:#x}")
     m = re.search(rf"^{addr:08x}\s+(\d+(?:\.\d+)?)\s", out, re.M)
     return out, float(m[1]) if m else 0.0
 
@@ -540,8 +565,6 @@ def why(addr):
         return
     line, pct = score(addr)
     print(line)
-    if line.startswith("does not compile"):
-        return
     if pct and pct < 100:
         distance, shape = structure(addr)
         if distance is None:
@@ -591,7 +614,9 @@ def asm(addr, start, stop="ffffffff"):
 
 
 def spots(addr):
-    out = tool("whyline", f"{addr:#x}", keep=40000)
+    out = tool("whyline", f"{addr:#x}", keep=10**6)
+    if errors := [l for l in out.splitlines() if re.search(r": (?:fatal )?error C\d+", l)]:  # not below pages of warnings
+        return "\n".join(errors)
     out = re.sub(r"\bdword ptr \[", "[", out)
     out = re.sub(r"\b([bwq])(?:yte|ord|word) ptr \[", r"\1[", out)
     out = re.sub(r" ([+*-]) (?=[^\[\]\n]*\])", r"\1", out)

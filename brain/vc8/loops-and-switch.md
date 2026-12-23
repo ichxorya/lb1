@@ -4,6 +4,9 @@ saga-pc's notes on the same compiler: [`control-flow.md`](https://github.com/ope
 
 Loop guards, rotation, unrolling, search loops, and switch/case lowering.
 
+- [confirmed] **A twin's extra guard before a `for`** (`if (first && 0 < count) for (i = 0;
+  i < count; ...)`) can cost a callee-saved register. If only the original saves `ebx`,
+  drop the `0 < count` part (0x46ea00, 57.8% to exact).
 - [confirmed] **A loop guard read straight from memory** (`cmp [count]`) means no explicit
   `count > 0` check before the `for`.
 - [confirmed] **An explicit `argc > 0` check** loads argc into a register first

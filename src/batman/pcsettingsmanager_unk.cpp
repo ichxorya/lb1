@@ -693,6 +693,56 @@ extern "C" i32 PcInput_GetCtrlInputString(int pad, int ctrl, char *out) {
   return 0;
 }
 
+struct PC_INPUT_CONFIG {
+  char name[64];
+  u8 unknown_40[0x9c - 0x40];
+};
+
+struct PcLoadDevice {
+  i32 kind;
+  u8 unknown_004[0x178];
+};
+
+struct PcLoadRuntime {
+  u8 primary[0x4e34];
+  PcLoadDevice devices[14];
+  PC_INPUT_CONFIG *FindConfig(u8 mask, i32 port, i32 key);
+  void InstallConfig(PC_INPUT_CONFIG *config, i32 port, i32 key, i32 auxiliary,
+                     i32 auxiliary_port);
+  void ExportConfig(i32 port, PC_INPUT_CONFIG *config, i32 auxiliary, i32 bank,
+                    i32 key);
+  void FUN_0051caf0(void *arr, i32 count, PC_INPUT_CONFIG *entry);
+};
+
+void NuPadMapPlayerToPort(int player, int port);
+int NuPadGetPlayer(int pad);
+
+// FUNCTION: LEGOBATMAN 0x00523650
+extern "C" void PcInputLoadPlayerConfigs(i32 player) {
+  PcLoadRuntime *runtime = (PcLoadRuntime *)g_inputRemap;
+  PC_INPUT_CONFIG config;
+  for (i32 port = 0; port < 14; ++port) {
+    i32 owner = NuPadGetPlayer(port);
+    if (runtime->devices[port].kind != 0 && (owner == -1 || owner == player)) {
+      PC_INPUT_CONFIG *found = runtime->FindConfig(3, port, player);
+      if (found == NULL) {
+        found = runtime->FindConfig(3, port, -1);
+        if (found == NULL) {
+          continue;
+        }
+        runtime->InstallConfig(found, port, player, 1, player);
+        runtime->ExportConfig(port, &config, 1, player, player);
+        runtime->FUN_0051caf0(runtime->primary, 64, &config);
+        ((InputRemapClass *)runtime)->FUN_00522d00();
+        runtime->InstallConfig(&config, port, player, 0, -1);
+      }
+      NuPadMapPlayerToPort(player, port);
+      NuPadSetConnected(port, 1);
+      return;
+    }
+  }
+}
+
 struct PCSettingsView {
   char pad0[0x456];
   bool flag456;
@@ -989,60 +1039,6 @@ void UnkSettingsClamp::Validate() {
     f480 = 0;
 }
 
-// FUNCTION: LEGOBATMAN 0x00524cf0
-bool IsUnk0094c0bbSet(void) { return g_unk0094c0bb != 0; }
-
-#include <string.h>
-
-void PcCreateUserFolder(char *path);
-struct PcCfgView {
-  char pad0[4];
-  char path[0x400];
-  void *p404;
-  u8 f408;
-  char pad409[0x47e - 0x409];
-  u8 f47e;
-  void FUN_00524140();
-  void FUN_00524d80(void *a, int b, u8 c);
-};
-
-// FUNCTION: LEGOBATMAN 0x00524d80
-void PcCfgView::FUN_00524d80(void *a, int b, u8 c) {
-  f408 = c;
-  if (!c) {
-    PcCreateUserFolder(path);
-    strcat(path, "pcconfig.txt");
-  }
-  p404 = a;
-  f47e = b;
-  FUN_00524140();
-}
-
-#include "../nu2api/nucore/nustring.h"
-#include "../nu2api/nufile/nufpar.h"
-
-NUFPAR *NuFParCreate(char *filename);
-i32 NuFParPushCom(NUFPAR *parser, void *commands);
-i32 NuFParGetLine(NUFPAR *parser);
-i32 NuFParGetWord(NUFPAR *parser);
-i32 NuFParInterpretWord(NUFPAR *parser);
-void NuFParDestroy(NUFPAR *parser);
-void NuFileGetAppDirectory(char *dest);
-extern "C" __declspec(dllimport) long __stdcall
-RegOpenKeyExA(void *key, const char *sub, unsigned long opt, unsigned long sam,
-              void **out);
-extern "C" __declspec(dllimport) long __stdcall
-RegQueryValueExA(void *key, const char *name, unsigned long *reserved,
-                 unsigned long *type, unsigned char *data, unsigned long *size);
-extern "C" __declspec(dllimport) long __stdcall RegCloseKey(void *key);
-extern "C" __declspec(dllimport) long __stdcall
-RegSetValueExA(void *key, const char *name, unsigned long reserved,
-               unsigned long type, const unsigned char *data,
-               unsigned long size);
-
-// GLOBAL: LEGOBATMAN 0x0094ba60
-extern char g_pcConfigKeywords[];
-
 struct PcCfgLoadView {
   char pad0[4];
   char path[0x400];
@@ -1105,6 +1101,112 @@ struct PcCfgLoadView {
   void FUN_00524b70();
   void FUN_00524df0();
 };
+
+// FUNCTION: LEGOBATMAN 0x00524ce0
+void FUN_00524ce0(void) { ((PcCfgLoadView *)&g_PCSettings)->FUN_00524330(); }
+
+// FUNCTION: LEGOBATMAN 0x00524cf0
+bool IsUnk0094c0bbSet(void) { return g_unk0094c0bb != 0; }
+
+#include <string.h>
+
+void PcCreateUserFolder(char *path);
+struct PcCfgView {
+  i32 f0;
+  char path[0x400];
+  void *p404;
+  u8 f408;
+  char pad409[0x43c - 0x409];
+  i32 f43c;
+  char pad440[0x456 - 0x440];
+  u8 f456;
+  char pad457;
+  u8 f458;
+  u8 f459;
+  char pad45a[0x470 - 0x45a];
+  u8 f470;
+  u8 f471;
+  char pad472;
+  u8 f473;
+  char pad474;
+  u8 f475;
+  char pad476;
+  u8 f477;
+  char pad478;
+  u8 f479;
+  char pad47a[0x47d - 0x47a];
+  u8 f47d;
+  u8 f47e;
+  char pad47f[0x484 - 0x47f];
+  i32 f484;
+  u8 f488;
+  char pad489[0x48c - 0x489];
+  i32 f48c;
+  u8 f490;
+  PcCfgView();
+  void FUN_00524140();
+  void FUN_00524d80(void *a, int b, u8 c);
+};
+
+// STUB: LEGOBATMAN 0x00524d00
+PcCfgView::PcCfgView() {
+  f408 = 0;
+  f475 = 0;
+  f477 = 0;
+  f479 = 0;
+  f488 = 0;
+  f48c = 0;
+  f490 = 0;
+  f0 = -1;
+  f43c = 1;
+  f456 = 1;
+  f458 = 1;
+  f459 = 1;
+  f470 = 1;
+  f471 = 1;
+  f473 = 1;
+  f47d = 1;
+  f484 = 0x5a;
+  FUN_00524140();
+}
+
+// FUNCTION: LEGOBATMAN 0x00524d80
+void PcCfgView::FUN_00524d80(void *a, int b, u8 c) {
+  f408 = c;
+  if (!c) {
+    PcCreateUserFolder(path);
+    strcat(path, "pcconfig.txt");
+  }
+  p404 = a;
+  f47e = b;
+  FUN_00524140();
+}
+
+#include "../nu2api/nucore/nustring.h"
+#include "../nu2api/nufile/nufpar.h"
+
+NUFPAR *NuFParCreate(char *filename);
+i32 NuFParPushCom(NUFPAR *parser, void *commands);
+i32 NuFParGetLine(NUFPAR *parser);
+i32 NuFParGetWord(NUFPAR *parser);
+i32 NuFParInterpretWord(NUFPAR *parser);
+void NuFParDestroy(NUFPAR *parser);
+void NuFileGetAppDirectory(char *dest);
+extern "C" __declspec(dllimport) long __stdcall RegOpenKeyExA(void *key,
+                                                              const char *sub,
+                                                              unsigned long opt,
+                                                              unsigned long sam,
+                                                              void **out);
+extern "C" __declspec(dllimport) long __stdcall RegQueryValueExA(
+    void *key, const char *name, unsigned long *reserved, unsigned long *type,
+    unsigned char *data, unsigned long *size);
+extern "C" __declspec(dllimport) long __stdcall RegCloseKey(void *key);
+extern "C" __declspec(dllimport) long __stdcall RegSetValueExA(
+    void *key, const char *name, unsigned long reserved, unsigned long type,
+    const unsigned char *data, unsigned long size);
+
+// GLOBAL: LEGOBATMAN 0x0094ba60
+extern char g_pcConfigKeywords[];
 
 // GLOBAL: LEGOBATMAN 0x0094bb90
 extern i32 g_unk0094bb90; // config file version

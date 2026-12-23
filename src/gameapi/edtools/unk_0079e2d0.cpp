@@ -556,6 +556,13 @@ struct EdNameMapping {
   char *destination;
 };
 
+struct EdDefunctListEntry : public CSListLink<EdDefunctListEntry> {
+  EdClass *object_class; // 0x8
+  void *object;          // 0xc
+};
+
+struct EdDefunctInterfaceView;
+
 struct EdRegistry { // size 0x60
   static void *operator new(size_t, void *memory) { return memory; }
   EdRegistry() {
@@ -578,7 +585,7 @@ struct EdRegistry { // size 0x60
   u32 unknown_44;
   i32 mapping_count; // 0x48
   u32 unknown_4c[2];
-  CSList<EdClass> unknown_54; // 0x54
+  CSList<EdDefunctListEntry> defunct_objects; // 0x54
 
   void GetStreamClassMapping(EdStream &stream, i32 *mapping, i32 &count,
                              i32 capacity);
@@ -605,6 +612,9 @@ struct EdRegistry { // size 0x60
                   i32 table_18_capacity, i32 mapping_capacity,
                   i32 notifier_capacity, i32 table_14_capacity);
   void RegisterBaseTypes();
+  void DefunctObject(EdDefunctInterfaceView *object_interface, void *object,
+                     i32 index, i32 flags);
+  void NotifyDefunctObject(void *object, EdClass *object_class, i32 flags);
   void NotifyDestroyObject(void *object, EdClass *object_class, i32 index,
                            i32 flags);
   void NotifyCreateObject(void *object, EdClass *object_class, void *source,
@@ -1122,6 +1132,7 @@ struct ClassObject { // size 0xc
   i32 GetAttributeData(i32 attribute, i32 requested_type, void *data,
                        i32 data_size);
   void Set(char *name);
+  void GetName(char *destination, i32 size);
 };
 
 struct SplineObjectList : public CSList<SplineObject> {};
@@ -2108,6 +2119,22 @@ char const *EdFileOutputStream::BeginBlock(char const *name) {
   return name;
 }
 
+// FUNCTION: LEGOBATMAN 0x007a0500
+void EdFileOutputStream::EndBlock() {
+  i32 position;
+  i32 end;
+  i32 size;
+  if (block_positions.count < 1) {
+    Unk007958e0();
+  }
+  position = block_positions.items[--block_positions.count];
+  end = (i32)NuFilePos(file);
+  size = end - position;
+  NuFileSeek(file, position, 0);
+  SerialiseBuffer(&size, sizeof(size), 1);
+  NuFileSeek(file, end, 0);
+}
+
 struct Unk_007a0570_s {
   i32 field_00; // 0x0
   i32 field_04; // 0x4
@@ -2328,6 +2355,19 @@ void ClassObject::Set(char *name) {
         break;
       }
     }
+  }
+}
+
+// FUNCTION: LEGOBATMAN 0x007a0ab0
+void ClassObject::GetName(char *destination, i32 size) {
+  if (object != NULL) {
+    char name[128];
+    if (!GetAttributeData(2, g_unk02a125f0, name, sizeof(name))) {
+      NuStrCpy(name, "NoName");
+    }
+    sprintf(destination, "%s.%s", ed_class->name, name);
+  } else {
+    NuStrNCpy(destination, "None", size);
   }
 }
 
@@ -2835,6 +2875,35 @@ i32 Unk_InlineUser_007a19e0(EdStream &stream, EdClass *object_class,
     }
   }
   return total;
+}
+
+// The object-class interface as far as DefunctObject needs it.
+struct EdDefunctInterfaceView {
+  virtual void Unk00();
+  virtual void Unk04();
+  virtual void Unk08();
+  virtual void Unk0c();
+  virtual void Unk10();
+  virtual void Unk14();
+  virtual void Unk18();
+  virtual void DefunctObject(void *object);
+
+  EdClass *object_class; // 0x04
+};
+
+// FUNCTION: LEGOBATMAN 0x007a1ab0
+void EdRegistry::DefunctObject(EdDefunctInterfaceView *object_interface,
+                               void *object, i32, i32 flags) {
+  if (object != NULL) {
+    if (!(flags & 2)) {
+      NotifyDefunctObject(object, object_interface->object_class, flags);
+    }
+    object_interface->DefunctObject(object);
+    EdDefunctListEntry *entry = new EdDefunctListEntry;
+    entry->object_class = object_interface->object_class;
+    entry->object = object;
+    defunct_objects.InsertAfter(entry, NULL);
+  }
 }
 
 // FUNCTION: LEGOBATMAN 0x007a2140
@@ -3732,6 +3801,12 @@ void ClassEditorView::Serialise(EdStream &stream) {
   }
 }
 
+// GLOBAL: LEGOBATMAN 0x009d10c4
+extern i32 g_unk009d10c4;
+
+// FUNCTION: LEGOBATMAN 0x007a45a0
+i32 Unk_007a45a0() { return g_unk009d10c4; }
+
 // saga-pc VertexDeclarations.cpp PCVertexElementFill
 // FUNCTION: LEGOBATMAN 0x007a45c0
 static void PCVertexElementFill(D3DVERTEXELEMENT9 *element, u16 stream,
@@ -3753,6 +3828,17 @@ void Unk_InlineUser_007a45c0(D3DVERTEXELEMENT9 *element, u16 stream, u16 offset,
   PCVertexElementFill(element + 1, stream, offset, type, method, usage,
                       usage_index);
 }
+
+// Constructor of an unidentified class: clears the two dwords after the first.
+struct Unk007a45f0 {
+  u32 unknown_00;
+  u32 unknown_04;
+  u32 unknown_08;
+  Unk007a45f0();
+};
+
+// FUNCTION: LEGOBATMAN 0x007a45f0
+Unk007a45f0::Unk007a45f0() : unknown_04(0), unknown_08(0) {}
 
 // A 12-byte entry of a table sorted by its key.
 struct Unk007a4660Entry {
@@ -3781,8 +3867,6 @@ Unk007a4660Entry *Unk_007a4660(const Unk007a4660Entry *key,
   return first;
 }
 
-// GLOBAL: LEGOBATMAN 0x009d10c4
-extern i32 g_unk009d10c4;
 // GLOBAL: LEGOBATMAN 0x02a141a8
 extern i32 g_unk02a141a8;
 // GLOBAL: LEGOBATMAN 0x02a141b0

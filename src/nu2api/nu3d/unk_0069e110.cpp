@@ -52,6 +52,50 @@ struct Unk_0069dc80_s {
 // FUNCTION: LEGOBATMAN 0x0069dc80
 i32 Unk_0069dc80_s::Get() { return value; }
 
+// std::string's buffer pointer, two out-of-line copies (StdString below).
+struct Unk_0069dc90_s {
+  u32 proxy;
+  union {
+    char buf[16];
+    char *ptr;
+  } u;
+  u32 size;
+  u32 cap; // 0x18
+  char *Myptr();
+};
+
+// FUNCTION: LEGOBATMAN 0x0069dc90
+char *Unk_0069dc90_s::Myptr() { return cap >= 16 ? u.ptr : u.buf; }
+
+struct Unk_0069dca0_s {
+  Unk_0069dca0_s *Get(i32 a);
+};
+
+// FUNCTION: LEGOBATMAN 0x0069dca0
+Unk_0069dca0_s *Unk_0069dca0_s::Get(i32 a) { return this; }
+
+// std::allocator::deallocate, out of line.
+struct Unk_0069dcb0_s {
+  void Deallocate(void *p, u32 n);
+};
+
+// FUNCTION: LEGOBATMAN 0x0069dcb0
+void Unk_0069dcb0_s::Deallocate(void *p, u32 n) { operator delete(p); }
+
+struct Unk_0069dcc0_s {
+  Unk_0069dcc0_s *Get(i32 a);
+};
+
+// FUNCTION: LEGOBATMAN 0x0069dcc0
+Unk_0069dcc0_s *Unk_0069dcc0_s::Get(i32 a) { return this; }
+
+struct Unk_0069dcd0_s {
+  void Deallocate(void *p, u32 n);
+};
+
+// FUNCTION: LEGOBATMAN 0x0069dcd0
+void Unk_0069dcd0_s::Deallocate(void *p, u32 n) { operator delete(p); }
+
 // FUNCTION: LEGOBATMAN 0x0069dd20
 i32 Unk_0069dd20(void) { return 0x3fffffff; }
 
@@ -76,6 +120,13 @@ bool ShaderIterEq::Equal(const ShaderIterEq &other) const {
   }
   return ptr == other.ptr;
 }
+
+struct Unk_0069dd90_s {
+  Unk_0069dd90_s *Get(i32 a);
+};
+
+// FUNCTION: LEGOBATMAN 0x0069dd90
+Unk_0069dd90_s *Unk_0069dd90_s::Get(i32 a) { return this; }
 
 struct ShaderIterAdd {
   struct View {
@@ -124,8 +175,17 @@ std::_Allocate<ShaderParserInclude *>(unsigned int, ShaderParserInclude **);
 // FUNCTION: LEGOBATMAN 0x0069dec0
 template char *std::_Allocate<char>(unsigned int, char *);
 
+// FUNCTION: LEGOBATMAN 0x0069df40
+template std::_Scalar_ptr_iterator_tag std::_Ptr_cat<char *, char *>(char *&,
+                                                                     char *&);
+
 // FUNCTION: LEGOBATMAN 0x0069df80
 i32 Unk_0069df80(i32 a) { return a; }
+
+// FUNCTION: LEGOBATMAN 0x0069df90
+template std::_Scalar_ptr_iterator_tag
+std::_Ptr_cat<ShaderParserInclude **, ShaderParserInclude **>(
+    ShaderParserInclude **&, ShaderParserInclude **&);
 
 // FUNCTION: LEGOBATMAN 0x0069dfa0
 template ShaderParserInclude **
@@ -134,6 +194,10 @@ stdext::unchecked_copy<ShaderParserInclude **, ShaderParserInclude **>(
 
 // FUNCTION: LEGOBATMAN 0x0069e010
 void Unk_0069e010(void) {}
+
+// FUNCTION: LEGOBATMAN 0x0069e040
+template std::_Undefined_move_tag
+std::_Move_cat<ShaderParserInclude **>(ShaderParserInclude **const &);
 
 typedef struct Unk_0069e050_s {
   i32 value; // 0x0
@@ -200,6 +264,7 @@ struct StdString {
   static void Assign(char &left, const char &right) { left = right; }
   void Eos(u32 n) { Assign(Myptr()[size = n], char()); }
   StdString &assign(const char *s) { return assign(s, strlen(s)); }
+  char *FUN_0069dbf0();
   void Tidy(bool built, u32 newsize = 0) {
     if (built && cap >= 16) {
       operator delete(u.ptr);
@@ -253,6 +318,20 @@ void **ShaderIterDerefB::Deref() {
   }
   return ptr;
 }
+
+struct Unk_0069e410_s {
+  Unk_0069e410_s *Get(i32 a);
+};
+
+// FUNCTION: LEGOBATMAN 0x0069e410
+Unk_0069e410_s *Unk_0069e410_s::Get(i32 a) { return this; }
+
+struct Unk_0069e420_s {
+  Unk_0069e420_s *Get(i32 a);
+};
+
+// FUNCTION: LEGOBATMAN 0x0069e420
+Unk_0069e420_s *Unk_0069e420_s::Get(i32 a) { return this; }
 
 struct ShaderIterDiffB {
   void *container;
@@ -769,6 +848,11 @@ void ShaderVecFree::Clear() {
   end = 0;
 }
 
+// FUNCTION: LEGOBATMAN 0x0069ff50
+template bool
+std::basic_string<char, std::char_traits<char>, std::allocator<char>>::_Grow(
+    unsigned int, bool);
+
 struct ExcBase070 {
   char pad4[8];
   ExcBase070();
@@ -810,6 +894,20 @@ stdext::checked_uninitialized_copy<ShaderParserInclude **,
 
 // FUNCTION: LEGOBATMAN 0x006a0070
 LogicError070::~LogicError070() {}
+
+struct Unk_006a00b0_s {
+  u32 proxy;
+  union {
+    char buf[16];
+    char *ptr;
+  } u;
+  u32 size;
+  u32 cap; // 0x18
+  char *Myptr();
+};
+
+// FUNCTION: LEGOBATMAN 0x006a00b0
+char *Unk_006a00b0_s::Myptr() { return cap >= 16 ? u.ptr : u.buf; }
 
 // FUNCTION: LEGOBATMAN 0x006a00c0
 extern "C" const char *__fastcall logic_error_what(void *this_,
@@ -1792,6 +1890,9 @@ bool ShaderParserIncludeConstIterator::operator<(
   return ptr < other.ptr;
 }
 
+// FUNCTION: LEGOBATMAN 0x0069dbf0
+char *StdString::FUN_0069dbf0() { return Myptr(); }
+
 struct ShaderParserIncludeVecView {
   char pad0[8];
   ShaderParserInclude **end;
@@ -1814,6 +1915,14 @@ ShaderParserIncludeIterInc &ShaderParserIncludeIterInc::Inc() {
   ++ptr;
   return *this;
 }
+
+struct Unk_0069dd10_s {
+  i32 value; // 0x0
+  Unk_0069dd10_s();
+};
+
+// FUNCTION: LEGOBATMAN 0x0069dd10
+Unk_0069dd10_s::Unk_0069dd10_s() { value = 0; }
 
 struct ExceptionBase0 {
   char pad0[8];

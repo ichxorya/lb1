@@ -1317,7 +1317,9 @@ struct PrimMtl {
   u32 f12 : 2;
   u32 f14 : 2;
   u32 f16 : 16;
-  u8 pad44[0x2c0 - 0x44];
+  u8 pad44[0x74 - 0x44];
+  i16 texture_id;
+  u8 pad76[0x2c0 - 0x76];
   u16 version;
 };
 extern i32 g_unk029f44ac;
@@ -2453,6 +2455,35 @@ extern "C" void *NuPtrBlockFix(void *block);
 extern void FUN_0070b740(void *a, u32 base, u32 extra);
 extern void *FUN_0072c390(void *h, u32 base, i32 mode, u32 extra);
 extern void Unk_006fceb0(void);
+struct Fix0072c220A;
+extern Fix0072c220A *FUN_0072c220(Fix0072c220A *a, u32 base);
+extern "C" int NuFileLoadBuffer(char *filepath, void *buf, int buf_size);
+
+struct AnimHeader007375e0 {
+  i32 size;
+  u32 base;
+  Fix0072c220A *animation;
+};
+
+// FUNCTION: LEGOBATMAN 0x007375e0
+extern "C" void *NuAnimData2Load(char *path, VARIPTR *buffer,
+                                 VARIPTR *buffer_end) {
+  buffer->addr = (buffer->addr + 15) & ~15u;
+  i32 size = NuFileLoadBuffer(path, buffer->void_ptr,
+                              (i32)(buffer_end->addr - buffer->addr));
+  if (size == 0) {
+    // The empty diagnostic stub leaves the caller's EAX, reused as the size.
+    size = ((i32(*)(char *))Unk_006fceb0)(path);
+  }
+  AnimHeader007375e0 *header = (AnimHeader007375e0 *)buffer->void_ptr;
+  buffer->addr += size;
+  if (header->size != 1) {
+    ((void (*)(char *))Unk_006fceb0)(path);
+  }
+  header->base = (u32)header - header->base;
+  header->animation = FUN_0072c220(header->animation, header->base);
+  return header->animation;
+}
 
 struct Hdr00737650 {
   u32 a;
@@ -2709,6 +2740,18 @@ void NuQFntPrintEx(VUFNT *font, i32 x, i32 y, i32 alignment, const char *format,
   }
 }
 
+// FUNCTION: LEGOBATMAN 0x00737b90
+void NuQFntPrint2dW(VUFNT *font, u16 *text) {
+  if (g_unk029f3f40 < 16) {
+    g_unk029edb20[g_unk029f3f40++] = NuQFntMode;
+  }
+  NuQFntMode = 2;
+  NuQFntPrintW(font, text);
+  if (g_unk029f3f40 > 0) {
+    NuQFntMode = g_unk029edb20[--g_unk029f3f40];
+  }
+}
+
 // FUNCTION: LEGOBATMAN 0x00737c00
 void NuQFntPrint2dU(VUFNT *font, char *text) {
   if (g_unk029f3f40 < 16) {
@@ -2718,6 +2761,18 @@ void NuQFntPrint2dU(VUFNT *font, char *text) {
   NuQFntPrintU(font, text);
   if (g_unk029f3f40 > 0) {
     g_unk029f3f38 = g_unk029edb20[--g_unk029f3f40];
+  }
+}
+
+// FUNCTION: LEGOBATMAN 0x00737c60
+void NuQFntPrint3DW(VUFNT *font, u16 *text) {
+  if (g_unk029f3f40 < 16) {
+    g_unk029edb20[g_unk029f3f40++] = NuQFntMode;
+  }
+  NuQFntMode = 4;
+  NuQFntPrintW(font, text);
+  if (g_unk029f3f40 > 0) {
+    NuQFntMode = g_unk029edb20[--g_unk029f3f40];
   }
 }
 
@@ -2770,6 +2825,68 @@ void FUN_00737d60(i32 a, u32 *b, f32 c, i32 d, f32 e, f32 f, i32 g, i32 h,
 
 // FUNCTION: LEGOBATMAN 0x00737e10
 void FUN_00737e10(void) { NuRndrEndScene(); }
+
+// Also defined static in nuanim_gen.cpp, which creates both materials. Static
+// is needed for the match: FUN_00737e20 does not reload after storing through.
+// GLOBAL: LEGOBATMAN 0x029f3f94
+static PrimMtl *g_unk029f3f94 = 0; // z-clear material
+// GLOBAL: LEGOBATMAN 0x029f3f98
+static PrimMtl *g_unk029f3f98 = 0; // alpha mask material
+i32 FUN_00713a10(void);
+void NuRndrEndScene(void);
+
+static inline void NuPrim2DColourUV(f32 u, f32 v) {
+  NuPrim2DAddCLR(0xff000000);
+  Unk029dcd34 *vertex = *g_unk029dcd34;
+  vertex->u = u;
+  vertex->v = v;
+}
+
+static inline void NuMtlUpdate(PrimMtl *material) {
+  NuMtlUpdatePS((numtl_s *)material);
+  ++material->version;
+}
+
+// from saga-pc nu2api/nu3d_includes.cpp (RndrMaskScreen)
+// FUNCTION: LEGOBATMAN 0x00737e20
+void FUN_00737e20(i32 texture, f32 clear_x, f32 clear_y, f32 clear_width,
+                  f32 clear_height, f32 mask_x, f32 mask_y, f32 mask_width,
+                  f32 mask_height, i32 coordinate_mode) {
+  g_unk029f3f98->texture_id = (i16)texture;
+  NuMtlUpdate(g_unk029f3f98);
+  FUN_00713a10();
+  g_unk029dcd40++;
+  FUN_006ef3d0(coordinate_mode);
+  FUN_006f5b20(13, 7, g_unk029f3f94);
+  NuPrim2DColourUV(0.0f, 0.0f);
+  NuPrim2DAddXYZ(clear_x, clear_y, 0.0f);
+  NuPrim2DColourUV(0.0f, 0.0f);
+  f32 clear_right = clear_x + clear_width;
+  NuPrim2DAddXYZ(clear_right, clear_y, 0.0f);
+  NuPrim2DColourUV(0.0f, 0.0f);
+  f32 clear_bottom = clear_y + clear_height;
+  NuPrim2DAddXYZ(clear_x, clear_bottom, 0.0f);
+  NuPrim2DColourUV(0.0f, 0.0f);
+  NuPrim2DAddXYZ(clear_right, clear_bottom, 0.0f);
+  NuPrimFlushCount();
+  FUN_006ef3d0(g_unk00b0bab8[--g_unk029dcd40]);
+  g_unk029dcd40++;
+  FUN_006ef3d0(coordinate_mode);
+  FUN_006f5b20(13, 7, g_unk029f3f98);
+  NuPrim2DColourUV(0.0f, 0.0f);
+  NuPrim2DAddXYZ(mask_x, mask_y, 1.0f);
+  NuPrim2DColourUV(1.0f, 0.0f);
+  f32 mask_right = mask_x + mask_width;
+  NuPrim2DAddXYZ(mask_right, mask_y, 1.0f);
+  NuPrim2DColourUV(0.0f, 1.0f);
+  f32 mask_bottom = mask_y + mask_height;
+  NuPrim2DAddXYZ(mask_x, mask_bottom, 1.0f);
+  NuPrim2DColourUV(1.0f, 1.0f);
+  NuPrim2DAddXYZ(mask_right, mask_bottom, 1.0f);
+  NuPrimFlushCount();
+  FUN_006ef3d0(g_unk00b0bab8[--g_unk029dcd40]);
+  NuRndrEndScene();
+}
 
 struct Unk00737dc0Scene {
   i32 scene_id;
@@ -3063,6 +3180,9 @@ void FUN_00738160(void *scene, f32 delta) {
     }
   }
 }
+
+// FUNCTION: LEGOBATMAN 0x007386b0
+void *FUN_007386b0(void *unused, Pool00734d00 *pool) { return pool->Alloc(); }
 
 // FUNCTION: LEGOBATMAN 0x007386c0
 Unk7386c0 *Unk7386c0::FUN_007386c0(unsigned int flags) {
@@ -3385,6 +3505,99 @@ struct DynList738df0 {
   int count;
 };
 extern DynList738df0 g_unk029e6384;
+
+// GLOBAL: LEGOBATMAN 0x029f3f2c
+extern f32 g_unk029f3f2c;
+// GLOBAL: LEGOBATMAN 0x009a6dc8
+extern f32 g_NuSpecialF_009a6dc8;
+// GLOBAL: LEGOBATMAN 0x009a6dcc
+extern f32 g_NuSpecialF_009a6dcc;
+// GLOBAL: LEGOBATMAN 0x009a6dc0
+extern f32 g_unk009a6dc0;
+// GLOBAL: LEGOBATMAN 0x009a6dc4
+extern f32 g_unk009a6dc4;
+// GLOBAL: LEGOBATMAN 0x029f3f24
+extern f32 g_unk029f3f24;
+// GLOBAL: LEGOBATMAN 0x029f3f28
+extern f32 g_unk029f3f28;
+// GLOBAL: LEGOBATMAN 0x029f3f34
+extern i32 g_unk029f3f34;
+// GLOBAL: LEGOBATMAN 0x009a2334
+extern i32 g_unk009a2334;
+
+extern i32 NuRndrDoingScreenGrab;
+extern i32 NuQFntCSModeStack[16];
+extern i32 NuQFntCSModeStackIndex;
+void NuQFntPushPrintMode(u32 mode);
+i32 NuQFntSetCoordinateSystem(i32 mode);
+void NuQFntSetScale(VUFNT *font, f32 x_scale, f32 y_scale);
+void NuQFntSetPointSize(VUFNT *fontp, f32 width, f32 height);
+void NuQFntMove2d(VUFNT *font, f32 x, f32 y, f32 z);
+void NuQFntSetColour2d(VUFNT *font, u32 colour);
+extern "C" int sprintf(char *, const char *, ...);
+
+struct VuFntHead00738b90 {
+  u8 pad[0x1c];
+  f32 space_width; // 0x1c
+  i32 mode;        // 0x20
+};
+
+// NuQFntPushCoordinateSystem (lives in nuspecial_unk.cpp) with the
+// NuQFNT_CS_SIXTEENTHS case of NuQFntSetCoordinateSystem folded in.
+static __forceinline void PushCoordinateSystemSixteenths00738b90() {
+  if (NuQFntCSModeStackIndex < 16) {
+    NuQFntCSModeStack[NuQFntCSModeStackIndex++] = g_unk029f3f34;
+  }
+  g_unk029f3f34 = 1;
+  g_unk009a6dc4 = g_unk009a6dc0 = 0.0625f;
+  g_unk029f3f28 = g_unk029f3f24 = 0.0f;
+  g_NuSpecialF_009a6dcc = g_NuSpecialF_009a6dc8 = 16.0f;
+}
+
+static inline void SetFont00738b90(VUFNT *font) {
+  if (font == NULL) {
+    font = system_qfont;
+  }
+  if (font != NULL) {
+    ((VuFntHead00738b90 *)font)->mode = 1;
+    g_unk029f3f2c = ((VuFntHead00738b90 *)font)->space_width;
+  }
+}
+
+// FUNCTION: LEGOBATMAN 0x00738b90
+void OcclusionManager::RenderStats() const {
+  if (!initialized || !enabled || NuRndrDoingScreenGrab != 0) {
+    return;
+  }
+  NuQFntPushPrintMode(2);
+  PushCoordinateSystemSixteenths00738b90();
+  SetFont00738b90(system_qfont);
+  NuQFntSetScale(system_qfont, 0.7f, 0.7f);
+  NuQFntSetPointSize(system_qfont, 0.7f, 0.7f);
+  NuQFntMove2d(system_qfont, 112.0f, 112.0f, 0.0f);
+  NuQFntSetColour2d(system_qfont, 0x80000000);
+  char text[256];
+  sprintf(text, "Occluders : %2d, Queries : %2d, Occluded : %2d, Visible : %2d",
+          current_set->count, query_count, occluded_count,
+          query_count - occluded_count);
+  NuQFntPrint2dU(system_qfont, text);
+  NuQFntMove2d(system_qfont, 112.0 - g_NuSpecialF_009a6dc8,
+               112.0 - g_NuSpecialF_009a6dcc, 0.0f);
+  NuQFntSetColour2d(system_qfont, 0xff00ffff);
+  NuQFntPrint2dU(system_qfont, text);
+  if (NuQFntCSModeStackIndex > 0) {
+    NuQFntSetCoordinateSystem(NuQFntCSModeStack[--NuQFntCSModeStackIndex]);
+  }
+  if (g_unk029f3f40 > 0) {
+    NuQFntMode = g_unk029edb20[--g_unk029f3f40];
+  }
+  if (g_unk009a2334 != 0) {
+    current_set->RenderOccluders(false);
+  }
+}
+
+// FUNCTION: LEGOBATMAN 0x00738dc0
+void FUN_00738dc0() { g_OcclusionManager.RenderStats(); }
 
 // FUNCTION: LEGOBATMAN 0x00738df0
 void FUN_00738df0() {
@@ -4267,24 +4480,10 @@ struct vufnt_s { // size 0x4c
   QfRender739a50 *render_data; // 0x48
 };
 
-// GLOBAL: LEGOBATMAN 0x029f3f2c
-extern f32 g_unk029f3f2c;
-// GLOBAL: LEGOBATMAN 0x009a6dcc
-extern f32 g_NuSpecialF_009a6dcc;
 // GLOBAL: LEGOBATMAN 0x009a6dd0
 extern f32 g_unk009a6dd0;
 // GLOBAL: LEGOBATMAN 0x009a6dd4
 extern f32 g_unk009a6dd4;
-// GLOBAL: LEGOBATMAN 0x009a6dc0
-extern f32 g_unk009a6dc0;
-// GLOBAL: LEGOBATMAN 0x009a6dc4
-extern f32 g_unk009a6dc4;
-// GLOBAL: LEGOBATMAN 0x029f3f24
-extern f32 g_unk029f3f24;
-// GLOBAL: LEGOBATMAN 0x029f3f28
-extern f32 g_unk029f3f28;
-// GLOBAL: LEGOBATMAN 0x029f3f34
-extern i32 g_unk029f3f34;
 
 static inline void SetICGap739a50(VUFNT *font, f32 ic_gap) {
   font->ic_gap = ic_gap;
