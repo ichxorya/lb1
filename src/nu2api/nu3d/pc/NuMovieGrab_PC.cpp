@@ -466,9 +466,10 @@ static void fun_005f74e0(NUVEC &result, const NUVEC &a, const NUVEC &b) {
 }
 
 static void PcVecScale(NUVEC &result, const NUVEC &v, f64 scale) {
-  result.x = v.x * (f32)scale;
-  result.y = v.y * (f32)scale;
-  result.z = v.z * (f32)scale;
+  f32 s = (f32)scale;
+  result.x = v.x * s;
+  result.y = v.y * s;
+  result.z = v.z * s;
 }
 
 // Thread job: places the surface quads of groups start..end on their triangle
@@ -481,10 +482,7 @@ i32 __stdcall FUN_006e9550(void *arg) {
     PC_GEOMETRY_GROUP *group = &g_unk029f1b18->groups[i];
     NUMTX *matrices = (NUMTX *)g_nuInstSurfGeomUnk029f3ecc;
     u32 *tri = &g_unk029f1b04->tris[group->transform_index * 3];
-    NUMTX *m[3];
-    m[0] = &matrices[tri[0]];
-    m[1] = &matrices[tri[1]];
-    m[2] = &matrices[tri[2]];
+    NUMTX *m[3] = {&matrices[tri[0]], &matrices[tri[1]], &matrices[tri[2]]};
     for (u32 element = 0; element < group->element_count; ++element) {
       PC_GEOMETRY_INPUT *input =
           &g_unk029f1b18->elements[group->first_element + element];

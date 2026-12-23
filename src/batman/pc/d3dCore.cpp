@@ -2755,14 +2755,10 @@ void CD3DCore::BuildDeviceFromResolution(i32 reposition) {
   }
   if (s->pp.Windowed != 0 && reposition != 0) {
     RECT r;
-    i32 window_y = g_unk0094c060;
-    i32 client_height = g_unk0094c058;
-    i32 window_x = g_unk0094c05c;
-    i32 client_width = g_unk0094c054;
-    r.left = window_x;
-    r.top = window_y;
-    r.right = client_width + window_x;
-    r.bottom = client_height + window_y;
+    r.left = g_unk0094c05c;
+    r.top = g_unk0094c060;
+    r.bottom = r.top + g_unk0094c058;
+    r.right = r.left + g_unk0094c054;
     AdjustWindowRect(&r, GetWindowLongA(g_hwnd_0ad31c4, GWL_STYLE), FALSE);
     r.right -= r.left;
     r.bottom -= r.top;

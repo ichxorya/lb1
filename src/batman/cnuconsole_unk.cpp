@@ -262,12 +262,13 @@ struct PC_NATIVE_DEBUG_POSITION {
 };
 
 static void DebugPoint(PC_NATIVE_DEBUG_VERTEX *vertex, f32 x, f32 y) {
+  PC_NATIVE_DEBUG_POSITION *out = (PC_NATIVE_DEBUG_POSITION *)vertex;
   PC_NATIVE_DEBUG_POSITION position;
   position.x = x;
   position.y = y;
   position.z = 0.5f;
   position.w = 1.0f;
-  *(PC_NATIVE_DEBUG_POSITION *)&vertex->x = position;
+  *out = position;
 }
 
 #define DEBUG_RECT(vertex, left, top, right, bottom)                           \
@@ -278,7 +279,7 @@ static void DebugPoint(PC_NATIVE_DEBUG_VERTEX *vertex, f32 x, f32 y) {
   DebugPoint(&(vertex)[4], right, bottom);                                     \
   DebugPoint(&(vertex)[5], left, bottom)
 
-// STUB: LEGOBATMAN 0x0052e8e0
+// FUNCTION: LEGOBATMAN 0x0052e8e0
 void CNuConsole::Unk0052e8e0() {
   PC_NATIVE_DEBUG_STATE *self = (PC_NATIVE_DEBUG_STATE *)this;
   PC_NATIVE_DEBUG_VERTEX *vertex = self->vertices;

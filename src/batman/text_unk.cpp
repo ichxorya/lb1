@@ -238,7 +238,7 @@ extern "C" void InitPadDescriptors(const u16 *first, const u16 *second,
                                    const u16 *third, const u16 *fourth,
                                    const i8 *order);
 void InitGameBeforeConfig(void);
-void InitPanel(u8 widescreen);
+void InitPanel(i32 widescreen);
 void Unk_006f11e0(f32 a, f32 b, i32 c);
 void NuTimeBarInit(void);
 struct NUCAMERA;
@@ -300,7 +300,7 @@ extern i32 g_unk00a95fb4;
 extern i32 g_unk00a95fb8;
 extern i32 g_unk00a95fbc;
 
-// STUB: LEGOBATMAN 0x00408900
+// FUNCTION: LEGOBATMAN 0x00408900
 extern "C" void InitOnce(i32 argc, char **argv) {
   g_unk00a958a0.void_ptr = NuMemAllocFn(g_unk0093547c, ".\\pcbatman.cpp", 0x66);
   g_unk00a958d8.addr = g_unk00a958a0.addr + (u32)g_unk0093547c;

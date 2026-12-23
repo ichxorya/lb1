@@ -529,8 +529,10 @@ void FUN_00409a20(char *sys) {
             U409_UNASSIGN(i);
         }
       }
-      i32 count = players;
-      for (i = 0; i < *(u8 *)(s + 0x24c) && *(u8 *)(s + 0x24c) > count; i++) {
+      i32 count = 0;
+      for (i = 0;
+           i < *(u8 *)(s + 0x24c) && *(u8 *)(s + 0x24c) > count + players;
+           i++) {
         if (!(U409_OCC & (1 << i)) && (u8)U409_TRIG(i) == 0xff &&
             FUN_004098e0(*(Gizmo004092e0 **)(s + 4 + i * 4))) {
           f32 best_dist = g_unk00851344;
