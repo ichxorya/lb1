@@ -5128,12 +5128,12 @@ void NuVecMtxRotate(nuvec_s *out, nuvec_s *v, numtx_s *m);
 void NuVecRotateY(nuvec_s *v, nuvec_s *v0, i32 a);
 void NuVecAdd(nuvec_s *out, nuvec_s *a, nuvec_s *b);
 float NuVecXZDistSqr(nuvec_s *a, nuvec_s *b, nuvec_s *d);
-i32 FUN_0060cf50(i32 id);
+i32 MenuHasParentWithId(i32 id);
 void FUN_006158f0(WORLDINFO_s *world, DOOR_s *door, GameObject_s *object,
                   i32 mode);
 i32 NewPlayerCharacter(char *object, i32 id, i32 old_id, i32 unused);
 i32 ParticlesPerSecond(f32 particles_per_second, f32 frame_time);
-void FUN_00636890(nuvec_s *pos, i32 d, i32 type, i32 b, i32 e);
+void AddMiscPickups(nuvec_s *pos, i32 d, i32 type, i32 b, i32 e);
 i32 MenuAutosaveBusyCheck(void);
 void FUN_00426510(void);
 u32 Hub_CanStartMenu(u32 mask, u32 *out);
@@ -5275,7 +5275,7 @@ void Hub_Update(WORLDINFO_s *world) {
   if (g_unk009c9114 != 0) {
     g_unk009c9114->f28 = -1.0f;
     if (g_unk00acb6c8 != 0 && g_unk00acb6c8->inner != 0) {
-      if (GetMenuID() == 0x10 || FUN_0060cf50(0x10)) {
+      if (GetMenuID() == 0x10 || MenuHasParentWithId(0x10)) {
         g_unk009c9114->f28 = (f32)g_unk00acb6c8->inner->episode;
       }
     }
@@ -5323,7 +5323,7 @@ void Hub_Update(WORLDINFO_s *world) {
     position.z = qrand() * (1.0f / 65535.0f) + 0.5f;
     NuVecRotateY(&position, &position, qrand());
     NuVecAdd(&position, &position, &Player[who]->upper_position);
-    FUN_00636890(&position, 0, value, 0, 0);
+    AddMiscPickups(&position, 0, value, 0, 0);
   }
   if (g_unk009c975c == 0) {
     HubBuildits_Update();
@@ -5399,7 +5399,7 @@ void Hub_Update(WORLDINFO_s *world) {
     if (active_world != 0 && *(void **)(active_world + 0x53c4) != 0) {
       memcpy(*(void **)(active_world + 0x53c4), g_unk009c59cc, 0x7e18);
     }
-    FUN_0060cfb0();
+    MakeMenuPacket();
     Hint_CancelCurrent();
     NewMenuBatte(0xd, -1, -1);
     g_unk009ccbe4 = 0.0f;
@@ -5434,7 +5434,7 @@ void Hub_Update(WORLDINFO_s *world) {
         *(HubCustomiserSlot *)(g_unk009c59cc + 0x7be8);
     *(HubCustomiserSlot *)Unk_0060ff90(1, 1) =
         *(HubCustomiserSlot *)(g_unk009c59cc + 0x7c24);
-    FUN_0060cfb0();
+    MakeMenuPacket();
     NewMenuBatte(0xc, -1, -1);
     Hint_CancelCurrent();
     g_unk00acad64 = 0;
@@ -5455,7 +5455,7 @@ void Hub_Update(WORLDINFO_s *world) {
       g_unk00aca84c -= FRAMETIME;
     }
   } else if (GetMenuID() == -1 && can) {
-    FUN_0060cfb0();
+    MakeMenuPacket();
     NewMenuBatte(8, -1, -1);
     Hint_CancelCurrent();
   }
@@ -5671,7 +5671,7 @@ void Hub_Update(WORLDINFO_s *world) {
     }
     g_unk009c90b0 = SeekLinearF(g_unk009c90b0, target, FRAMETIME * 2.0f);
     if (g_unk009c912c >= g_unk0093ea6c) {
-      FUN_0060cfb0();
+      MakeMenuPacket();
       Hint_CancelCurrent();
       NewMenuBatte(0xe, -1, -1);
       PlaySfxAndSetPitch("JForcePush", 0, 1.5f);

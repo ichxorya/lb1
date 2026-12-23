@@ -2244,9 +2244,10 @@ void PlayGruntSfx(GameObject_s *object);
 u16 TurnRot(u16 current, u16 target, i32 rate, i32 *difference);
 extern "C" float NuAnimEndFrame(void *animation_data);
 void GameCam_Blend(GAMECAMERA_s *camera, f32 duration, f32 curve, i32 mode);
-i32 FUN_005cfd10(char *obj);
+i32 ObjLandReady(char *obj);
 void SetWeaponIn(GameObject_s *object);
-void FUN_005e6150(HeadObj *o, nuvec_s *target, i8 prio, f32 a4, f32 a5, f32 a6);
+void SetHeadTarget(HeadObj *o, nuvec_s *target, i8 prio, f32 a4, f32 a5,
+                   f32 a6);
 
 #define GRAPPLE_PACKET(obj) ((ANIMPACKET_s *)((char *)(obj) + 8))
 #define GRAPPLE_CAMERA ((GrappleCameraView *)GameCam)
@@ -2759,7 +2760,7 @@ void Grapple_MoveObject(GrappleMoveObj *obj) {
     return;
   if (!(obj->flags1fc & 0x80) && obj->ai_action != 1)
     return;
-  if (FUN_005cfd10((char *)obj) || (obj->flags1310 & 0x800000) ||
+  if (ObjLandReady((char *)obj) || (obj->flags1310 & 0x800000) ||
       (g_unk0096049c != -1 && obj->context == g_unk0096049c) ||
       (g_unk00960478 != -1 && obj->context == g_unk00960478 &&
        g_unk00961978 != -1 && obj->animation == g_unk00961978 &&
@@ -2848,7 +2849,7 @@ void Grapple_MoveObject(GrappleMoveObj *obj) {
         obj->turn_delay = 0.0f;
         obj->unk131c = 0;
       } else {
-        FUN_005e6150((HeadObj *)obj, &found->look_at, 5, 2.0f, 1.0f, 2.0f);
+        SetHeadTarget((HeadObj *)obj, &found->look_at, 5, 2.0f, 1.0f, 2.0f);
       }
     } else {
       obj->flags1310 &= ~0x800000;

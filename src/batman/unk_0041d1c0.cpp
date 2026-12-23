@@ -5148,8 +5148,9 @@ i32 FUN_00401677(GAMECHARACTERDATA_s *data);
 i32 AvailableToPlayer(u32 character_flags, u32 ability_flags, u32 flags1144,
                       i32 weapon, i32 (*fn)(GAMECHARACTERDATA_s *),
                       i32 require_all);
-void FUN_005b1ec0(void *obj, char *text, i32 colour, u8 flag, f32 scale,
-                  f32 dz);
+struct Unk5b1ec0Obj;
+void DrawText_WOBBLE(Unk5b1ec0Obj *obj, char *text, u32 colour, u8 flag,
+                     f32 scale, f32 dz);
 void FUN_00401bae(void *position, f32 radius, i32 model, f32 alpha,
                   void *object);
 i32 FUN_00401c58(void *model, void *anim, void *matrix, void *secondary,
@@ -5353,10 +5354,9 @@ void FUN_0042ad10(void *object) {
                    OF(u8, obj, 0x15c4) != 0 ? &reflected : 0);
   }
   if (OF(f32, obj, 0x11d8) > 0.0f) {
-    FUN_0042a440((Unk42a440Obj *)obj, OF(u8, obj, 0x15c4),
-                 OF(f32, obj, 0x11d8));
+    DrawWeapons((Unk42a440Obj *)obj, OF(u8, obj, 0x15c4), OF(f32, obj, 0x11d8));
   } else {
-    FUN_0042a440((Unk42a440Obj *)obj, OF(u8, obj, 0x15c4), 0.0f);
+    DrawWeapons((Unk42a440Obj *)obj, OF(u8, obj, 0x15c4), 0.0f);
   }
   if (g_unk00962144 == 0) {
     fraction = OF(char *, WORLD_, 0x130) != 0
@@ -5756,7 +5756,8 @@ drawn:
       OF(u8, obj, 0x9db) != 0x2b && OF(u8, obj, 0x9db) != 0x5f &&
       AvailableToPlayer(0, 0, 0, -1, FUN_00401677, 0) != 0) {
     i32 colour = (i32)((g_unk00a96078 * 0.2f + 0.8f) * 128.0f) << 24;
-    FUN_005b1ec0(obj, "?", colour | 0xdc00c8, 4, 2.0f, -0.085f);
+    DrawText_WOBBLE((Unk5b1ec0Obj *)obj, "?", colour | 0xdc00c8, 4, 2.0f,
+                    -0.085f);
   }
 }
 

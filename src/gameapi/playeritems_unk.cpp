@@ -653,7 +653,7 @@ PLAYERITEMTYPESYS_s *PlayerItemTypeSys_Load(char *file, nugscn_s *scene,
                       if (PlayerItemTypeSys != 0) {
                         ItemTypeDef *base =
                             (ItemTypeDef *)PlayerItemType_FindFromIx(
-                                FUN_005ee0f0(par->word_buf));
+                                PlayerItemType_FindIXFromName(par->word_buf));
                         if (base != 0) {
                           types->types[types->count] = *base;
                         }
@@ -673,7 +673,7 @@ PLAYERITEMTYPESYS_s *PlayerItemTypeSys_Load(char *file, nugscn_s *scene,
                       if (PlayerItemTypeSys != 0) {
                         ItemTypeDef *base =
                             (ItemTypeDef *)PlayerItemType_FindFromIx(
-                                FUN_005ee0f0(par->word_buf));
+                                PlayerItemType_FindIXFromName(par->word_buf));
                         if (base != 0) {
                           char name[0x20];
                           NuStrNCpy(name, types->types[types->count].name,
