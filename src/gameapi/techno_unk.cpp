@@ -1377,12 +1377,6 @@ struct Unk5aa370Vtx {
   u32 color;
   f32 u, v;
 };
-struct Unk5aa370Hdl {
-  char pad0[0x1e];
-  u8 f1e;
-  u8 f1f;
-  u16 yrot;
-};
 
 // GLOBAL: LEGOBATMAN 0x0095fc2c
 extern u32 g_unk0095fc2c;
