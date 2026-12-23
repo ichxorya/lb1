@@ -26,14 +26,14 @@ typedef struct shader_uniform_record_s { // size 0x5c
 #endif
 } ShaderUniformRecord;
 
-extern ShaderUniformRecord ShaderUniformRecords[100];
+extern ShaderUniformRecord ShaderUniformRecords[118];
 
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc nu2api/shaderSemantics.cpp
 // FUNCTION: LEGOBATMAN 0x0069c8b0
 ShaderUniformRecord *NuShaderUniformGetByString(const char *name) {
   i32 i;
-  for (i = 0; i < 100; ++i) {
+  for (i = 0; i < 118; ++i) {
     if ((ShaderUniformRecords[i].fragment_name != NULL &&
          strcmp(ShaderUniformRecords[i].fragment_name, name) == 0) ||
         (ShaderUniformRecords[i].vertex_name != NULL &&
