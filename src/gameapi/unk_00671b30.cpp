@@ -1500,13 +1500,19 @@ struct Cls00674010 {
   char pad3[0xc0 - 0x80];
   i32 fc0[2];
   i32 fc8[2];
+  i32 GetOption(i32 i) {
+    if (f6c[i] == 0.0f) {
+      return f4c[i];
+    }
+    return 0x10;
+  }
   void FUN_00672490(i32 a, i32 b);
   void Fn(i32 i);
 };
 void FUN_0060ff20(i32 i, i32 v);
 void GameCam_Blend(void *camera, f32 duration, f32 curve, i32 mode);
 
-// STUB: LEGOBATMAN 0x00674010
+// FUNCTION: LEGOBATMAN 0x00674010
 void Cls00674010::Fn(i32 i) {
   if (Customiser_GetSlotState_00610300(i) != 0) {
     return;
@@ -1514,26 +1520,24 @@ void Cls00674010::Fn(i32 i) {
   if (f6c[i] != 0.0f) {
     return;
   }
-  i32 v = (f6c[i] == 0.0f) ? f4c[i] : 0x10;
-  u32 k = (u32)v - 11u;
-  switch (k) {
-  case 0:
+  switch (GetOption(i)) {
+  case 11:
     ((Cls00673ef0 *)this)->RandomizeCharacter(i);
     break;
-  case 1:
+  case 12:
     FUN_0060ff20(i, 1);
     break;
-  case 2:
+  case 13:
     f7c = (f7c + 1) % 2;
     FUN_00672490(0, 0xd);
     FUN_00672490(1, 0xd);
     GameCam_Blend(GameCam, 1.0f, 0.0f, 1);
     NewBuzzFrames(**(void ***)((char *)Player[i] + 0x112c), 1, 0);
     break;
-  case 3:
+  case 14:
     fc8[i] = 1;
     break;
-  case 4:
+  case 15:
     fc0[i] = 1;
     break;
   default:
@@ -1593,7 +1597,7 @@ struct Cls00674230 {
   void Fn(i32 i, i32 d);
 };
 
-// STUB: LEGOBATMAN 0x00674230
+// FUNCTION: LEGOBATMAN 0x00674230
 void Cls00674230::Fn(i32 i, i32 d) {
   if (d == 0) {
     return;
@@ -1642,13 +1646,15 @@ void Cls00674230::Fn(i32 i, i32 d) {
         break;
       }
     }
-    i32 k = 0;
+    i32 k;
     if (j < 0x26) {
       k = j;
+    } else {
+      k = 0;
     }
     k += d;
-    if (k < 0) {
-      k += ((u32)(-1 - k) / 0x26 + 1) * 0x26;
+    while (k < 0) {
+      k += 0x26;
     }
     k %= 0x26;
     *p = g_unk0086ed24[k];

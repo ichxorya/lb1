@@ -426,3 +426,7 @@ the diff shows. Right: what the source was. All seen on the address given.
   - a wrong callee prototype: `AISysBufferAlloc` takes `i32 size`, not `u32` (0x006a6620, exact).
 - [confirmed] **`this` saved around a tail-like call**: a constructor that keeps `this` over its only
   call did not see the callee's body, so the two belong in different files (0x00692960).
+- [confirmed] **`fimul` against `fild; fmulp`** (2026-12-23): `* 0.5` against `* 0.5f` on an integer
+  (0x0064c5d0).
+- [confirmed] **`sub reg,N` before a jump table, not `add reg,-N`**: the switch operand is an inline
+  getter with two returns (0x00674010).

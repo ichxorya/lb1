@@ -1515,7 +1515,7 @@ i32 FUN_004e8d90(i32 kind, i32 idx) {
 }
 
 // GLOBAL: LEGOBATMAN 0x009ccbd8
-extern i32 g_unk009ccbd8;
+static i32 g_unk009ccbd8;
 // GLOBAL: LEGOBATMAN 0x009ccbd0
 extern f32 g_unk009ccbd0;
 // GLOBAL: LEGOBATMAN 0x009ccbe8
@@ -3524,7 +3524,7 @@ i32 FUN_004eef50(i32 x) {
   return 2;
 }
 
-// STUB: LEGOBATMAN 0x004ef7a0
+// FUNCTION: LEGOBATMAN 0x004ef7a0
 i32 FUN_004ef7a0(i32 a) {
   char *p = *(char **)(WORLD + 0x53b0);
   if (p == 0) {
