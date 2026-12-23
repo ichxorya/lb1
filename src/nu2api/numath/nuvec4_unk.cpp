@@ -491,9 +491,13 @@ i32 VirtualStackAllocator::Alloc(i32 size, i32 align) {
 // FUNCTION: LEGOBATMAN 0x00692a40
 i32 VirtualStackAllocator::GetUsed2() const { return current - start; }
 
-// STUB: LEGOBATMAN 0x00692a50
-void *Unk_00692a50(i32 size, VirtualStackAllocator &allocator, i32 align) {
-  return (void *)allocator.Alloc(size, align);
+// FUNCTION: LEGOBATMAN 0x00692a50
+void *Unk_00692a50(i32 size, VirtualStackAllocator *allocator, i32 align) {
+  if (align <= 0)
+    align = size < 0x10 ? size : 0x10;
+  i32 result = (allocator->current + align - 1) & ~(align - 1);
+  allocator->current = result + size;
+  return (void *)result;
 }
 
 // FUNCTION: LEGOBATMAN 0x00692a90
