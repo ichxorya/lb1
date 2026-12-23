@@ -566,7 +566,7 @@ int NuStrCpy(char *dst, const char *src);
 int NuStrLen(const char *s);
 int NuAToI(const char *s);
 
-// STUB: LEGOBATMAN 0x00610360
+// FUNCTION: LEGOBATMAN 0x00610360
 void Customiser::Configure(char *filename, variptr_u *buffer,
                            variptr_u *buffer_end, i32 first_character,
                            i32 second_character, i32 menu_id, i32 special_index,
@@ -600,14 +600,14 @@ void Customiser::Configure(char *filename, variptr_u *buffer,
   }
 
   for (category = 0; category < 11; category++) {
-    x_offsets[category] = y_offsets[category] = z_offsets[category] = 0.0f;
+    z_offsets[category] = y_offsets[category] = x_offsets[category] = 0.0f;
   }
   for (category = 0; category < 11; category++) {
-    locators[category] = layers[category] = -1;
+    layers[category] = locators[category] = -1;
   }
   memset(pieces, 0, sizeof(pieces));
-  names = buffer->char_ptr;
   count = 0;
+  names = buffer->char_ptr;
   while (count < 440) {
     if (NuFParGetLine(parser) == 0) {
       break;
@@ -619,6 +619,8 @@ void Customiser::Configure(char *filename, variptr_u *buffer,
                    ->FindSetFromName(parser->word_buf);
     if (category != -1 && NuFParGetWord(parser) != 0) {
       CustomPiece00610360 *piece = &pieces[count];
+      categories[count] = category;
+      piece->name = names;
       piece->weapon_model = -1;
       piece->character_id = -1;
       piece->icon_character_id = -1;
@@ -627,12 +629,10 @@ void Customiser::Configure(char *filename, variptr_u *buffer,
       piece->part_slots[2] = -1;
       piece->bonus_group = -1;
       piece->variant = -1;
-      piece->name = names;
       piece->flags = 0;
       piece->name_flags_a = 0;
       piece->name_flags_b = 0;
       piece->all_minikits = 0;
-      categories[count] = category;
       NuStrCpy(names, parser->word_buf);
       names += NuStrLen(parser->word_buf) + 1;
       NuStrLen(parser->word_buf);
@@ -741,13 +741,13 @@ void Customiser::Configure(char *filename, variptr_u *buffer,
       customiser->categories[category] = &g_unk00963510[category];
       customiser->piece_sets[category] =
           (CustomPiece00610360 *)buffer->void_ptr;
+      customiser->piece_counts[category] = 0;
       customiser->locator_indices[category] = locators[category];
       customiser->layer_indices[category] = layers[category];
-      customiser->piece_counts[category] = 0;
       customiser->x_offsets[category] = x_offsets[category];
-      output = customiser->piece_sets[category];
       customiser->y_offsets[category] = y_offsets[category];
       customiser->z_offsets[category] = z_offsets[category];
+      output = customiser->piece_sets[category];
       for (index = 0; index < count; index++) {
         if (categories[index] == category) {
           NuMemCpy(output, &pieces[index], sizeof(*output));
@@ -760,8 +760,8 @@ void Customiser::Configure(char *filename, variptr_u *buffer,
       }
     }
     for (category = 0; category < 11; category++) {
-      i32 first_found = 0;
       i32 second_found = 0;
+      i32 first_found = 0;
       for (index = 0; index < customiser->piece_counts[category]; index++) {
         if (first_found && second_found) {
           break;

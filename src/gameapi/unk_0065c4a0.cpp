@@ -415,7 +415,7 @@ struct ANIMPACKET_s;
 struct CHARACTERMODEL_s;
 i32 AddGameDebrisXYZ(APIDEBRISSYS_s *system, i32 type, f32 x, f32 y, f32 z);
 f32 *AnimPlaying(ANIMPACKET_s *packet, i32 animation, i32 target, i32 source);
-f32 AnimListFrame(CHARACTERMODEL_s *model, i32 animation, i32 frame);
+f32 AnimListFrame(CHARACTERMODEL_s *model, i32 animation, i32 w);
 f32 AnimDuration(i32 id, i32 anim, f32 a, f32 b, i32 c);
 f32 SeekLinearF(f32 current, f32 target, f32 step);
 void FUN_005cf760(char *obj, i32 type, i32 sfx);
@@ -425,7 +425,7 @@ void FUN_0063a750(char *obj, void *target, f32 a, f32 b);
 void FUN_004010e6(char *obj, f32 *pos, i32 flag);
 void FUN_0040222f(char *obj, i32 flag);
 struct Opp0065cc60 {
-  u32 a, b, c;
+  u32 a, b, c, d;
 };
 void SelectOpponent(void *obj, f32 range, f32 angle, i32 a, i32 b,
                     Opp0065cc60 *out, u32 flags);
@@ -435,25 +435,23 @@ void SelectOpponent(void *obj, f32 range, f32 angle, i32 a, i32 b,
                    *(f32 *)(o + 0x80), *(f32 *)(o + 0x220),                    \
                    *(f32 *)(o + 0x88))
 
-// STUB: LEGOBATMAN 0x0065cc60
-// Per frame climb/ledge-grab update for a character (the ledge-hang state is
+// FUNCTION: LEGOBATMAN 0x0065cc60
+// Per w climb/ledge-grab update for a character (the ledge-hang state is
 // context g_unk00960574).
 void FUN_0065cc60(char *o) {
-  char *a54;
   f32 hi, span, k8, kc, k18;
   i32 hang, step;
   i32 who;
-  i8 mode;
   if (g_unk00ad1db4 != 0 || g_unk00960574 == -1)
     return;
-  a54 = *(char **)(o + 0x54);
-  hi = *(f32 *)(o + 0x1524) * *(f32 *)(o + 0xa8) + *(f32 *)(o + 0x60);
+  hi = (*(f32 *)(o + 0x1524) * *(f32 *)(o + 0xa8)) + *(f32 *)(o + 0x60);
   {
     f32 lo = *(f32 *)(o + 0x1528) * *(f32 *)(o + 0xa8) + *(f32 *)(o + 0x60);
     span = lo - hi;
   }
-  if ((*(u32 *)(a54 + 4) & 0x2000) == 0 &&
-      (*(u32 *)(*(char **)(a54 + 0x24) + 0x148) & 0x10000000) == 0) {
+  if ((*(u32 *)(*(char **)(o + 0x54) + 4) & 0x2000) == 0 &&
+      (*(u32 *)(*(char **)(*(char **)(o + 0x54) + 0x24) + 0x148) &
+       0x10000000) == 0) {
     k8 = 0.25f;
     k18 = 0.875f;
     kc = 0.625f;
@@ -462,18 +460,18 @@ void FUN_0065cc60(char *o) {
     k18 = 0.9f;
     kc = 0.5f;
   }
-  step = ((*(u32 *)(*(char **)(a54 + 0x24) + 0x13c) & 0x4000000) != 0 ||
-          (*(u32 *)(a54 + 4) & 0x2000) != 0)
+  step = ((*(u32 *)(*(char **)(*(char **)(o + 0x54) + 0x24) + 0x13c) &
+           0x4000000) != 0 ||
+          (*(u32 *)(*(char **)(o + 0x54) + 4) & 0x2000) != 0)
              ? 1
              : 0;
-  mode = *(i8 *)(o + 0x24f);
-  hang = (*(i8 *)(o + 0x24f) >= 0 && mode < 0x11 &&
-          (g_unk0096274c[mode * 28] & 8) != 0)
+  hang = (*(i8 *)(o + 0x24f) >= 0 && *(i8 *)(o + 0x24f) < 0x11 &&
+          (g_unk0096274c[*(i8 *)(o + 0x24f) * 28] & 8) != 0)
              ? 1
              : 0;
-  if ((hang || mode == 6) && *(f32 *)(o + 0x220) > hi &&
-      *(f32 *)(o + 0x220) <= hi - (*(f32 *)(o + 0x60) - *(f32 *)(o + 0x90))) {
-    if (-1.0f > *(f32 *)(o + 0x6c)) {
+  if ((hang || *(i8 *)(o + 0x24f) == 6) && *(f32 *)(o + 0x220) > hi &&
+      hi - (*(f32 *)(o + 0x60) - *(f32 *)(o + 0x90)) >= *(f32 *)(o + 0x220)) {
+    if (*(f32 *)(o + 0x6c) < -1.0f) {
       O65_DEBRIS(hang ? g_unk009665f0 : g_unk009665f8);
     }
     FUN_0065c900((Obj0065c900 *)o);
@@ -484,17 +482,16 @@ void FUN_0065cc60(char *o) {
     *(f32 *)(o + 0x127c) = 0.0f;
     t = *(f32 *)(o + 0x98c) + FRAMETIME;
     *(f32 *)(o + 0x98c) = t;
-    mode = *(i8 *)(o + 0x24f);
-    if (mode == 6 && !step) {
+    if (*(i8 *)(o + 0x24f) == 6 && !step) {
       *(u8 *)(o + 0x9db) = 0xff;
-    } else if (!hang && mode != 6) {
+    } else if (!hang && *(i8 *)(o + 0x24f) != 6) {
       *(u8 *)(o + 0x9db) = 0xff;
     } else {
-      a54 = *(char **)(o + 0x54);
-      if ((*(u32 *)(a54 + 4) & 0x2000) == 0 && t >= 0.6f &&
-          (*(u32 *)(*(char **)(a54 + 0x24) + 0x144) & 0x2000) == 0 &&
+      char *def = *(char **)(o + 0x54);
+      if ((*(u32 *)(def + 4) & 0x2000) == 0 && t >= 0.6f &&
+          (*(u32 *)(*(char **)(def + 0x24) + 0x144) & 0x2000) == 0 &&
           (*(u32 *)(*(char **)(o + 0x112c) + 8) & g_unk0095f728) != 0 &&
-          *(f32 *)(o + 0x220) < hi + k18 * span) {
+          hi + k18 * span > *(f32 *)(o + 0x220)) {
         FUN_005cf760(o, 0, 0x62);
         if (g_unk00ad1dbc > 0.0f)
           *(f32 *)(o + 0x6c) = g_unk00ad1dbc;
@@ -504,9 +501,9 @@ void FUN_0065cc60(char *o) {
         if (g_unk00ad1dc0 != 0 && g_unk00ad1dc0(o) != 0)
           *(u32 *)(o + 0x9e4) |= 0x40000;
       } else {
-        if (*(u8 *)(o + 0x24d) != 0 && *(f32 *)(o + 0x220) < hi + kc * span) {
+        if (*(u8 *)(o + 0x24d) != 0 && hi + kc * span > *(f32 *)(o + 0x220)) {
           if (((Obj0065c5e0 *)o)->Check() == 0) {
-            char *c2 = *(char **)(a54 + 0x24);
+            char *c2 = *(char **)(def + 0x24);
             if ((*(u32 *)(c2 + 0x148) & 0x2000000) == 0 &&
                 (*(u32 *)(c2 + 0x14c) & 0x2000) == 0) {
               *(u8 *)(o + 0x9db) = 0xff;
@@ -515,8 +512,8 @@ void FUN_0065cc60(char *o) {
               *(f32 *)(o + 0x6c) = -1.0f;
             }
           }
-        } else if (*(f32 *)(o + 0x220) < hi + k8 * span) {
-          char *c2 = *(char **)(a54 + 0x24);
+        } else if (hi + k8 * span > *(f32 *)(o + 0x220)) {
+          char *c2 = *(char **)(def + 0x24);
           if ((*(u32 *)(c2 + 0x148) & 0x2000000) == 0 &&
               (*(u32 *)(c2 + 0x14c) & 0x2000) == 0) {
             *(u8 *)(o + 0x9db) = 0xff;
@@ -532,6 +529,7 @@ void FUN_0065cc60(char *o) {
     if (*(i8 *)(o + 0x9db) != g_unk00960574)
       return;
     {
+      f32 w;
       u8 st = *(u8 *)(o + 0x9d9);
       if (st == 2) {
         ((Obj0065c570 *)o)->Tick();
@@ -540,26 +538,25 @@ void FUN_0065cc60(char *o) {
         *(f32 *)(o + 0x964) = 0.0f;
         p = AnimPlaying((ANIMPACKET_s *)(o + 8), *(i16 *)(o + 0x9d0), 1, 0);
         if (p != 0) {
-          f32 frame = AnimListFrame(*(CHARACTERMODEL_s **)(o + 0x50),
-                                    *(i16 *)(o + 0x9d0), 0);
+          i32 done = 0;
+          w = AnimListFrame(*(CHARACTERMODEL_s **)(o + 0x50),
+                            *(i16 *)(o + 0x9d0), 0);
           u32 flags = *(u32 *)(o + 0x9e4);
           u32 bit6 = (flags >> 6) & 1;
-          i32 done = 0;
           f32 t2;
-          if (bit6 == 0 && frame >= 1.0f && *p >= frame)
+          if (bit6 == 0 && w >= 1.0f && *p >= w)
             done = 1;
           t2 = *(f32 *)(o + 0x978) - FRAMETIME;
           *(f32 *)(o + 0x978) = t2;
-          if (0.0f < t2) {
-            if (!done)
-              goto tail;
-          } else {
+          if (t2 <= 0.0f) {
             *(u8 *)(o + 0x9d9) = 0;
-            if (bit6 && !done)
-              goto tail;
+            if (bit6 == 0)
+              done = 1;
           }
-          *(u32 *)(o + 0x9e4) = flags | 0x40;
-          FUN_0063a750(o, *(void **)(o + 0x9a8), 0.5f, 0.5f);
+          if (done) {
+            *(u32 *)(o + 0x9e4) = flags | 0x40;
+            FUN_0063a750(o, *(void **)(o + 0x9a8), 0.5f, 0.5f);
+          }
         }
       } else {
         if ((*(u32 *)(*(char **)(o + 0x112c) + 8) & g_unk0095f72c) != 0 &&
@@ -569,21 +566,21 @@ void FUN_0065cc60(char *o) {
           Opp0065cc60 opp;
           *(f32 *)(o + 0x964) = 0.0f;
           *(u8 *)(o + 0x9d9) = 1;
-          *(u32 *)(o + 0x9e4) &= 0xffffffbf;
           *(i16 *)(o + 0x9d0) = g_unk00961a9c;
-          *(f32 *)(o + 0x978) =
-              AnimDuration(*(i16 *)(o + 0x15b0), g_unk00961a9c, 0.0f, 0.0f, 1);
+          *(u32 *)(o + 0x9e4) &= 0xffffffbf;
+          *(f32 *)(o + 0x978) = AnimDuration(
+              *(i16 *)(o + 0x15b0), *(i16 *)(o + 0x9d0), 0.0f, 0.0f, 1);
           SelectOpponent(o, 2.0f, 0.75f, 1, 0, &opp, 3);
           *(u32 *)(o + 0x9a8) = opp.a;
           *(u32 *)(o + 0x9ac) = opp.b;
           *(u32 *)(o + 0x9b0) = opp.c;
         } else if (*(f32 *)(o + 0x964) > 0.0f) {
-          f32 v, w;
+          f32 v;
           u32 b26;
           if ((*(u32 *)(*(char **)(o + 0x112c) + 8) & g_unk0095f728) != 0)
             *(u32 *)(o + 0x1418) |= 0x4000000;
           v = Unk_0065c6a0(o);
-          if (!(*(f32 *)(o + 0x1e0) * 0.75 > v)) {
+          if (v < *(f32 *)(o + 0x1e0) * 0.75) {
             *(f32 *)(o + 0x964) = 0.0f;
           } else {
             if (*(f32 *)(o + 0x964) > 2.5f)
@@ -594,69 +591,62 @@ void FUN_0065cc60(char *o) {
               w = *(f32 *)(o + 0x964) * 2.0;
             b26 = (*(u32 *)(o + 0x1418) >> 26) & 1;
             *(f32 *)(o + 0x968) = v * w;
-            if (b26 && !(*(f32 *)(o + 0x964) * 2.0 <= w))
+            if (b26 && *(f32 *)(o + 0x964) * 2.0 > w)
               *(f32 *)(o + 0x964) = 0.5f;
-            if ((*(u32 *)(*(char **)(a54 + 0x24) + 0x144) & 0x10) != 0) {
-              if (*(f32 *)(o + 0x964) * 2.0 <= w && !b26)
-                goto tail;
-            }
-            *(f32 *)(o + 0x964) = *(f32 *)(o + 0x964) - FRAMETIME;
+            if ((*(u32 *)(*(char **)(*(char **)(o + 0x54) + 0x24) + 0x144) &
+                 0x10) == 0 ||
+                *(f32 *)(o + 0x964) * 2.0 > w || b26)
+              *(f32 *)(o + 0x964) = *(f32 *)(o + 0x964) - FRAMETIME;
           }
         } else {
-          u32 *pad = (u32 *)(*(char **)(o + 0x112c) + 8);
-          char *a;
-          char *c3;
-          i32 go = 0;
-          f32 v;
-          if (*(u8 *)(o + 0x9d9) == 0 && (*pad & g_unk0095f730) != 0 &&
-              (*(u32 *)(*(char **)(*(char **)(o + 0x54) + 0x24) + 0x148) &
-               0x40000000) != 0 &&
-              Unk_0065c4c0(o) == 0 && g_unk00ad1db8 != 0)
-            go = 1;
-          a = *(char **)(o + 0x54);
-          c3 = *(char **)(a + 0x24);
-          if (!go) {
-            if ((*pad & g_unk0095f728) == 0 ||
-                (*(u8 *)(c3 + 0x144) & 0x10) == 0)
-              goto tail;
-          }
-          if ((*(u32 *)(a + 4) & 0x40002010) != 0 ||
-              (*(u32 *)(c3 + 0x13c) & 0x800) != 0) {
-            if ((*(u8 *)(c3 + 0x144) & 0x10) == 0)
-              goto tail;
-          }
-          v = Unk_0065c6a0(o);
-          *(f32 *)(o + 0x968) = v;
-          if ((*pad & g_unk0095f728) != 0)
-            *(u32 *)(o + 0x1418) &= 0xfbffffff;
-          if (*(f32 *)(o + 0x1e0) < v) {
-            *(f32 *)(o + 0x964) = 3.0f;
-            if ((*(u8 *)(*(char **)(a + 0x24) + 0x144) & 0x10) != 0)
-              GameAudio_PlaySfx(0xbd, (nuvec_s *)(o + 0x80), 0, 0);
+          if ((*(u8 *)(o + 0x9d9) == 0 &&
+               (*(u32 *)(*(char **)(o + 0x112c) + 8) & g_unk0095f730) != 0 &&
+               (*(u32 *)(*(char **)(*(char **)(o + 0x54) + 0x24) + 0x148) &
+                0x40000000) != 0 &&
+               Unk_0065c4c0(o) == 0 && g_unk00ad1db8 != 0) ||
+              ((*(u32 *)(*(char **)(o + 0x112c) + 8) & g_unk0095f728) != 0 &&
+               (*(u8 *)(*(char **)(*(char **)(o + 0x54) + 0x24) + 0x144) &
+                0x10) != 0)) {
+            if (((*(u32 *)(*(char **)(o + 0x54) + 4) & 0x40002010) == 0 &&
+                 (*(u32 *)(*(char **)(*(char **)(o + 0x54) + 0x24) + 0x13c) &
+                  0x800) == 0) ||
+                (*(u8 *)(*(char **)(*(char **)(o + 0x54) + 0x24) + 0x144) &
+                 0x10) != 0) {
+              f32 v = Unk_0065c6a0(o);
+              *(f32 *)(o + 0x968) = v;
+              if ((*(u32 *)(*(char **)(o + 0x112c) + 8) & g_unk0095f728) != 0)
+                *(u32 *)(o + 0x1418) &= 0xfbffffff;
+              if (v > *(f32 *)(o + 0x1e0)) {
+                *(f32 *)(o + 0x964) = 3.0f;
+                if ((*(u8 *)(*(char **)(*(char **)(o + 0x54) + 0x24) + 0x144) &
+                     0x10) != 0)
+                  GameAudio_PlaySfx(0xbd, (nuvec_s *)(o + 0x80), 0, 0);
+              }
+            }
           }
         }
       }
     }
-  tail:
     if (*(u8 *)(o + 0x9d9) != 1)
       FUN_0065c720((Obj65c720 *)o);
-    if (!(0.0f < *(f32 *)(o + 0x964)))
+    if (*(f32 *)(o + 0x964) <= 0.0f)
       *(f32 *)(o + 0x968) = 0.0f;
     return;
   }
   if (*(u8 *)(o + 0x257) == 0 &&
       (g_unk00960488 == -1 || who != g_unk00960488) &&
-      (hang || (mode == 6 && step)) && *(f32 *)(o + 0x220) > hi + k8 * span &&
+      (hang || (*(i8 *)(o + 0x24f) == 6 && step)) &&
+      hi + k8 * span < *(f32 *)(o + 0x220) &&
       ((Obj0065c5e0 *)o)->Check() != 0 &&
-      !(*(u8 *)(o + 0x24d) != 0 && *(f32 *)(o + 0x220) < hi + kc * span) &&
+      !(*(u8 *)(o + 0x24d) != 0 && hi + kc * span > *(f32 *)(o + 0x220)) &&
       !(g_unk0096049c != -1 && who == g_unk0096049c &&
-        0.0f < *(f32 *)(o + 0x6c)) &&
+        *(f32 *)(o + 0x6c) > 0.0f) &&
       !(g_unk0096048c != -1 && who == g_unk0096048c) &&
       !(g_unk009604a0 != -1 && who == g_unk009604a0) &&
       !(g_unk00960494 != -1 && who == g_unk00960494 &&
-        *(f32 *)(o + 0x220) <= *(f32 *)(o + 0x188) - 0.025) &&
+        *(f32 *)(o + 0x188) - 0.025 >= *(f32 *)(o + 0x220)) &&
       !(g_unk009604c4 != -1 && who == g_unk009604c4)) {
-    *(f32 *)(o + 0x127c) = *(f32 *)(o + 0x127c) + FRAMETIME;
+    *(f32 *)(o + 0x127c) += FRAMETIME;
     if (Unk_0065c4c0(o) != 0 &&
         (g_unk00960578 == -1 ||
          (who != g_unk00960578 && (*(u32 *)(o + 0x1418) & 0x4000) == 0)) &&
@@ -678,16 +668,16 @@ void FUN_0065cc60(char *o) {
     }
     Player_ClearContext((GameObject_s *)o, 0);
     *(u8 *)(o + 0x9dc) = *(u8 *)(o + 0x9db);
+    *(u8 *)(o + 0x9db) = (u8)g_unk00960574;
     *(f32 *)(o + 0x98c) = 0.0f;
     *(f32 *)(o + 0x998) = 0.0f;
     *(f32 *)(o + 0x964) = 0.0f;
-    *(u8 *)(o + 0x9db) = (u8)g_unk00960574;
     *(f32 *)(o + 0x968) = 0.0f;
     *(u8 *)(o + 0x9d9) = 0;
     FUN_0065c720((Obj65c720 *)o);
     FastWeaponIn((GameObject_s *)o, 0);
     FUN_0040222f(o, 0);
-    if (!(g_unk00a96020 < (f64)0.1f)) {
+    if (g_unk00a96020 >= 0.1f) {
       FUN_0065c900((Obj0065c900 *)o);
       if (g_unk00aca588 != 0) {
         GameAudio_PlaySfx(0x61, (nuvec_s *)(o + 0x80), 0, 0);
@@ -703,10 +693,8 @@ void FUN_0065cc60(char *o) {
     if (g_unk00ad1dbc > 0.0f)
       *(f32 *)(o + 0x6c) = g_unk00ad1dbc;
     *(u32 *)(o + 0x1310) |= 0x8000;
-    if (hang) {
-      O65_DEBRIS(g_unk009665f0);
-    } else if (mode == 6 && step) {
-      O65_DEBRIS(g_unk009665f8);
+    if (hang || (*(i8 *)(o + 0x24f) == 6 && step)) {
+      O65_DEBRIS(hang ? g_unk009665f0 : g_unk009665f8);
     }
   }
 }

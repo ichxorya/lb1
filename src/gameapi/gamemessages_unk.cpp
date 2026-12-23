@@ -394,7 +394,7 @@ typedef struct DETONATORTYPE_s {
   u16 u22;         // 0x22
   u16 u24;         // 0x24
   u16 u26;         // 0x26
-  u16 u28;         // 0x28
+  i16 u28;         // 0x28
   u16 u2a;         // 0x2a
   char name[0x10]; // 0x2c
   u32 u3c;         // 0x3c
@@ -1290,10 +1290,9 @@ void FUN_005d6000(void *world) {
                   }
                 }
                 if (d->spline != 0) {
-                  f32 step = g_unk00a95fe0;
-                  if (d->flags & 8)
-                    step = -step;
-                  MoveSplinePosition((SPLINEPOS_s *)&d->spline, step);
+                  MoveSplinePosition((SPLINEPOS_s *)&d->spline,
+                                     (d->flags & 8) ? -g_unk00a95fe0
+                                                    : g_unk00a95fe0);
                   if (!(d->flags & 4)) {
                     i32 cur;
                     i32 next;
@@ -1314,7 +1313,7 @@ void FUN_005d6000(void *world) {
                     }
                     NuVecSub(&v, &d->spline->pts[next], &d->spline->pts[cur]);
                     d->ay = (u16)NuAtan2D(v.x, v.z);
-                    if (d->f43 != 0 || ((d->flags & 8) && !(0.0f < d->f44))) {
+                    if (d->f43 != 0 || ((d->flags & 8) && d->f44 <= 0.0f)) {
                       d->spline = 0;
                       d->character->flags1418 &= 0xfffeffff;
                       d->character->b9db = 0xff;
@@ -1332,15 +1331,13 @@ void FUN_005d6000(void *world) {
                       d->flags &= 0xfb;
                   }
                   d->character->a246 = d->ay;
-                  d->character->v68.z = 0.0f;
-                  d->character->v68.y = 0.0f;
+                  NUVEC *velocity = &d->character->v68;
+                  velocity->x = velocity->y = velocity->z = 0.0f;
                   moved = 1;
-                  d->character->v68.x = 0.0f;
                 }
               }
               if (d->spline == 0) {
-                v.x = 0.0f;
-                v.y = 0.0f;
+                v.x = v.y = 0.0f;
                 v.z = Detonator->bombs[d->type].f04;
                 NuVecRotateY(&v, &v, d->ay);
                 if (d->character->b9db == 0xff) {
@@ -1353,12 +1350,12 @@ void FUN_005d6000(void *world) {
                   NUVEC n;
                   if (NewRayCastGetImpactTerrainType() == 1) {
                     Detonator_Explode((DETWORLD_s *)world, (DETONATOR_s *)d, 0);
-                    goto next;
+                    continue;
                   }
                   moved = 1;
                   NewRayCastGetImpactNormal(&n);
                   FullReflect(&n, &d->character->v68, &d->character->v68);
-                  if (d->character->v68.y >= 2.0f)
+                  if (d->character->v68.y > 2.0f)
                     d->character->v68.y = 2.0f;
                 }
                 d->ay = (u16)NuAtan2D(d->character->v68.x, d->character->v68.z);
@@ -1368,22 +1365,22 @@ void FUN_005d6000(void *world) {
               if (moved != 0) {
                 Unk5dec50Hit *h = (Unk5dec50Hit *)FindNearestGizmoBlowUpRadius(
                     world, (f32 *)&d->character->p80,
-                    d->character->f1dc + (f64)0.1f);
+                    (d->character->f1dc + (f64)0.1f));
                 if (h != 0 && (h->fa4 & 2)) {
                   Detonator_Explode((DETWORLD_s *)world, (DETONATOR_s *)d, 0);
                   Hint_SetComplete(g_unk00960ecc);
-                  goto next;
+                  continue;
                 }
-                d->character->p1608 = d->character->p5c;
-                d->character->p8c = d->character->p1608;
-                d->character->a5a = d->ay;
-                d->character->a246 = d->character->a5a;
-                d->character->p1440 = d->character->v68;
-                d->character->f1614 = 0.0f;
-                d->pos = d->character->p5c;
-                d->pos2 = d->character->p5c;
-                d->pos2.y = d->pos2.y + (f64)0.0775f;
               }
+              d->character->p1608 = d->character->p5c;
+              d->character->p8c = d->character->p1608;
+              d->character->a5a = d->ay;
+              d->character->a246 = d->character->a5a;
+              d->character->p1440 = d->character->v68;
+              d->character->f1614 = 0.0f;
+              d->pos = d->character->p5c;
+              d->pos2 = d->character->p5c;
+              d->pos2.y = d->pos2.y + (f64)0.0775f;
             }
             if (d->character->b9db == 0xff) {
               d->character->a9d0 = Detonator->bombs[d->type].u2a;
@@ -1391,19 +1388,18 @@ void FUN_005d6000(void *world) {
             }
           } else {
             if (d->character != 0) {
-              d->pos.y = GameShadow(d->character, &d->character->p5c,
-                                    g_unk009ca98c, 0);
-              d->character->p5c.y = d->pos.y;
-              d->pos.z = 0.0f;
-              d->pos2.x = 0.0f;
+              f32 y = GameShadow(d->character, &d->character->p5c,
+                                 g_unk009ca98c, 0);
+              d->character->p5c.y = y;
+              d->pos.y = y;
+              d->pos2.x = d->pos2.z = 0.0f;
               d->pos2.y = 0.0775f;
               FUN_00684ad0(&d->pos2, &d->pos2, d->az);
               NuVecRotateX(&d->pos2, &d->pos2, d->ax);
               NuVecAdd(&d->pos2, &d->pos2, &d->pos);
             } else {
-              d->pos.y = GameShadow(d, 0, g_unk009ca98c, 0);
-              d->pos.z = 0.0f;
-              d->pos2.x = 0.0f;
+              d->pos.y = GameShadow(0, &d->pos, g_unk009ca98c, 0);
+              d->pos2.x = d->pos2.z = 0.0f;
               d->pos2.y = 0.0775f;
               FUN_00684ad0(&d->pos2, &d->pos2, d->az);
               NuVecRotateX(&d->pos2, &d->pos2, d->ax);
@@ -1411,36 +1407,31 @@ void FUN_005d6000(void *world) {
             }
           }
           if (d->node != 0) {
-            Unk5d6000Node *node = d->node;
             if (d->timer >= Detonator->bombs[d->type].f00 ||
                 (d->owner != 0 && d->owner->b257 == 0 &&
                  d->owner->f126c >= g_unk00960f94))
-              node->f0c = g_unk00961040;
+              d->node->f0c = g_unk00961040;
             else
-              node->f0c = 0.08f;
+              d->node->f0c = 0.08f;
             d->node->pos = d->pos2;
-            {
-              f32 t1 = d->pos2.y - g_unk0099e280;
-              node->f10 = t1;
-              f32 t2 = d->pos2.y + g_unk0099e280;
-              node->f14 = t2;
-            }
-            FUN_0065da20(world, node, node->f0c, node->f0c, &node->c33,
-                         &node->c34, &node->c35, &node->c36);
+            d->node->f10 = d->pos2.y - g_unk0099e280;
+            d->node->f14 = d->pos2.y + g_unk0099e280;
+            FUN_0065da20(world, d->node, d->node->f0c, d->node->f0c,
+                         &d->node->c33, &d->node->c34, &d->node->c35,
+                         &d->node->c36);
             if (Detonator->bombs[d->type].u08 & 2) {
-              node->pos = d->pos2;
-              FUN_0065da20(world, node, node->f0c, node->f0c, &node->c33,
-                           &node->c34, &node->c35, &node->c36);
+              d->node->pos = d->pos2;
+              FUN_0065da20(world, d->node, d->node->f0c, d->node->f0c,
+                           &d->node->c33, &d->node->c34, &d->node->c35,
+                           &d->node->c36);
             }
           }
         }
-        if ((d->flags & 1) && Detonator->bombs[d->type].u28 == 0xffff) {
-          f32 s = d->timer < 0.5f ? d->timer + d->timer : 1.0f;
-          f32 t = s + s;
-          PushAway(&d->pos2, 0.0775f, 0, 0, 0, 0, 0, t, 5);
+        if ((d->flags & 1) && Detonator->bombs[d->type].u28 == -1) {
+          PushAway(&d->pos2, 0.0775f, 0, 0, 0, 0, 0,
+                   (d->timer < 0.5f ? d->timer + d->timer : 1.0f) * 2.0f, 5);
         }
       }
-    next:;
     }
   }
 }

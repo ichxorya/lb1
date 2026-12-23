@@ -3310,26 +3310,24 @@ void NuVecScale(NUVEC *out, NUVEC *v, f32 s);
 void NuVecAdd(NUVEC *out, NUVEC *a, NUVEC *b);
 void NuVecMtxTransform(NUVEC *out, NUVEC *v, NUMTX *m);
 
-static inline void Unk006f3fe0Add(NUVEC &out, const NUVEC &a, const NUVEC &b) {
-  out.x = a.x + b.x;
-  out.y = a.y + b.y;
-  out.z = a.z + b.z;
+static inline void Unk006f3fe0Rotate(const NUMTX *m, NUVEC &o, const NUVEC &v) {
+  f32 x = (v.x * m->m00) + (v.y * m->m10) + (v.z * m->m20);
+  f32 y = (v.x * m->m01) + (v.y * m->m11) + (v.z * m->m21);
+  o.z = (v.x * m->m02) + (v.y * m->m12) + (v.z * m->m22);
+  o.x = x;
+  o.y = y;
 }
 
-static inline void Unk006f3fe0Scale(NUVEC &out, const NUVEC &a, f32 scale) {
-  out.x = a.x * scale;
-  out.y = a.y * scale;
-  out.z = a.z * scale;
+static inline void Unk006f3fe0Scale(NUVEC &o, const NUVEC &a, f32 scale) {
+  o.x = (a.x * scale);
+  o.y = (a.y * scale);
+  o.z = (a.z * scale);
 }
 
-static inline void Unk006f3fe0Rotate(const NUMTX *m, NUVEC &out,
-                                     const NUVEC &v) {
-  f32 t = v.x;
-  f32 x = t * m->m00 + v.y * m->m10 + v.z * m->m20;
-  f32 y = v.x * m->m01 + v.y * m->m11 + v.z * m->m21;
-  out.z = v.x * m->m02 + v.y * m->m12 + v.z * m->m22;
-  out.x = x;
-  out.y = y;
+static inline void Unk006f3fe0Add(NUVEC &o, const NUVEC &a, const NUVEC &b) {
+  o.x = a.x + b.x;
+  o.y = a.y + b.y;
+  o.z = a.z + b.z;
 }
 
 // STUB: LEGOBATMAN 0x006f3fe0
@@ -5600,6 +5598,15 @@ static __forceinline void BindPrograms6f7080(void **pair) {
   }
 }
 
+struct Unk6f7080Lod {
+  u32 min_lod : 4;
+  u32 max_lod : 4;
+};
+static __forceinline void SetStageLod6f7080(StageTexView *texture, u32 lo,
+                                            u32 hi) {
+  ((Unk6f7080Lod *)&texture->flags)->min_lod = lo;
+  ((Unk6f7080Lod *)&texture->flags)->max_lod = hi;
+}
 static __forceinline void SetViewport6f7080(u32 x, u32 y, u32 width,
                                             u32 height) {
   g_nutex_viewport.MinZ = 0.0f;
@@ -5708,9 +5715,9 @@ void NuPostFilter::blurSM1(nueffecttex_s *src, i32 src_level,
       PCDeviceSetVertexShaderConstantsF(4, bias, 1);
       PCDeviceSetPixelShaderConstantsF(0, weights, 1);
       StageTexView *in = (StageTexView *)input;
-      u32 level = input_lod & 15;
-      in->flags = (((in->flags & 0xfca5dbf0) | level) & 0xffffff0f) |
-                  (level << 4) | 0xa41b00;
+      SetStageAddress6f87d0(in, 3, 3);
+      SetStageFilter6f87d0(in, 2, 10);
+      SetStageLod6f7080(in, input_lod, input_lod);
       BindStage6f7080(0, in);
       BindStage6f7080(1, in);
       BindStage6f7080(2, in);
@@ -5736,9 +5743,9 @@ void NuPostFilter::blurSM1(nueffecttex_s *src, i32 src_level,
       PCDeviceSetVertexShaderConstantsF(4, output_bias, 1);
       PCDeviceSetPixelShaderConstantsF(0, weights, 1);
       StageTexView *out = (StageTexView *)output;
-      u32 out_level = output_lod & 15;
-      out->flags = (((out->flags & 0xfca5dbf0) | out_level) & 0xffffff0f) |
-                   (out_level << 4) | 0xa41b00;
+      SetStageAddress6f87d0(out, 3, 3);
+      SetStageFilter6f87d0(out, 2, 10);
+      SetStageLod6f7080(out, output_lod, output_lod);
       SetStageAddress6f87d0((StageTexView *)g_unk029f3e5c, 3, 3);
       SetStageFilter6f87d0((StageTexView *)g_unk029f3e5c, 2, 2);
       BindStageChecked6f7080(0, (StageTexView *)g_unk029f3e5c);

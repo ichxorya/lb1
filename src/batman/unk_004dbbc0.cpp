@@ -169,7 +169,7 @@ void Unk_InlineUser_004dc880(i32 *a, i32 *b, i32 *c) {
   GetHubPromptColour(c, a, b);
 }
 
-// STUB: LEGOBATMAN 0x004dc8e0
+// FUNCTION: LEGOBATMAN 0x004dc8e0
 void DrawPlayerIconPrompts(i32 active0, i32 select0, f32 alpha0, i32 other0,
                            i32 back0, i32 alternate0, i32 selecting0,
                            i32 active1, i32 select1, f32 alpha1, i32 other1,
@@ -260,15 +260,9 @@ void DrawPlayerIconPrompts(i32 active0, i32 select0, f32 alpha0, i32 other0,
       i32 red;
       i32 green;
       i32 blue;
-      if (menu_flash != 0) {
-        red = g_unk00943840;
-        green = g_unk00943844;
-        blue = g_unk00943848;
-      } else {
-        red = g_unk00943834;
-        green = g_unk00943838;
-        blue = g_unk0094383c;
-      }
+      red = menu_flash != 0 ? g_unk00943840 : g_unk00943834;
+      green = menu_flash != 0 ? g_unk00943844 : g_unk00943838;
+      blue = menu_flash != 0 ? g_unk00943848 : g_unk0094383c;
       Text_ExpandButtonString("[O]", text);
       if (!is_uc) {
         NuSPrintf(label, "%s ~0%s", TTab[alternate[player]], text);
@@ -313,9 +307,9 @@ void DrawPlayerIconPrompts(i32 active0, i32 select0, f32 alpha0, i32 other0,
     }
     if (selecting[player] != -1) {
       y -= spacing;
-      const u8 colour = menu_flash != 0 ? 196 : 255;
       SmartTextEx(TTab[selecting[player]], x, y, 1.0f, 0.4f, 0.4f, 0.4f, align,
-                  colour, 0, colour, max_width, 1, NULL, 0, 128);
+                  menu_flash != 0 ? 196 : 255, 0, menu_flash != 0 ? 196 : 255,
+                  max_width, 1, NULL, 0, 128);
     }
   }
   PcInput_SetCtrlStringPlayer(last_device);

@@ -445,7 +445,7 @@ extern f32 g_unk008589fc;
 // GLOBAL: LEGOBATMAN 0x009cd904
 extern i16 g_unk009cd904;
 // GLOBAL: LEGOBATMAN 0x009c61fc
-extern u16 g_unk009c61fc;
+static u16 g_unk009c61fc;
 // GLOBAL: LEGOBATMAN 0x00a957f8
 extern void **g_unk00a957f8;
 // GLOBAL: LEGOBATMAN 0x0085231c
@@ -713,6 +713,27 @@ Unk479990World *WorldInfo_CurrentlyActive(void);
 void FUN_0040150a(f32 x, f32 y, i32 w, i32 h, f32 a, f32 b, f32 c, i32 d);
 int sprintf(char *buf, const char *fmt, ...);
 
+static __inline f32 StatusFadeRatio(Unk47e300State *stage, f32 length) {
+  f32 ratio = 0.0f;
+  if (stage->duration > 1.0f && stage->time > stage->duration - length) {
+    ratio = (stage->time - (stage->duration - length)) / length;
+  }
+  return ratio;
+}
+static __inline f32 StatusFadeRatio2(f32 time, f32 duration, f32 length) {
+  f32 ratio = 0.0f;
+  if (duration > 1.0f && time > duration - length) {
+    ratio = (time - (duration - length)) / length;
+  }
+  return ratio;
+}
+// Packs an alpha byte and the panel's three colour bytes.
+#define PACK_COLOUR(a, r, g, b)                                                \
+  ((((((((u32)(a)) << 8) | ((r) & 0xff)) << 8) | ((g) & 0xff)) << 8) |         \
+   ((b) & 0xff))
+#define PANEL_COLOUR(a)                                                        \
+  PACK_COLOUR(a, g_unk00ad1a08, g_unk00966b5c, g_unk00966b58)
+
 // STUB: LEGOBATMAN 0x00479990
 void TrueHero_Draw(Unk47e300State *stage, void *pkt, i32 current) {
   u8 *raw = (u8 *)pkt;
@@ -727,15 +748,14 @@ void TrueHero_Draw(Unk47e300State *stage, void *pkt, i32 current) {
   f32 mode_scale;
   f32 title_scale;
   f32 extra;
-  u32 title_angle;
-  u32 mode_angle;
+  u16 title_angle;
+  u16 mode_angle;
   u32 percent_angle;
-  i32 step;
   Unk479990World *world;
+  i32 step;
   u32 colour;
-  u32 a8;
-  extra = 0.0f;
   world = WorldInfo_CurrentlyActive();
+  extra = 0.0f;
   if (current == 0) {
     return;
   }
@@ -751,7 +771,7 @@ void TrueHero_Draw(Unk47e300State *stage, void *pkt, i32 current) {
   step = stage->state;
   switch (step) {
   case -1:
-    break;
+    return;
   case 0:
     percent_angle = 0;
     mode_angle = 0;
@@ -891,19 +911,19 @@ void TrueHero_Draw(Unk47e300State *stage, void *pkt, i32 current) {
     percent_scale = 1.0f;
     mode_scale = 1.0f;
     title_scale = 1.0f;
-    if (stage->duration > 1.0f) {
-      f32 start = stage->duration - g_unk00966b48;
-      if (stage->time > start) {
-        extra = (stage->time - start) / g_unk00966b48;
-      }
+    if (stage->duration > 1.0f &&
+        stage->time > stage->duration - g_unk00966b48) {
+      extra = (stage->time - (stage->duration - g_unk00966b48)) / g_unk00966b48;
+    } else {
+      extra = 0.0f;
     }
     if (stage->time < 1.0f) {
       full_fade = stage->time;
+    } else if (stage->time >= stage->duration) {
+      full_fade = 1.0f;
+      g_unk0093d79c = 1.0f;
     } else {
       full_fade = 1.0f;
-      if (stage->time >= stage->duration) {
-        g_unk0093d79c = 1.0f;
-      }
     }
     break;
   }
@@ -915,71 +935,58 @@ void TrueHero_Draw(Unk47e300State *stage, void *pkt, i32 current) {
   } else {
     NuStrCpy(text, (char *)g_unk00a957f8[g_unk009cd6f0]);
   }
-  a8 = (u32)(u8)(title_alpha * 255.0) << 8;
-  colour = ((((a8 | (u8)g_unk00ad1a08) << 8) | (u8)g_unk00966b5c) << 8) |
-           (u8)g_unk00966b58;
+  colour = PANEL_COLOUR((u8)(title_alpha * 255.0));
   FUN_0064c5d0(text, title_angle, title_scale * g_unk009c6204,
                g_unk00966b50 * title_scale, title_scale, colour, 0);
   NuStrCpy(
       text,
       (char *)g_unk00a957f8[(*(u32 *)(raw + 0xbc) & 0x40) ? g_unk009cd8dc
                                                           : g_unk009cd8d8]);
-  colour = ((((a8 | (u8)g_unk00ad1a08) << 8) | (u8)g_unk00966b5c) << 8) |
-           (u8)g_unk00966b58;
   FUN_0064c5d0(text, mode_angle, mode_scale * g_unk009c6204,
-               -g_unk00966b50 * mode_scale, mode_scale, colour, 0);
+               -g_unk00966b50 * mode_scale, mode_scale,
+               PANEL_COLOUR((u8)(title_alpha * 255.0)), 0);
   if (stage->state == 6) {
-    colour = ((u32)(u8)((1.0f - full_fade) * 64.0) << 24) |
-             ((u32)(u8)g_unk00ad1a08 << 16) | ((u32)(u8)g_unk00966b5c << 8) |
-             (u8)g_unk00966b58;
-    FUN_0064c5d0("100%%", 0, 0.0f, -0.2f, scale_in, colour, 0);
-    FUN_0064c5d0("100%%", 0, 0.0f, -0.2f, scale_out, colour, 0);
+    FUN_0064c5d0("100%%", 0, 0.0f, -0.2f, scale_in,
+                 PANEL_COLOUR((u8)((1.0f - full_fade) * 64.0)), 0);
+    FUN_0064c5d0("100%%", 0, 0.0f, -0.2f, scale_out,
+                 PANEL_COLOUR((u8)((1.0f - full_fade) * 64.0)), 0);
   } else if (stage->state == 7) {
     sprintf(text, "%i%%", (i32) * (f32 *)(raw + 0x64));
-    colour = ((u32)(u8)(percent_alpha * 255.0) << 24) |
-             ((u32)(u8)g_unk00ad1a08 << 16) | ((u32)(u8)g_unk00966b5c << 8) |
-             (u8)g_unk00966b58;
-    FUN_0064c5d0(text, percent_angle, 0.0f, -0.2f, percent_scale, colour, 0);
+    FUN_0064c5d0(text, percent_angle, 0.0f, -0.2f, percent_scale,
+                 PANEL_COLOUR((u8)(percent_alpha * 255.0)), 0);
   } else if (stage->state < 6) {
     sprintf(text, "%i%%", (i32) * (f32 *)(raw + 0x64));
-    colour = ((((a8 | (u8)g_unk00ad1a08) << 8) | (u8)g_unk00966b5c) << 8) |
-             (u8)g_unk00966b58;
-    FUN_0064c5d0(text, percent_angle, 0.0f, -0.2f, percent_scale, colour, 0);
+    FUN_0064c5d0(text, percent_angle, 0.0f, -0.2f, percent_scale,
+                 PANEL_COLOUR((u8)(title_alpha * 255.0)), 0);
   } else if (stage->state == 9) {
-    f32 g = 1.0f;
-    f32 t;
-    if (0.0f <= stage->time && stage->time < 1.0f && stage->duration < 2.0f) {
-      g = (f32)(1.0 -
-                (NuSinApprox(0x4000 - (i32)(stage->time * -32768.0)) + 1.0) *
+    percent_alpha = stage->time;
+    if (stage->time >= 0.0f && stage->time < 1.0f && stage->duration < 2.0f) {
+      percent_alpha =
+          (f32)(1.0 -
+                (NuSinApprox(0x4000 - (i32)(percent_alpha * -32768.0)) + 1.0) *
                     0.5);
-    } else if (0.0f <= stage->time && stage->time < 1.0f &&
-               stage->duration >= 3.0f) {
-      g = (f32)(1.0 -
-                (1.0 -
-                 (NuSinApprox(0x4000 - (i32)(stage->time * -32768.0)) + 1.0) *
-                     0.5));
+    } else {
+      if (stage->time >= 0.0f && stage->time < 1.0f &&
+          stage->duration >= 3.0f) {
+        percent_alpha =
+            (f32)(1.0 - (1.0 - (NuSinApprox(0x4000 -
+                                            (i32)(percent_alpha * -32768.0)) +
+                                1.0) *
+                                   0.5));
+      } else {
+        percent_alpha = 1.0f;
+      }
     }
     if (stage->duration < 5.0f) {
-      t = (f32)(g * 0.333f);
+      f32 t = (f32)(percent_alpha * 0.333f);
       FUN_00650790(0.0f, 0.0f, 1.0f, t, t, raw[0xc2] + *(i32 *)(raw + 0xa4),
                    (Unk47e300Player *)raw, extra, g_unk00ad12b4);
-      if ((*(Unk479990Flags **)(raw + 0x20))->flags & 0x4000) {
-        FUN_0064c5d0(
-            g_unk00a957f8[g_unk009cd908], (u16)(g * 196608.0), 0.0f,
-            -g_unk00966b50, g,
-            ((((0xffffff00u | (u32)g_unk00ad1a08) << 8) | (u8)g_unk00966b5c)
-             << 8) |
-                (u8)g_unk00966b58,
-            0);
-      } else {
-        FUN_0064c5d0(
-            g_unk00a957f8[g_unk009cd90c], (u16)(g * 196608.0), 0.0f,
-            -g_unk00966b50, g,
-            ((((0xffffff00u | (u32)g_unk00ad1a08) << 8) | (u8)g_unk00966b5c)
-             << 8) |
-                (u8)g_unk00966b58,
-            0);
-      }
+      FUN_0064c5d0(
+          g_unk00a957f8[((*(Unk479990Flags **)(raw + 0x20))->flags & 0x4000)
+                            ? (i32)g_unk009cd908
+                            : (i32)g_unk009cd90c],
+          (u16)(percent_alpha * 196608.0), 0.0f, -g_unk00966b50, percent_alpha,
+          PANEL_COLOUR(-1), 0);
     }
   }
   if (stage->state != 9) {

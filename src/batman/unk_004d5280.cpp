@@ -1569,7 +1569,9 @@ void FUN_0062b9a0(void *w, GameObject_s *o);
 void FUN_006073a0(GameObject_s *o, i32 a);
 void FUN_005f56d0(GameObject_s *o, u32 a, u32 b, i32 c);
 void HatTimerUpdate(GameObject_s *o);
-void FUN_005a8400(void *w, GameObject_s *o);
+struct TechnoHoldWorld;
+struct TechnoHoldPlayer;
+void FUN_005a8400(TechnoHoldWorld *world, TechnoHoldPlayer *player);
 void BuildIt_MoveCode(GameObject_s *o);
 void FUN_0063ca10(GameObject_s *o);
 void FUN_00676fc0(GameObject_s *o, u32 a);
@@ -1724,7 +1726,7 @@ void Move_JEDI(GameObject_s *object) {
       SuperWeirdo(object) && (*(u8 *)(*(char **)(o + 0x54) + 4) & 8) == 0 ? 0xc2
       : *(i8 *)(o + 0x1334) != -1 ? BladeTab[*(i8 *)(o + 0x1334)].glow
                                   : -1;
-  FUN_005a8400(WORLD, object);
+  FUN_005a8400((TechnoHoldWorld *)WORLD, (TechnoHoldPlayer *)object);
   FUN_004f2340(WORLD, object);
   FUN_004be910(object);
   FUN_0065cc60(object);
@@ -2029,7 +2031,7 @@ after_move:
   }
   FUN_005f56d0(object, pb_2c, pb_30, 0);
   HatTimerUpdate(object);
-  FUN_005a8400(w, object);
+  FUN_005a8400((TechnoHoldWorld *)w, (TechnoHoldPlayer *)object);
   BuildIt_MoveCode(object);
   FUN_0063ca10(object);
   FUN_00676fc0(object, pb_30);
