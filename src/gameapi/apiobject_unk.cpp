@@ -1271,7 +1271,7 @@ struct Unk598240Object {
 void Unk_00528a10(void);
 
 // from saga-pc gameapi/apiobject.c (AddAnimEffects)
-// STUB: LEGOBATMAN 0x00598240
+// FUNCTION: LEGOBATMAN 0x00598240
 void FUN_00598240(APICHARACTERMODEL *layers, void *character_data,
                   ANIMPACKET_s *packet, NUMTX *locator_matrices,
                   Unk598240Object *obj, Unk598240Effect *effect, i32 paused,
@@ -1512,10 +1512,14 @@ void FUN_00598240(APICHARACTERMODEL *layers, void *character_data,
           } else {
             u16 y_rotation = 0;
             u16 z_rotation = 0;
-            if (obj != 0 && (effect->flags & 0x8000000) != 0 &&
-                (effect->flags_0x11 & 8) == 0) {
-              y_rotation = obj->y_rotation + 0x4000;
-              z_rotation = 0x4000;
+            if (obj != 0 && (effect->flags & 0x8000000) != 0) {
+              if ((effect->flags_0x11 & 8) != 0) {
+                y_rotation = 0;
+                z_rotation = 0;
+              } else {
+                z_rotation = 0x4000;
+                y_rotation = obj->y_rotation + 0x4000;
+              }
             }
             if ((effect->flags & 0x800) != 0) {
               if ((effect->flags & 0x400000) != 0 && obj != 0) {
@@ -3360,33 +3364,32 @@ i32 FUN_0059b990(void *model_ptr, void *character_data, void *animation_ptr,
 
     if (evaluate_only == 0) {
       if (animation != NULL && drawcharactermodel_nobsa == 0 &&
-          drawcharactermodel_restpose == 0) {
-        if (animation->blending != 0 &&
-            MODOK(animation->blend_animation_a, model_data_c) &&
-            MODOK(animation->blend_animation_b, model_data_c)) {
-          f32 fraction = animation->blend_elapsed / animation->blend_duration;
-          dwa = NuHGobjEvalDwaBlend2(
-              render_count, render_indices, DWA(animation->blend_animation_a),
-              animation->blend_source_time, DWA(animation->blend_animation_b),
-              animation->blend_target_time, fraction);
-        } else if (animation->blending != 0 &&
-                   MODOK(animation->blend_animation_b, model_data_c)) {
-          dwa = FUN_007133c0(render_count, render_indices,
-                             DWA(animation->blend_animation_b),
-                             animation->blend_target_time);
-        } else if (animation->blending != 0 &&
-                   MODOK(animation->blend_animation_a, model_data_c)) {
-          dwa = FUN_007133c0(render_count, render_indices,
-                             DWA(animation->blend_animation_a),
-                             animation->blend_source_time);
-        } else if (animation->blending == 0 &&
-                   MODOK(animation->animation_index, model_data_c)) {
-          dwa = FUN_007133c0(render_count, render_indices,
-                             DWA(animation->animation_index),
-                             animation->current_time);
-        } else {
-          dwa = NULL;
-        }
+          drawcharactermodel_restpose == 0 && animation->blending != 0 &&
+          MODOK(animation->blend_animation_a, model_data_c) &&
+          MODOK(animation->blend_animation_b, model_data_c)) {
+        dwa = NuHGobjEvalDwaBlend2(
+            render_count, render_indices, DWA(animation->blend_animation_a),
+            animation->blend_source_time, DWA(animation->blend_animation_b),
+            animation->blend_target_time,
+            animation->blend_elapsed / animation->blend_duration);
+      } else if (animation != NULL && drawcharactermodel_nobsa == 0 &&
+                 drawcharactermodel_restpose == 0 && animation->blending != 0 &&
+                 MODOK(animation->blend_animation_b, model_data_c)) {
+        dwa = FUN_007133c0(render_count, render_indices,
+                           DWA(animation->blend_animation_b),
+                           animation->blend_target_time);
+      } else if (animation != NULL && drawcharactermodel_nobsa == 0 &&
+                 drawcharactermodel_restpose == 0 && animation->blending != 0 &&
+                 MODOK(animation->blend_animation_a, model_data_c)) {
+        dwa = FUN_007133c0(render_count, render_indices,
+                           DWA(animation->blend_animation_a),
+                           animation->blend_source_time);
+      } else if (animation != NULL && drawcharactermodel_nobsa == 0 &&
+                 drawcharactermodel_restpose == 0 && animation->blending == 0 &&
+                 MODOK(animation->animation_index, model_data_c)) {
+        dwa = FUN_007133c0(render_count, render_indices,
+                           DWA(animation->animation_index),
+                           animation->current_time);
       } else {
         dwa = NULL;
       }

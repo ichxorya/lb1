@@ -67,7 +67,16 @@ struct PartX { // size 0x250
   f32 time_remaining;             // 0x100
   f32 initial_time;               // 0x104
   f32 float_108;                  // 0x108
-  u32 flags;                      // 0x10c
+  union {
+    u32 flags; // 0x10c
+    struct {
+      u32 : 10;
+      u32 ignore_terrain : 1; // 0x10c:10
+      u32 : 8;
+      u32 record_platform_impact : 1; // 0x10c:19
+      u32 : 12;
+    };
+  };
   union {
     u32 pickup_data[6];
     i32 rotation_parameters[6];
@@ -82,7 +91,10 @@ struct PartX { // size 0x250
   union {
     u32 active; // 0x148
     struct {
-      u32 : 4;
+      u32 : 1;
+      u32 stopped : 1;        // 0x148:1
+      u32 impact_pending : 1; // 0x148:2
+      u32 : 1;
       u32 impact_on_platform : 1; // 0x148:4
       u32 : 27;
     };
@@ -2316,40 +2328,13 @@ extern f32 g_unk0095e154; // PartStopSpeedSquared
 // GLOBAL: LEGOBATMAN 0x0095e160
 extern i32 g_unk0095e160; // PartRaycastsEnabledPrivate
 
-static inline void PartMtxCopyInline(NUMTX *dst, NUMTX *src) {
-  f32 *d = (f32 *)dst;
-  f32 *s = (f32 *)src;
-  d[0] = s[0];
-  d[1] = s[1];
-  d[2] = s[2];
-  d[3] = s[3];
-  d[4] = s[4];
-  d[5] = s[5];
-  d[6] = s[6];
-  d[7] = s[7];
-  d[8] = s[8];
-  d[9] = s[9];
-  d[10] = s[10];
-  d[11] = s[11];
-  d[12] = s[12];
-  d[13] = s[13];
-  d[14] = s[14];
-  d[15] = s[15];
-}
-
-static inline void PartMtxSetIdentityInline(NUMTX *m) {
-  PartMtxCopyInline(m, (NUMTX *)&vumtx_identity);
-}
-
 // from saga gameapi/objectsall.cpp
-// STUB: LEGOBATMAN 0x00587950
+// FUNCTION: LEGOBATMAN 0x00587950
 void UpdateParts(f32 time) {
   i32 i;
   i32 axis;
   i32 angle;
   PartX *part;
-  NUVEC direction;
-  NUMTX mtx;
   partglobaltime += time;
   if (partglobaltime > 900.0) {
     PartTimeSlip();
@@ -2362,21 +2347,21 @@ void UpdateParts(f32 time) {
     if ((part->active & PART_IN_USE) == 0) {
       continue;
     }
-    PartMtxCopyInline(&part->previous_transform, &part->transform);
+    NuMtxCopyInline((f32 *)&part->previous_transform, (f32 *)&part->transform);
     part->scale_time += time;
-    if ((part->active & 2) == 0) {
+    if (!part->stopped) {
       f32 movement_time = time;
       NUVEC previous_position;
-      if ((part->flags & 0x400) == 0) {
-        if (time >= part->time_of_impact) {
+      if (!part->ignore_terrain) {
+        if (part->time_of_impact <= time) {
           if (part->glow_radius < part->radius) {
             part->active = (part->active & ~PART_STATE_SCALING_DOWN) |
                            PART_STATE_SCALING_UP;
           } else {
             part->active &= ~(PART_STATE_SCALING_UP | PART_STATE_SCALING_DOWN);
           }
-          if ((part->active & PART_STATE_IMPACT_PENDING) != 0) {
-            if ((part->flags & 0x80000) != 0 && (part->active & 0x10) != 0 &&
+          if (part->impact_pending) {
+            if (part->record_platform_impact && part->impact_on_platform &&
                 g_unk00a36278 < 4) {
               g_unk00a37400[g_unk00a36278++] = part->platform_id;
             }
@@ -2389,7 +2374,7 @@ void UpdateParts(f32 time) {
                 KillPart((PART_s *)part, 0);
               }
             } else {
-              movement_time = (movement_time - part->time_of_impact);
+              movement_time -= part->time_of_impact;
               part->position.x = part->impact_position.x;
               part->position.y = part->impact_position.y;
               part->position.z = part->impact_position.z;
@@ -2423,6 +2408,7 @@ void UpdateParts(f32 time) {
               }
             }
             if (part->impact_effect != -1) {
+              NUMTX mtx;
               i32 key = -1;
               NuMtxCopyInline((f32 *)&mtx, (f32 *)&vumtx_identity);
               NuMtxAlignY(&mtx, &part->impact_normal);
@@ -2565,10 +2551,12 @@ void UpdateParts(f32 time) {
         }
       }
       if ((part->flags & 0x800) != 0) {
+        NUMTX mtx;
+        NUVEC direction;
         direction.x = -part->velocity.x;
         direction.y = -part->velocity.y;
         direction.z = -part->velocity.z;
-        PartMtxSetIdentityInline(&mtx);
+        NuMtxCopyInline((f32 *)&mtx, (f32 *)&vumtx_identity);
         NuMtxLookAtZ(&mtx, &direction);
         NuMemCpy(&part->transform, &mtx, 0x30);
       }
@@ -2590,8 +2578,9 @@ void UpdateParts(f32 time) {
       }
     }
     if ((part->flags & 0x20000) != 0 && part->debris_handle != NULL) {
+      NUMTX mtx;
       NUVEC velocity = part->velocity;
-      PartMtxSetIdentityInline(&mtx);
+      NuMtxCopyInline((f32 *)&mtx, (f32 *)&vumtx_identity);
       velocity.x = -velocity.x;
       velocity.y = -velocity.y;
       velocity.z = -velocity.z;
