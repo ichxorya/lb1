@@ -1404,62 +1404,79 @@ void NuMtxRotateX(numtx_s *m, i32 a);
 f32 NuVecDist(nuvec_s *v0, nuvec_s *v1, nuvec_s *d);
 i32 NuRndrLine3d(void *vertices, void *material, void *unused);
 
+#define UNK5AA370_GRAPPLE(object) (*(GRAPPLE **)((object) + 0x9bc))
+
+static inline void RopeCopy(nuvec_s *out, nuvec_s *v) {
+  out->x = v->x;
+  out->y = v->y;
+  out->z = v->z;
+}
+static inline void RopeSub(nuvec_s *out, nuvec_s *a, nuvec_s *b) {
+  out->x = a->x - b->x;
+  out->y = a->y - b->y;
+  out->z = a->z - b->z;
+}
+static inline nuvec_s RopeSum(nuvec_s *a, nuvec_s *b) {
+  nuvec_s sum;
+  sum.x = a->x + b->x;
+  sum.y = a->y + b->y;
+  sum.z = a->z + b->z;
+  return sum;
+}
+static inline void RopeScale(nuvec_s *out, nuvec_s *v, f32 s) {
+  out->x = v->x * s;
+  out->y = v->y * s;
+  out->z = v->z * s;
+}
 // Draws one grapple rope (and, with an attached object, the rope to it).
 // STUB: LEGOBATMAN 0x005aa370
 void FUN_005aa370(i32 a, i32 b) {
   char *obj = (char *)a;
   char *tgt = (char *)b;
-  Unk5aa370Hdl *g = *(Unk5aa370Hdl **)(obj + 0x9bc);
   Unk5aa370Vtx vtx[11];
+  Unk5aa370Vtx start;
   nuvec_s out[2];
   nuvec_s out2[2];
-  nuvec_s hook;
-  nuvec_s start;
-  nuvec_s d;
+  nuvec_s anchor;
+  nuvec_s shadow;
   nuvec_s p;
   nuvec_s sc;
-  nuvec_s anchor;
+  nuvec_s hook;
+  nuvec_s d;
   __declspec(align(16)) numtx_s m;
   i32 cnt;
   i32 n;
-  f32 thick;
   f32 r;
+  f32 len;
   u16 xr, zr;
   i32 i, k;
-  u16 id;
 
-  if (!(g->f1e & 4) && (*(u32 *)(obj + 0x9e4) & 0x400000)) {
+  if (!UNK5AA370_GRAPPLE(obj)->disabled && (*(u32 *)(obj + 0x9e4) & 0x400000)) {
     if (*(i32 *)(*(char **)(*(char **)(obj + 0x50) + 0xc) +
                  *(i16 *)(obj + 0x9d0) * 4) != 0)
       return;
   }
   if (*(u8 *)(obj + 0x9d9) > 0 && *(i8 *)(obj + 0x9db) == g_unk009604e0)
     return;
-  id = *(u16 *)(obj + 0x9d0);
-  if (id == g_unk00961974 && 0.3f > *(f32 *)(obj + 0x98c))
+  if (*(i16 *)(obj + 0x9d0) == g_unk00961974 && *(f32 *)(obj + 0x98c) > 0.3f)
     return;
   for (i = 0; i < 11; i++)
     vtx[i].color = g_unk0095fc2c;
-  if (id == g_unk00961974 && *(f32 *)(obj + 0x98c) > 0.10000000149011612) {
-    cnt = Grapple_GetAttachPoints(obj, out, (char *)g);
-    hook = *(nuvec_s *)((char *)g + 0x30);
-    anchor = out[0];
-    d.x = hook.x - out[0].x;
-    d.y = hook.y - out[0].y;
-    d.z = hook.z - out[0].z;
-    f32 len = NuFsqrt(d.x * d.x + d.y * d.y + d.z * d.z);
+  if (*(i16 *)(obj + 0x9d0) == g_unk00961974 && *(f32 *)(obj + 0x98c) > 0.1f) {
+    cnt = Grapple_GetAttachPoints(obj, out, (char *)UNK5AA370_GRAPPLE(obj));
+    RopeCopy(&hook, &UNK5AA370_GRAPPLE(obj)->hook_position);
+    RopeCopy(&anchor, &out[0]);
+    RopeSub(&d, &hook, &anchor);
+    len = NuFsqrt(d.x * d.x + d.y * d.y + d.z * d.z);
     NuVecNorm(&d, &d);
-    r = (0.30000001192092896 - *(f32 *)(obj + 0x98c)) * (d.y / g_unk0095fd00);
-    sc.x = d.x * r;
-    sc.y = d.y * r;
-    sc.z = d.z * r;
-    vtx[0].pos.x = sc.x + anchor.x;
-    vtx[0].pos.y = sc.y + anchor.y;
-    vtx[0].pos.z = sc.z + anchor.z;
+    len = (len / g_unk0095fd00) * (0.3f - *(f32 *)(obj + 0x98c));
+    RopeScale(&sc, &d, len);
+    d = RopeSum(&sc, &anchor);
+    vtx[0].pos = d;
     vtx[1].pos = out[0];
   } else {
-    vtx[0].pos = *(nuvec_s *)((char *)g + 0x30);
-    cnt = Grapple_GetAttachPoints(obj, out, (char *)g);
+    vtx[0].pos = UNK5AA370_GRAPPLE(obj)->hook_position;
+    cnt = Grapple_GetAttachPoints(obj, out, (char *)UNK5AA370_GRAPPLE(obj));
     vtx[1].pos = out[0];
   }
   k = 2;
@@ -1468,45 +1485,44 @@ void FUN_005aa370(i32 a, i32 b) {
     k = 3;
   }
   if (tgt != 0) {
-    i32 c2 = Grapple_GetAttachPoints(tgt, out2, *(char **)(tgt + 0x9bc));
+    i32 c2 = Grapple_GetAttachPoints(tgt, out2, (char *)UNK5AA370_GRAPPLE(tgt));
     vtx[k++].pos = out2[0];
     if (c2 == 2)
       vtx[k++].pos = out2[1];
   }
-  if (g->f1e & 4) {
-    char *gp = (char *)g;
+  if (UNK5AA370_GRAPPLE(obj)->disabled) {
+    r = 12.5f;
     for (i = 0; i < 6; i++)
-      vtx[k + i].pos = *(nuvec_s *)(gp + 0x5c + i * 0x24);
-    start = *(nuvec_s *)(gp + 0x30);
+      vtx[k + i].pos = UNK5AA370_GRAPPLE(obj)->rope_points[i].pos;
     k += 6;
-    thick = 12.5f;
-    if ((g->f1e & 0xc0) == 0xc0)
-      thick = 21.875f;
+    start.pos = UNK5AA370_GRAPPLE(obj)->hook_position;
+    if (UNK5AA370_GRAPPLE(obj)->b6 == 3)
+      r = 21.875f;
     DrawRopeCurvedDC((nuvtx_tc1_s *)&start, (nuvtx_tc1_s *)vtx, k, 0,
-                     (numtl_s *)GrappleMtls[(g->f1e >> 6) & 3], thick,
-                     *(f32 *)(gp + 0x50), g->f1f);
-    p = *(nuvec_s *)(gp + 0x110);
-    p.y = GameShadow(0, &p, 0.0f, -1);
-    if (p.y != 2000000.0) {
-      p.y = p.y + 0.004999999888241291;
+                     (numtl_s *)GrappleMtls[UNK5AA370_GRAPPLE(obj)->b6], r,
+                     UNK5AA370_GRAPPLE(obj)->rope_length,
+                     UNK5AA370_GRAPPLE(obj)->b8);
+    shadow = UNK5AA370_GRAPPLE(obj)->rope_points[5].pos;
+    shadow.y = GameShadow(0, &shadow, 0.0f, -1);
+    if (shadow.y != 2000000.0) {
+      shadow.y += 0.005f;
       FindAnglesZX(&ShadNorm, &xr, &zr);
-      FloorTarget_Draw((Unk5a73d0World *)g_unk00960894, &p, xr, zr, 1.0f,
+      FloorTarget_Draw((Unk5a73d0World *)g_unk00960894, &shadow, xr, zr, 1.0f,
                        0.333f, -1, -1);
     }
     if (g_unk00a984d0 != 0 && g_unk009631c0 != -1 &&
         *(u8 *)(*(char **)((char *)g_unk00960894 + 0x2b04) +
                 g_unk009631c0 * 0x10 + 0xe) != 0) {
       p = vtx[0].pos;
-      n = FUN_0073c990(*(f32 *)(gp + 0x50) * 4.0);
       i = 0;
-      while (n > 0) {
+      for (n = (i32)(UNK5AA370_GRAPPLE(obj)->rope_length * 4.0); n > 0; n--) {
         NuVecSub(&d, &p, &vtx[i + 1].pos);
-        NuVecRotateY(&d, &d, -(i32)g->yrot);
+        NuVecRotateY(&d, &d, -(i32)UNK5AA370_GRAPPLE(obj)->y_rotation);
         FindAnglesZX(&d, &xr, &zr);
-        NuMtxSetRotationY(&m, g->yrot);
+        NuMtxSetRotationY(&m, UNK5AA370_GRAPPLE(obj)->y_rotation);
         NuMtxRotateZ(&m, zr);
         NuMtxRotateX(&m, xr);
-        NuMtxRotateY(&m, g->yrot);
+        NuMtxRotateY(&m, UNK5AA370_GRAPPLE(obj)->y_rotation);
         NuMtxTranslate(&m, &p);
         NuSpecialDrawAt(
             (nuhspecial_s *)(*(char **)((char *)g_unk00960894 + 0x2b04) +
@@ -1515,17 +1531,17 @@ void FUN_005aa370(i32 a, i32 b) {
         r = 0.25f;
         do {
           f32 dist = NuVecDist(&vtx[i + 1].pos, &p, &d);
-          if (r <= dist) {
+          if (r > dist) {
+            r -= dist;
+            i++;
+            p = vtx[i].pos;
+          } else {
             NuVecNorm(&d, &d);
             NuVecScale(&d, &d, r);
             NuVecAdd(&p, &p, &d);
             break;
           }
-          r = r - dist;
-          i++;
-          p = vtx[i].pos;
         } while (r > 0.0f);
-        n--;
       }
     }
   } else {
