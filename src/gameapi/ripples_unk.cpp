@@ -213,15 +213,15 @@ struct RippleResetView {
   u32 f10;
 };
 
-// STUB: LEGOBATMAN 0x00655ef0
+// FUNCTION: LEGOBATMAN 0x00655ef0
 void RippleReset(RippleResetView *v) {
-  i32 count = v->count;
+  u16 count = v->count;
   RIPPLE_NODE *nodes = v->nodes;
-  memset(nodes, 0, v->count << 7);
+  memset(v->nodes, 0, v->count * sizeof(*v->nodes));
   memset(v, 0, sizeof(*v));
   v->nodes = nodes;
   v->count = count;
-  SetupMainPoolPtrs(nodes, (u16)count);
+  SetupMainPoolPtrs(v->nodes, v->count);
   v->head = v->nodes;
 }
 

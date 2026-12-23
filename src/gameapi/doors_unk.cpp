@@ -1545,7 +1545,6 @@ struct DoorCamState {
   i32 v;
 };
 extern DoorCamState g_unk00acb120;
-extern char g_unk00acb130[];
 extern nuvec_s g_unk00acb670[2];
 extern nuvec_s *g_unk00acb694p;
 extern nuvec_s *g_unk00acb698p;
@@ -1558,7 +1557,7 @@ void Door_SetCamState(nuvec_s *camera, nuvec_s *target, i32 target_guid,
   g_unk00acb120.w2 = 0xc;
   g_unk00acb120.pts = g_unk00acb670;
   g_unk00acb120.v = target_guid;
-  memset(g_unk00acb130, 0, 0x540);
+  memset(&MiniCam, 0, sizeof(MiniCam));
   if (camera != NULL) {
     g_unk00acb670[0] = *camera;
   }
@@ -1784,13 +1783,12 @@ apply:
 }
 
 // TCS GameCameraMakeMiniCut3.
-// STUB: LEGOBATMAN 0x00617a60
+// FUNCTION: LEGOBATMAN 0x00617a60
 void FUN_00617a60(i32 flags, f32 distance, i32 pitch, i32 yaw, i32 roll,
                   nuvec_s *focus, i32 target_guid, nuvec_s *position,
                   f32 start_time, f32 blend_in_time, f32 end_time,
                   f32 blend_out_time, f32 blend_time, f32 hold_time,
-                  f32 max_time, i32 borders, i32 spline, i32 mode, i32 easing) {
-  NUVEC origin;
+                  f32 max_time, i32 borders, i32 spline, i8 mode, i8 easing) {
   f32 remaining;
   GameCam->f1bc = GameCam->f1c0;
   MiniCam.borders = borders;
@@ -1798,61 +1796,58 @@ void FUN_00617a60(i32 flags, f32 distance, i32 pitch, i32 yaw, i32 roll,
     if ((flags & 0x80) && focus != NULL) {
       Door_SetCamState(&MiniCam.position, &MiniCam.target, target_guid,
                        start_time, 1000000000.0f, blend_in_time, 0.0f, 1, 1,
-                       (u8)borders);
+                       MiniCam.borders);
       MiniCam.focus = focus;
-      origin = v000;
-      MiniCam.focus_offset = origin;
+      MiniCam.focus_offset = v000;
       MiniCam.target = *focus;
       MiniCam.position = *position;
     } else {
       Door_SetCamState(&MiniCam.position, NULL, target_guid, start_time,
-                       1000000000.0f, blend_in_time, 0.0f, 1, 1, (u8)borders);
+                       1000000000.0f, blend_in_time, 0.0f, 1, 1,
+                       MiniCam.borders);
       MiniCam.focus = &MiniCam.target;
-      origin = v000;
-      MiniCam.focus_offset = origin;
-      MiniCam.target = origin;
+      MiniCam.focus_offset = v000;
+      MiniCam.target = v000;
       MiniCam.position = *position;
     }
     MiniCam.duration = max_time;
-    Minicam_AddCommand(MINICAM_COMMAND_START, blend_in_time, 0, NULL, origin);
-  } else {
-    origin = v000;
+    Minicam_AddCommand(MINICAM_COMMAND_START, blend_in_time, 0, NULL, v000);
   }
   if ((flags & 0x1c00) == 0) {
     blend_time = 0.0f;
     flags |= 0x800;
   }
   if (flags & 0x80) {
-    Minicam_AddCommand(MINICAM_COMMAND_FOCUS, 0.0f, 0, focus, origin);
+    Minicam_AddCommand(MINICAM_COMMAND_FOCUS, 0.0f, 0, focus, v000);
   }
   if (flags & 0x100) {
     Minicam_AddCommand(MINICAM_COMMAND_POSITION, 0.0f, 0, NULL, *position);
   } else if (flags & 0x2000) {
-    Minicam_AddCommand(17, 0.0f, 0, (void *)spline, origin);
+    Minicam_AddCommand(17, 0.0f, 0, (void *)spline, v000);
   } else if (flags & 1) {
-    Minicam_AddCommand(MINICAM_COMMAND_DISTANCE, distance, 0, NULL, origin);
+    Minicam_AddCommand(MINICAM_COMMAND_DISTANCE, distance, 0, NULL, v000);
   }
   if (flags & 0x10) {
-    Minicam_AddCommand(MINICAM_COMMAND_PITCH_RATE, 0.0f, pitch, NULL, origin);
+    Minicam_AddCommand(MINICAM_COMMAND_PITCH_RATE, 0.0f, pitch, NULL, v000);
   } else if (flags & 2) {
-    Minicam_AddCommand(MINICAM_COMMAND_PITCH, 0.0f, pitch, NULL, origin);
+    Minicam_AddCommand(MINICAM_COMMAND_PITCH, 0.0f, pitch, NULL, v000);
   }
   if (flags & 0x20) {
-    Minicam_AddCommand(14, 0.0f, yaw, NULL, origin);
+    Minicam_AddCommand(14, 0.0f, yaw, NULL, v000);
   } else if (flags & 4) {
-    Minicam_AddCommand(MINICAM_COMMAND_YAW, 0.0f, yaw, NULL, origin);
+    Minicam_AddCommand(MINICAM_COMMAND_YAW, 0.0f, yaw, NULL, v000);
   }
   if (flags & 0x40) {
-    Minicam_AddCommand(15, 0.0f, roll, NULL, origin);
+    Minicam_AddCommand(15, 0.0f, roll, NULL, v000);
   }
   if (flags & 8) {
-    Minicam_AddCommand(MINICAM_COMMAND_ROLL, 0.0f, roll, NULL, origin);
+    Minicam_AddCommand(MINICAM_COMMAND_ROLL, 0.0f, roll, NULL, v000);
   }
-  if ((i8)mode != -1) {
-    Minicam_AddCommand(MINICAM_COMMAND_MODE, 0.0f, (i8)mode, NULL, origin);
+  if (mode != -1) {
+    Minicam_AddCommand(MINICAM_COMMAND_MODE, 0.0f, mode, NULL, v000);
   }
-  if ((i8)easing != -1) {
-    Minicam_AddCommand(MINICAM_COMMAND_EASING, 0.0f, (i8)easing, NULL, origin);
+  if (easing != -1) {
+    Minicam_AddCommand(MINICAM_COMMAND_EASING, 0.0f, easing, NULL, v000);
   }
   if ((flags & 1) && (flags & 4) && blend_in_time > 0.0f &&
       blend_time == 0.0f) {
@@ -1860,16 +1855,16 @@ void FUN_00617a60(i32 flags, f32 distance, i32 pitch, i32 yaw, i32 roll,
   }
   if ((flags & 0x800) && (flags & 0x1000)) {
     if (hold_time > blend_time) {
-      Minicam_AddCommand(MINICAM_COMMAND_BLEND, blend_time, 0, NULL, origin);
+      Minicam_AddCommand(MINICAM_COMMAND_BLEND, blend_time, 0, NULL, v000);
       Minicam_AddCommand(MINICAM_COMMAND_HOLD, hold_time - blend_time, 0, NULL,
-                         origin);
+                         v000);
     } else {
-      Minicam_AddCommand(MINICAM_COMMAND_BLEND, blend_time, 0, NULL, origin);
+      Minicam_AddCommand(MINICAM_COMMAND_BLEND, blend_time, 0, NULL, v000);
     }
   } else if (flags & 0x800) {
-    Minicam_AddCommand(MINICAM_COMMAND_BLEND, blend_time, 0, NULL, origin);
+    Minicam_AddCommand(MINICAM_COMMAND_BLEND, blend_time, 0, NULL, v000);
   } else if (flags & 0x1000) {
-    Minicam_AddCommand(MINICAM_COMMAND_HOLD, hold_time, 0, NULL, origin);
+    Minicam_AddCommand(MINICAM_COMMAND_HOLD, hold_time, 0, NULL, v000);
   }
   if (flags & 0x400) {
     remaining = end_time;
@@ -1887,7 +1882,7 @@ void FUN_00617a60(i32 flags, f32 distance, i32 pitch, i32 yaw, i32 roll,
     if (remaining < 0.0f) {
       remaining = 0.0f;
     }
-    Minicam_AddCommand(MINICAM_COMMAND_END_TIME, remaining, 0, NULL, origin);
+    Minicam_AddCommand(MINICAM_COMMAND_END_TIME, remaining, 0, NULL, v000);
     ObstacleCamBlendOutTime = blend_out_time;
   }
 }

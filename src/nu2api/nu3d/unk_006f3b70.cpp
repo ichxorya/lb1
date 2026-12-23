@@ -1898,11 +1898,15 @@ struct Unk006f3890Tex {
 extern Unk006f3890Tex g_Unk029dd080[16];
 Unk006f3890Tex *NuTextureGetDimensions(i32 tex_id);
 
-// STUB: LEGOBATMAN 0x006f3890
+static inline i32 Contains006f3890(Unk006f3890Tex *record) {
+  i32 index = record - g_Unk029dd080;
+  return index >= 0 && index < 16;
+}
+
+// FUNCTION: LEGOBATMAN 0x006f3890
 void *FUN_006f3890(i32 tex_id) {
   Unk006f3890Tex *texture = NuTextureGetDimensions(tex_id);
-  u32 index = (u32)(texture - g_Unk029dd080);
-  if (index > 15) {
+  if (!Contains006f3890(texture)) {
     return NULL;
   }
   return texture->f80;
@@ -5176,29 +5180,29 @@ extern NUMTX NuRndr_DebrisMtx;
 // GLOBAL: LEGOBATMAN 0x00b111d8
 extern DebrisPlane NuRndr_DebrisPlane;
 // GLOBAL: LEGOBATMAN 0x029dcd10
-extern u32 NuDebrisCurrentBufferIndex;
+static u32 NuDebrisCurrentBufferIndex;
 // GLOBAL: LEGOBATMAN 0x029dcd14
-extern i32 NuDebrisUseSystemMemory;
+static i32 NuDebrisUseSystemMemory = 0;
 // GLOBAL: LEGOBATMAN 0x029dcd18
-extern u32 NuDebrisCurrentVertexCount;
+static u32 NuDebrisCurrentVertexCount = 0;
 // GLOBAL: LEGOBATMAN 0x029dcd24
 extern DebrisVertex *NuDebrisVertexData;
 // GLOBAL: LEGOBATMAN 0x029dcd28
-extern DebrisPacket *NuDebrisCurrentPacket;
+static DebrisPacket *NuDebrisCurrentPacket = 0;
 // GLOBAL: LEGOBATMAN 0x029dcd30
 extern u32 NuDebrisFrameVertexCount;
 
-// STUB: LEGOBATMAN 0x006f9d80
+// FUNCTION: LEGOBATMAN 0x006f9d80
 void FUN_006f9d80(DebrisPartHeader *header, DebrisChunk *chunk,
                   DebrisMaterial *material, f32 time, NUMTX *matrix,
                   i32 particle_type, f32 unused_a, f32 unused_b, f32 unused_c,
                   f32 near_clip) {
+  u32 emitted = 0;
   f32 u0;
   f32 v0;
   f32 u1;
   f32 v1;
   i32 i;
-  u32 emitted = 0;
   if (material->kind == 0x97) {
     u0 = 0.0f;
     u1 = 1.0f;
@@ -5213,10 +5217,9 @@ void FUN_006f9d80(DebrisPartHeader *header, DebrisChunk *chunk,
   for (i = 0; i != 32; ++i) {
     DebrisParticle *particle = &chunk->particles[i];
     f32 age = time - particle->start_time;
-    f64 scaled = age * particle->inverse_lifetime;
-    u32 frame_index = (u32)scaled;
+    u32 frame_index = (u32)(age * particle->inverse_lifetime);
     if (frame_index < 63) {
-      f32 fraction = (f32)(scaled - (f32)frame_index);
+      f32 fraction = age * particle->inverse_lifetime - (f32)frame_index;
       f32 distance;
       DebrisFrame *first = &header->frames[frame_index];
       NUVEC position;
@@ -5226,6 +5229,7 @@ void FUN_006f9d80(DebrisPartHeader *header, DebrisChunk *chunk,
       i32 count;
       u32 colour;
       u32 index;
+      DebrisVertex *vertex;
       position.x = particle->position.x + particle->momentum.x * age;
       position.y = (f32)(particle->position.y + particle->momentum.y * age +
                          header->gravity * age * age * (f64)0.945f);
@@ -5250,7 +5254,7 @@ void FUN_006f9d80(DebrisPartHeader *header, DebrisChunk *chunk,
         continue;
       }
       if (NuDebrisCurrentVertexCount + emitted + 6 > NuDebrisMaxVertexCount) {
-        Unk006f16d0Cursor *buffer;
+        VARIPTR *buffer;
         DebrisPacket *packet;
         NuDebrisCurrentPacket->vertex_count += (i32)emitted;
         NuDebrisFrameVertexCount += emitted;
@@ -5258,15 +5262,16 @@ void FUN_006f9d80(DebrisPartHeader *header, DebrisChunk *chunk,
         if (FUN_006ee460() == 0) {
           return;
         }
-        g_unk029f3d18->p = (u8 *)(((u32)g_unk029f3d18->p + 15) & ~15);
-        buffer = g_unk029f3d18;
-        packet = (DebrisPacket *)buffer->p;
+        ((VARIPTR *)g_unk029f3d18)->addr =
+            (((VARIPTR *)g_unk029f3d18)->addr + 15) & ~15;
+        buffer = (VARIPTR *)g_unk029f3d18;
+        packet = (DebrisPacket *)buffer->void_ptr;
         packet->material = NuDebrisCurrentPacket->material;
-        packet->buffer_index = NuDebrisCurrentBufferIndex;
         packet->use_system_memory = (u8)NuDebrisUseSystemMemory;
+        packet->buffer_index = NuDebrisCurrentBufferIndex;
         packet->first_vertex = (i32)NuDebrisCurrentVertexCount;
         packet->vertex_count = 0;
-        buffer->p += sizeof(*packet);
+        buffer->addr += sizeof(*packet);
         NuDebrisCurrentPacket = packet;
         AddParticleGroupToDisplayList((PartPacket_s *)packet);
       }
@@ -5300,28 +5305,34 @@ void FUN_006f9d80(DebrisPartHeader *header, DebrisChunk *chunk,
       index = NuDebrisCurrentVertexCount + emitted;
       NuDebrisVertexData[index].position = corners[0];
       NuDebrisVertexData[index].colour = colour;
-      NuDebrisVertexData[index].u = u0;
-      NuDebrisVertexData[index].v = v1;
+      vertex = &NuDebrisVertexData[index];
+      vertex->u = u0;
+      vertex->v = v1;
       NuDebrisVertexData[index + 1].position = corners[2];
       NuDebrisVertexData[index + 1].colour = colour;
-      NuDebrisVertexData[index + 1].u = u1;
-      NuDebrisVertexData[index + 1].v = v1;
+      vertex = &NuDebrisVertexData[index];
+      vertex[1].u = u1;
+      vertex[1].v = v1;
       NuDebrisVertexData[index + 2].position = corners[1];
       NuDebrisVertexData[index + 2].colour = colour;
-      NuDebrisVertexData[index + 2].u = u1;
-      NuDebrisVertexData[index + 2].v = v0;
+      vertex = &NuDebrisVertexData[index];
+      vertex[2].u = u1;
+      vertex[2].v = v0;
       NuDebrisVertexData[index + 3].position = corners[0];
       NuDebrisVertexData[index + 3].colour = colour;
-      NuDebrisVertexData[index + 3].u = u0;
-      NuDebrisVertexData[index + 3].v = v1;
+      vertex = &NuDebrisVertexData[index];
+      vertex[3].u = u0;
+      vertex[3].v = v1;
       NuDebrisVertexData[index + 4].position = corners[1];
       NuDebrisVertexData[index + 4].colour = colour;
-      NuDebrisVertexData[index + 4].u = u1;
-      NuDebrisVertexData[index + 4].v = v0;
+      vertex = &NuDebrisVertexData[index];
+      vertex[4].u = u1;
+      vertex[4].v = v0;
       NuDebrisVertexData[index + 5].position = corners[3];
       NuDebrisVertexData[index + 5].colour = colour;
-      NuDebrisVertexData[index + 5].u = u0;
-      NuDebrisVertexData[index + 5].v = v0;
+      vertex = &NuDebrisVertexData[index];
+      vertex[5].u = u0;
+      vertex[5].v = v0;
       emitted += 6;
     }
   }
