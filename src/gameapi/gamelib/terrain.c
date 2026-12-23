@@ -4533,7 +4533,7 @@ i32 HitPoly(f32 primary_start, f32 primary_end, f32 secondary_start,
 #define NU_FABS_COPY(value, temp, out)                                         \
   ((temp) = (value), *(i32 *)&(out) = *(i32 *)&(temp) & 0x7fffffff, (out))
 
-// STUB: LEGOBATMAN 0x0056c4a0
+// FUNCTION: LEGOBATMAN 0x0056c4a0
 i32 HitWallSpline() {
   i32 i;
   f32 time;
@@ -4565,17 +4565,18 @@ i32 HitWallSpline() {
       continue;
     }
     normal.x = WallSplList[i + 1].position.z - WallSplList[i].position.z;
-    normal.z = WallSplList[i].position.x - WallSplList[i + 1].position.x;
+    normal.z = (WallSplList[i].position.x - WallSplList[i + 1].position.x);
     NuVecNorm(&normal, &normal);
     end_distance =
-        ((TerI->movement.x + TerI->position.x) - WallSplList[i].position.x) *
-            normal.x +
-        ((TerI->movement.z + TerI->position.z) - WallSplList[i].position.z) *
-            normal.z -
-        TerI->collision_radius;
-    start_distance = (TerI->position.x - WallSplList[i].position.x) * normal.x +
-                     (TerI->position.z - WallSplList[i].position.z) * normal.z -
-                     TerI->collision_radius;
+        (((TerI->movement.x + TerI->position.x) - WallSplList[i].position.x) *
+             normal.x +
+         ((TerI->movement.z + TerI->position.z) - WallSplList[i].position.z) *
+             normal.z -
+         TerI->collision_radius);
+    start_distance =
+        ((TerI->position.x - WallSplList[i].position.x) * normal.x +
+         (TerI->position.z - WallSplList[i].position.z) * normal.z -
+         TerI->collision_radius);
     if ((end_distance < 0.0f || start_distance < 0.0f) &&
         start_distance > -TerI->collision_radius) {
       edge.x = WallSplList[i + 1].position.x - WallSplList[i].position.x;
@@ -4712,8 +4713,8 @@ i32 HitWallSpline() {
       } else {
         distance = (WallSplList[i].position.x - TerI->position.x) *
                        (WallSplList[i].position.x - TerI->position.x) +
-                   (WallSplList[i].position.z - TerI->position.z) *
-                       (WallSplList[i].position.z - TerI->position.z);
+                   ((WallSplList[i].position.z - TerI->position.z) *
+                    (WallSplList[i].position.z - TerI->position.z));
         if ((TerI->collision_radius + 0.0005f) *
                 (TerI->collision_radius + 0.0005f) >=
             distance) {
