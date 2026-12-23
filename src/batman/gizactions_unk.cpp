@@ -2069,15 +2069,10 @@ i32 NewRayCastScaleYMask(nuvec_s *position, nuvec_s *movement, f32 radius,
                          f32 y_scale, i32 terrain_mask, i32 flags);
 extern "C" i32 TerrainPlatId(void);
 
-static __forceinline GIZFORCE_s *GfGroup_Last(GfGroup *group) {
-  return (GIZFORCE_s *)group->forces[group->count - 1];
-}
-
 // from saga legogame/gizforce.cpp: GizForce_FindBestForceTarget
-// STUB: LEGOBATMAN 0x00489c60
+// FUNCTION: LEGOBATMAN 0x00489c60
 i32 FUN_00489c60(GIZFORCESYS_s *system, GameObject_s *game_object) {
   Unk489c60Object *object = (Unk489c60Object *)game_object;
-  Unk489c60Los *los;
   Unk489c60Target *best = NULL;
   Unk489c60Target *oldest = NULL;
   Unk489c60Target *record;
@@ -2087,94 +2082,99 @@ i32 FUN_00489c60(GIZFORCESYS_s *system, GameObject_s *game_object) {
   i32 super_force;
   i32 count = 0;
   i32 i;
-  i32 visible;
   nuvec_s delta;
   nuvec_s direction;
   nuvec_s facing;
 
-  if (system == NULL)
+  if (system == NULL) {
     return 0;
-  if (object == NULL)
+  }
+  if (object == NULL) {
     return 0;
-
+  }
   super_force = SuperWeirdo(game_object) ||
                 ((object->flags1fc & 0x80) && Cheat_IsOn(&g_unk009370c0));
-
   object->gizforce_target = NULL;
   object->gizforce_target_object = NULL;
   facing.x = NuSinApprox(object->facing_angle);
   facing.z = NuSinApprox(object->facing_angle + 0x4000);
-
   for (i = 0; i < system->count_visible; ++i) {
     GIZFORCE_s *force = ((GIZFORCE_s **)system->p4)[i];
+    GIZFORCE_s *last;
     GAMEANIMOBJ_s *animation;
     nuvec_s *draw_position;
-    GfGroup *group;
-
-    if (force->using_object != NULL || force->reset_word != 0)
+    if (force->using_object != NULL || force->reset_word != 0) {
       continue;
+    }
     if ((force->flags74 & 0x10) && !(object->character_data->flags & 4) &&
-        !super_force)
+        !super_force) {
       continue;
-    group = force->group;
-    if (group != NULL) {
-      if (force->group->count != 0 && force != GfGroup_Last(force->group)) {
-        if (group->flags24 & 1)
+    }
+    if (force->group != NULL) {
+      if (force->group->count != 0 &&
+          force !=
+              (GIZFORCE_s *)force->group->forces[force->group->count - 1]) {
+        if (force->group->flags24 & 1) {
           continue;
-        if (force->anim_set->state == 2)
+        }
+        if (force->anim_set->state == 2) {
           continue;
-        if (GfGroup_Last(group) != NULL &&
-            (GfGroup_Last(group)->anim_set->playing ||
-             GfGroup_Last(group)->anim_set->stopped ||
-             GfGroup_Last(group)->anim_set->in_active_list ||
-             GfGroup_Last(group)->using_object != NULL))
+        }
+        last = (GIZFORCE_s *)force->group->forces[force->group->count - 1];
+        if (last != NULL &&
+            (last->anim_set->playing != 0 || last->anim_set->stopped != 0 ||
+             last->anim_set->in_active_list != 0 ||
+             last->using_object != NULL)) {
           continue;
+        }
       }
     } else if (Giz_Check_004875b0((Giz004875b0 *)force)) {
       continue;
     }
-    if (Unk_HasMatchingListId((UnkIdObj *)force, (UnkIdSrc *)object))
+    if (Unk_HasMatchingListId((UnkIdObj *)force, (UnkIdSrc *)object)) {
       continue;
-
+    }
     distance =
         NuVecDistSqr(&force->position, &object->collision_position, &delta);
-    if (distance > force->f54 * force->f54)
+    if (distance > force->f54 * force->f54) {
       continue;
-
+    }
     if (force->flags74 & 0x400) {
       for (animation = force->anim_set->objects; animation != NULL;
            animation = animation->next) {
-        if (animation->flags20 & 1)
+        if (animation->flags20 & 1) {
           continue;
+        }
         draw_position = NuSpecialGetDrawPos((nuhspecial_s *)animation->special);
         distance =
             NuVecDistSqr(draw_position, &object->collision_position, &delta);
-        if (delta.x * facing.x + delta.z * facing.z < g_unk00851130)
+        if (delta.x * facing.x + delta.z * facing.z < g_unk00851130) {
           continue;
+        }
+        g_unk009c71c0[count].distance = distance;
         g_unk009c71c0[count].force = force;
         g_unk009c71c0[count].animation = animation;
-        g_unk009c71c0[count].distance = distance;
         g_unk009c71c0[count].index =
             animation - ((Unk489c60Pool *)system->pool)->objects;
         ++count;
       }
     } else {
-      if (delta.x * facing.x + delta.z * facing.z < g_unk00851130)
+      if (delta.x * facing.x + delta.z * facing.z < g_unk00851130) {
         continue;
+      }
+      g_unk009c71c0[count].distance = distance;
       g_unk009c71c0[count].force = force;
       g_unk009c71c0[count].animation = NULL;
-      g_unk009c71c0[count].distance = distance;
-      g_unk009c71c0[count].index =
-          force->anim_set->objects != NULL
-              ? force->anim_set->objects -
-                    ((Unk489c60Pool *)system->pool)->objects
-              : -1;
+      if (force->anim_set->objects != NULL) {
+        g_unk009c71c0[count].index =
+            force->anim_set->objects - ((Unk489c60Pool *)system->pool)->objects;
+      } else {
+        g_unk009c71c0[count].index = -1;
+      }
       ++count;
     }
   }
-
-  los = object->los;
-  if (los != NULL) {
+  if (object->los != NULL) {
     record = g_unk009c71c0;
     for (i = 0; i < count; ++i, ++record) {
       f32 time = (f32)object->los->queried_at[record->index];
@@ -2184,8 +2184,7 @@ i32 FUN_00489c60(GIZFORCESYS_s *system, GameObject_s *game_object) {
       }
     }
     if (oldest != NULL) {
-      los->queried_at[oldest->index] = g_unk00a9606c;
-      visible = 1;
+      object->los->queried_at[oldest->index] = g_unk00a9606c;
       if (oldest->force->flags74 & 0x800) {
         object->los->clear_bits[oldest->index >> 5] &=
             ~(1u << (oldest->index & 31));
@@ -2195,44 +2194,51 @@ i32 FUN_00489c60(GIZFORCESYS_s *system, GameObject_s *game_object) {
           NuVecSub(&direction, draw_position, &object->collision_position);
           if (NewRayCastScaleYMask(&object->collision_position, &direction,
                                    0.0f, 1.0f, 0, 0) != 0) {
-            if (TerrainPlatId() == -1 ||
+            if (TerrainPlatId() != -1 &&
                 ((GameAnimObjectData *)oldest->animation->object_data)
-                        ->platform_id != TerrainPlatId())
-              visible = 0;
+                        ->platform_id == TerrainPlatId()) {
+              object->los->clear_bits[oldest->index >> 5] |=
+                  1u << (oldest->index & 31);
+            }
+          } else {
+            object->los->clear_bits[oldest->index >> 5] |=
+                1u << (oldest->index & 31);
           }
         } else {
+          GAMEANIMOBJ_s *animation;
           NuVecSub(&direction, &oldest->force->position,
                    &object->collision_position);
           if (NewRayCastScaleYMask(&object->collision_position, &direction,
                                    0.0f, 1.0f, 0, 0) != 0) {
-            if (!(oldest->force->flags & 0x100) || TerrainPlatId() == -1) {
-              visible = 0;
-            } else {
-              GAMEANIMOBJ_s *animation;
+            if ((oldest->force->flags & 0x100) && TerrainPlatId() != -1) {
               for (animation = oldest->force->anim_set->objects;
                    animation != NULL; animation = animation->next) {
                 if (((GameAnimObjectData *)animation->object_data)
-                        ->platform_id == TerrainPlatId())
+                        ->platform_id == TerrainPlatId()) {
+                  object->los->clear_bits[oldest->index >> 5] |=
+                      1u << (oldest->index & 31);
                   break;
+                }
               }
-              if (animation == NULL)
-                visible = 0;
             }
+          } else {
+            object->los->clear_bits[oldest->index >> 5] |=
+                1u << (oldest->index & 31);
           }
         }
-      }
-      if (visible)
+      } else {
         object->los->clear_bits[oldest->index >> 5] |= 1u
                                                        << (oldest->index & 31);
+      }
     }
   }
-
-  los = object->los;
   record = g_unk009c71c0;
   for (i = 0; i < count; ++i, ++record) {
-    if (los != NULL && record->index != -1 &&
-        !(los->clear_bits[record->index >> 5] & (1u << (record->index & 31))))
+    if (object->los != NULL && record->index != -1 &&
+        !(object->los->clear_bits[record->index >> 5] &
+          (1u << (record->index & 31)))) {
       continue;
+    }
     if (record->distance < best_distance) {
       best_distance = record->distance;
       best = record;
