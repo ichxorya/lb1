@@ -476,3 +476,9 @@ the diff shows. Right: what the source was. All seen on the address given.
   - a global float loaded again where ours keeps it on the x87 stack: `extern`, not `static`.
 - [confirmed] **Our frame is a few vectors too small and all else agrees**: a local array has unused elements.
   Take its size from the twin, `NUVEC axis[8]` with three used (0x007258f0, 76 % to exact).
+- [confirmed] **Two stack slots of equal reference count swapped**: a local for a global
+  that an earlier statement reads twice (`const i32 area = current_area;`) swapped them back,
+  far from the two variables (0x494f30).
+- [confirmed] **A flag set next to a struct copy**: `saved = 1; block = *source;` and the
+  reverse order give the same instructions there but other registers in the whole function
+  (0x5c2250, 22 spots to exact).

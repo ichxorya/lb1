@@ -1152,12 +1152,13 @@ extern i32 Arcade;
 extern i32 g_unk00ad1168[2];
 
 // from saga-pc legogame/hub.cpp
-// STUB: LEGOBATMAN 0x00494f30
+// FUNCTION: LEGOBATMAN 0x00494f30
 void Unk_00494f30(void) {
   HubFreePlayCollection *collection;
-  if (*(u8 *)(ADataList + g_unk009c96b0 * 0xbc + 0x7c) & 1) {
+  const i32 area = g_unk009c96b0;
+  if (*(u8 *)(ADataList + area * 0xbc + 0x7c) & 1) {
     collection = (HubFreePlayCollection *)VehicleArea_GetCollection(
-        (AREADATA_s *)(ADataList + g_unk009c96b0 * 0xbc));
+        (AREADATA_s *)(ADataList + area * 0xbc));
   } else {
     collection = (HubFreePlayCollection *)&g_unk009c58b8;
   }
