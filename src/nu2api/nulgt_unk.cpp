@@ -165,7 +165,8 @@ typedef struct nudisplay_scene_view_s {
   u32 clip_count; // 0x10
   u8 pad14[0x1c];
   void *clip_used[2]; // 0x30
-  u8 pad38[0x14];
+  u8 pad38[0x10];
+  i8 *material_flags;             // 0x48
   u32 material_count;             // 0x4c
   NUMTL **display_materials;      // 0x50
   NUDISPLAYLIST **material_lists; // 0x54
@@ -1625,6 +1626,137 @@ static __forceinline void *DisplayListItemGetNext(NUDISPLAYLISTITEM *item) {
 
 #define DisplayListSetShadowCasterFlagPS(first, last, shadow)                  \
   Unk_006f1cd0((Unk006f1cd0Obj *)(first), (i32)(last), shadow)
+struct PartList_s;
+void FUN_006f4d60(PartList_s *list, void *state);
+i32 NuCameraClipTestExtents(NUVEC *min, NUVEC *max, NUMTX *world, f32 far_clip,
+                            i32 clip_screen);
+extern u8 g_unkb102c8[];
+
+// The fields NuDisplayListBurstRndrSpecial reads.
+struct Unk721a80ClipObject { // size 0xc
+  i32 material_count;        // 0x00
+  i32 *material_ids;         // 0x04
+  i32 *item_indices;         // 0x08
+};
+struct Unk721a80Special {
+  u8 pad00[0x80];
+  NUVEC bounds_min; // 0x80
+  u8 pad8c[4];
+  NUVEC bounds_max; // 0x90
+  u8 pad9c[0x14];
+  Unk721a80ClipObject *clip_objects; // 0xb0
+  u8 padb4[8];
+  f32 *clip_range;    // 0xbc
+  i32 material_index; // 0xc0
+};
+struct Unk721a80Scene {
+  u8 pad00[0x110];
+  NUDISPLAY_LIST_VIEW *display_list; // 0x110
+};
+struct nuhspecial_s {
+  Unk721a80Scene *scene; // 0x00
+  void *special;
+  Unk721a80Special *display_special; // 0x08
+};
+
+// from saga-pc nu2api/nu3d_includes.cpp
+// STUB: LEGOBATMAN 0x00721a80
+void NuDisplayListBurstRndrSpecial(nuhspecial_s *handle, u32 count,
+                                   NUMTX *matrices, i32 clip) {
+  u16 visible[1024];
+  if (handle == NULL) {
+    return;
+  }
+  Unk721a80Special *special = handle->display_special;
+  u32 visible_count;
+  if (clip != 0) {
+    visible_count = 0;
+    for (u32 i = 0; i < count; ++i) {
+      i32 result = NuCameraClipTestExtents(
+          &special->bounds_min, &special->bounds_max, &matrices[i], 0.0f, 0);
+      if (static_cast<u8>(result) != 0) {
+        visible[visible_count++] = static_cast<u16>(i | (result << 8));
+      }
+    }
+  } else {
+    visible_count = count;
+  }
+  if (visible_count == 0) {
+    return;
+  }
+  i32 lod = 0;
+  Unk721a80ClipObject *object = &special->clip_objects[lod];
+  while (special->clip_range[lod] > 0.0f &&
+         static_cast<u32>(object->material_count) <= 0) {
+    ++lod;
+    object = &special->clip_objects[lod];
+  }
+  NUDISPLAY_LIST_VIEW *scene = handle->scene->display_list;
+  scene->render_flags |= 2;
+  for (u32 material = 0; material < static_cast<u32>(object->material_count);
+       ++material) {
+    NUMTL *display_material =
+        scene->display_materials[object->material_ids[material]];
+    NUDISPLAYLIST *list = display_material->display_list;
+    u8 *used = (u8 *)scene->material_used[(scene->render_flags >> 15) & 1];
+    used[list->material_id / 8] |= 1 << (list->material_id % 8);
+    FUN_006f4d60((PartList_s *)list, g_unkb102c8);
+    VARIPTR *buffer =
+        NuDisplayListLinkItems((Unk006f16d0Item *)list, visible_count * 2);
+    u32 i;
+    if (scene->items[object->item_indices[material]].type != 0x8f) {
+      void *geometry_data = scene->items[object->item_indices[material]].next;
+      for (i = 0; i < visible_count; ++i) {
+        NUMTX *matrix =
+            clip != 0 ? &matrices[static_cast<u8>(visible[i])] : &matrices[i];
+        void *transform = DisplayListCreateGeomTransformPS(
+            (DLVari *)buffer, (DLMtx *)matrix,
+            scene->display_materials[list->material_id], geometry_data, NULL);
+        list->items->type = 0x8c;
+        list->items->id = 3;
+        list->items->next = transform;
+        list->items++;
+        NUDISPLAYLISTITEM *first = list->items - 1;
+        list->items->type = 0x82;
+        list->items->id = 3;
+        list->items->next = geometry_data;
+        list->items++;
+        NUDISPLAYLISTITEM *last = list->items - 1;
+        DisplayListSetAlphaPS(first, last, 1.0f);
+        DisplayListSetShadowCasterFlagPS(
+            first, last,
+            (scene->material_flags[special->material_index] & 0x20) > 0);
+      }
+    } else {
+      for (i = 0; i < visible_count; ++i) {
+        NUMTX *matrix =
+            clip != 0 ? &matrices[static_cast<u8>(visible[i])] : &matrices[i];
+        void *geometry_data = scene->items[object->item_indices[material]].next;
+        void *transform =
+            FUN_006f17b0((DLVari *)buffer, (DLMtx *)matrix,
+                         (DLVec *)scene->display_materials[list->material_id],
+                         (i32 *)geometry_data);
+        void *faceon = (void *)Unk_006f1b10(
+            (i32)buffer, (i32)scene->items[object->item_indices[material]].next,
+            (i32)matrix);
+        list->items->type = 0x90;
+        list->items->id = 3;
+        list->items->next = transform;
+        list->items++;
+        NUDISPLAYLISTITEM *first = list->items - 1;
+        list->items->type = 0x8f;
+        list->items->id = 3;
+        list->items->next = faceon;
+        list->items++;
+        NUDISPLAYLISTITEM *last = list->items - 1;
+        DisplayListSetAlphaPS(first, last, 1.0f);
+        DisplayListSetShadowCasterFlagPS(
+            first, last,
+            (scene->material_flags[special->material_index] & 0x20) > 0);
+      }
+    }
+  }
+}
 
 // FUNCTION: LEGOBATMAN 0x00721e50
 static void DisplayListProcessGeomPC(NUDISPLAYLIST *list,
