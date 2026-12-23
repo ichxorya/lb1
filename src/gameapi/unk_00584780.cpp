@@ -2064,7 +2064,7 @@ void UpdatePartEmits(f32 time) {
 }
 
 // from saga-pc gameapi/objectsall.cpp
-// STUB: LEGOBATMAN 0x005873a0
+// FUNCTION: LEGOBATMAN 0x005873a0
 void AddVariableShotPARTEffect(i32 effect_index, NUVEC *position, f32 rate,
                                f32 duration, NUMTX *orientation) {
   PARTTYPE_s *type = &part_types[effect_index];
@@ -2092,120 +2092,123 @@ void AddVariableShotPARTEffect(i32 effect_index, NUVEC *position, f32 rate,
   count = 0;
   aligned_time = (i32)emission_time * interval;
   emission_time = aligned_time + interval;
-  for (; end_time >= emission_time && ++count < 100;) {
-    AddPartParams params = Default_ADDPART;
-    NUVEC part_position;
-    NUVEC velocity;
-    nuhspecial_s special;
-    NUMTX matrix;
-    f32 range;
-    i16 angle_x;
-    i16 angle_y;
-    i16 angle_z;
-    i32 variant;
-    i32 axis;
-    i32 sound;
-    part_position.x =
-        NuRandFloatSeeded(&partseed) * 2.0f * type->position_random.x -
-        type->position_random.x;
-    part_position.y =
-        NuRandFloatSeeded(&partseed) * 2.0f * type->position_random.y -
-        type->position_random.y;
-    part_position.z =
-        NuRandFloatSeeded(&partseed) * 2.0f * type->position_random.z -
-        type->position_random.z;
-    FUN_006928c0(&part_position, &part_position, orientation);
-    NuVecAdd(&part_position, &part_position, position);
-    params.position = &part_position;
-    velocity.x = velocity.z = 0.0f;
-    velocity.y = type->speed;
-    velocity.x +=
-        NuRandFloatSeeded(&partseed) * 2.0f * type->velocity_random.x -
-        type->velocity_random.x;
-    velocity.y +=
-        NuRandFloatSeeded(&partseed) * 2.0f * type->velocity_random.y -
-        type->velocity_random.y;
-    velocity.z +=
-        NuRandFloatSeeded(&partseed) * 2.0f * type->velocity_random.z -
-        type->velocity_random.z;
-    FUN_006928c0(&velocity, &velocity, orientation);
-    params.gravity = type->gravity;
-    params.velocity = &velocity;
-    params.bounce = type->bounce;
-    if (type->variant_count == 0) {
-      variant = 0;
-    } else if (type->variant_mode == 0 || type->variant_mode == 1) {
-      variant = (i32)((f64)NuRandFloatSeeded(&partseed) * 65535.0) %
-                type->variant_count;
-    } else {
-      variant = 0;
-    }
-    params.part_id = type->effect_ids[variant];
-    if (type->effect_ids[variant] == 9999) {
-      params.special = NULL;
-    } else if (type->effect_ids[variant] != -1) {
-      params.special = &special;
-      NuGScnGetSpecial(&special,
-                       (NUGSCN *)g_unk00a37380[type->scene_indices[variant]],
-                       params.part_id);
-    }
-    params.fade_time =
-        type->lifetime + NuRandFloatSeeded(&partseed) * type->lifetime_random;
-    NuMtxSetIdentity(&matrix);
-    range = (f32)type->rotation_random[0];
-    angle_x = (i16)(i32)(NuRandFloatSeeded(&partseed) * 2.0f * range +
-                         type->rotation[0] - range);
-    range = (f32)type->rotation_random[1];
-    angle_y = (i16)(i32)(NuRandFloatSeeded(&partseed) * 2.0f * range +
-                         type->rotation[1] - range);
-    params.rotation_parameters[2] = type->rotation[2];
-    params.rotation_parameters[5] = type->rotation_random[2];
-    range = (f32)type->rotation_random[2];
-    angle_z = (i16)(i32)(NuRandFloatSeeded(&partseed) * 2.0f * range +
-                         type->rotation[2] - range);
-    params.rotation_parameters[0] = type->rotation[0];
-    params.rotation_parameters[3] = type->rotation_random[0];
-    params.rotation_parameters[4] = type->rotation_random[1];
-    params.rotation_parameters[1] = type->rotation[1];
-    NuMtxRotateX(&matrix, angle_x);
-    NuMtxRotateY(&matrix, angle_y);
-    NuMtxRotateZ(&matrix, angle_z);
-    matrix.m30 = part_position.x;
-    matrix.m31 = part_position.y;
-    matrix.m32 = part_position.z;
-    params.matrix = &matrix;
-    params.flags = type->flags & ~0x60000;
-    if (type->trail_effects[0] != -1) {
-      params.trail_effect_a = type->trail_effects[0];
-      params.flags |= 0x40000;
-    }
-    if (type->trail_effects[1] != -1) {
-      params.trail_effect_b = type->trail_effects[1];
-      params.flags |= 0x40000;
-    }
-    if (type->attached_effect != -1) {
-      params.effect_id_5c = type->attached_effect;
-      params.flags |= 0x20000;
-    }
-    params.trail_rate_a = type->trail_rates[0];
-    params.trail_rate_b = type->trail_rates[1];
-    params.impact_effect = type->impact_effect;
-    if (type->impact_part == -1 && type->impact_part_name[0] != 0) {
-      type->impact_part = PARTLookupType(type->impact_part_name);
-    }
-    params.impact_part = type->impact_part;
-    params.kill_effect = type->kill_effect;
-    params.lighting_scale_x = type->lighting_scale.x;
-    params.lighting_scale_y = type->lighting_scale.y;
-    params.lighting_scale_z = type->lighting_scale.z;
-    AddPart(&params);
-    for (sound = 0; sound < 4; ++sound) {
-      if (type->sounds[sound] != -1 && type->sound_modes[sound] == 3) {
-        PlaySfxById(type->sounds[sound], &part_position);
+  if (emission_time <= end_time) {
+    do {
+      if (++count >= 100) {
+        break;
       }
-    }
-    type->last_used_time = emission_time;
-    emission_time += interval;
+      AddPartParams params = Default_ADDPART;
+      NUVEC part_position;
+      NUVEC velocity;
+      nuhspecial_s special;
+      NUMTX matrix;
+      i16 angle_x;
+      i16 angle_y;
+      i16 angle_z;
+      i32 variant;
+      i32 sound;
+      part_position.x =
+          NuRandFloatSeeded(&partseed) * 2.0f * type->position_random.x -
+          type->position_random.x;
+      part_position.y =
+          NuRandFloatSeeded(&partseed) * 2.0f * type->position_random.y -
+          type->position_random.y;
+      part_position.z =
+          NuRandFloatSeeded(&partseed) * 2.0f * type->position_random.z -
+          type->position_random.z;
+      FUN_006928c0(&part_position, &part_position, orientation);
+      NuVecAdd(&part_position, &part_position, position);
+      params.position = &part_position;
+      velocity.x = velocity.z = 0.0f;
+      velocity.y = type->speed;
+      velocity.x +=
+          NuRandFloatSeeded(&partseed) * 2.0f * type->velocity_random.x -
+          type->velocity_random.x;
+      velocity.y +=
+          NuRandFloatSeeded(&partseed) * 2.0f * type->velocity_random.y -
+          type->velocity_random.y;
+      velocity.z +=
+          NuRandFloatSeeded(&partseed) * 2.0f * type->velocity_random.z -
+          type->velocity_random.z;
+      FUN_006928c0(&velocity, &velocity, orientation);
+      params.gravity = type->gravity;
+      params.velocity = &velocity;
+      params.bounce = type->bounce;
+      if (type->variant_count == 0) {
+        variant = 0;
+      } else if (type->variant_mode == 0 || type->variant_mode == 1) {
+        variant = (i32)((f64)NuRandFloatSeeded(&partseed) * 65535.0) %
+                  type->variant_count;
+      } else {
+        variant = 0;
+      }
+      params.part_id = type->effect_ids[variant];
+      if (type->effect_ids[variant] == 9999) {
+        params.special = NULL;
+      } else if (type->effect_ids[variant] != -1) {
+        params.special = &special;
+        NuGScnGetSpecial(&special,
+                         (NUGSCN *)g_unk00a37380[type->scene_indices[variant]],
+                         params.part_id);
+      }
+      params.fade_time =
+          type->lifetime + NuRandFloatSeeded(&partseed) * type->lifetime_random;
+      NuMtxSetIdentity(&matrix);
+      angle_x = (i16)(i32)(NuRandFloatSeeded(&partseed) * 2.0f *
+                               type->rotation_random[0] +
+                           type->rotation[0] - type->rotation_random[0]);
+      angle_y = (i16)(i32)(NuRandFloatSeeded(&partseed) * 2.0f *
+                               type->rotation_random[1] +
+                           type->rotation[1] - type->rotation_random[1]);
+      angle_z = (i16)(i32)(NuRandFloatSeeded(&partseed) * 2.0f *
+                               type->rotation_random[2] +
+                           type->rotation[2] - type->rotation_random[2]);
+      params.rotation_parameters[0] = type->rotation[0];
+      params.rotation_parameters[1] = type->rotation[1];
+      params.rotation_parameters[2] = type->rotation[2];
+      params.rotation_parameters[3] = type->rotation_random[0];
+      params.rotation_parameters[4] = type->rotation_random[1];
+      params.rotation_parameters[5] = type->rotation_random[2];
+      NuMtxRotateX(&matrix, angle_x);
+      NuMtxRotateY(&matrix, angle_y);
+      NuMtxRotateZ(&matrix, angle_z);
+      matrix.m30 = part_position.x;
+      matrix.m31 = part_position.y;
+      matrix.m32 = part_position.z;
+      params.matrix = &matrix;
+      params.flags = type->flags & ~0x60000;
+      if (type->trail_effects[0] != -1) {
+        params.trail_effect_a = type->trail_effects[0];
+        params.flags |= 0x40000;
+      }
+      if (type->trail_effects[1] != -1) {
+        params.trail_effect_b = type->trail_effects[1];
+        params.flags |= 0x40000;
+      }
+      if (type->attached_effect != -1) {
+        params.effect_id_5c = type->attached_effect;
+        params.flags |= 0x20000;
+      }
+      params.trail_rate_a = type->trail_rates[0];
+      params.trail_rate_b = type->trail_rates[1];
+      params.impact_effect = type->impact_effect;
+      if (type->impact_part == -1 && type->impact_part_name[0] != 0) {
+        type->impact_part = PARTLookupType(type->impact_part_name);
+      }
+      params.impact_part = type->impact_part;
+      params.kill_effect = type->kill_effect;
+      params.lighting_scale_x = type->lighting_scale.x;
+      params.lighting_scale_y = type->lighting_scale.y;
+      params.lighting_scale_z = type->lighting_scale.z;
+      AddPart(&params);
+      for (sound = 0; sound < 4; ++sound) {
+        if (type->sounds[sound] != -1 && type->sound_modes[sound] == 3) {
+          PlaySfxById(type->sounds[sound], &part_position);
+        }
+      }
+      type->last_used_time = emission_time;
+      emission_time += interval;
+    } while (emission_time <= end_time);
   }
 }
 
