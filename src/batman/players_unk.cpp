@@ -3866,7 +3866,7 @@ extern u8 *g_unk00aca594;
 extern Unk005c2250TerLayer g_unk0096274c[];
 
 // from saga-pc legoapi/players.cpp
-// STUB: LEGOBATMAN 0x005c2250
+// FUNCTION: LEGOBATMAN 0x005c2250
 void Player_ToggleCharacter(GameObject_s *object, i32 direction, i32 sound) {
   f32 hold_time = object->f1234;
   Unk005c2250World *world = (Unk005c2250World *)WorldInfo_CurrentlyActive();
@@ -4083,12 +4083,11 @@ void Player_ToggleCharacter(GameObject_s *object, i32 direction, i32 sound) {
       GameCam_Blend(GameCam, 1.0f, 0.0f, 1);
     }
   }
+  saved = 0;
   if (object->b9db == g_unk009604e0 &&
       (((Unk005c2250CharData *)CDataList)[id].model_flags & 0x100000)) {
-    block = *(Unk005c2250Block *)((char *)object + 0x94c);
     saved = 1;
-  } else {
-    saved = 0;
+    block = *(Unk005c2250Block *)((char *)object + 0x94c);
   }
   NewPlayerCharacter((char *)object, id, old_id, 1);
   RememberPlayerIDs(0, Player[0] != NULL ? Player[0]->type15b0 : -1,
