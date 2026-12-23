@@ -3592,13 +3592,21 @@ extern Unk005c2250TerLayer g_unk0096274c[];
 void Player_ToggleCharacter(GameObject_s *object, i32 direction, i32 sound) {
   f32 hold_time = object->f1234;
   Unk005c2250World *world = (Unk005c2250World *)WorldInfo_CurrentlyActive();
+  i32 old_id;
   i32 left;
   i32 right;
   i32 index;
   i32 attempts;
   i32 id;
   i32 collected;
+  i32 area;
   i32 allowed;
+  u32 left_mask;
+  u32 right_mask;
+  i32 saved;
+  Unk005c2250Block block;
+  i32 in_freeplay;
+  i32 i;
 
   FULLDEBUGTOGGLE = 0;
   if ((world->area != NULL && (world->area->flags7c & 0x40) &&
@@ -3623,7 +3631,7 @@ void Player_ToggleCharacter(GameObject_s *object, i32 direction, i32 sound) {
       object->b9db == g_unk0096049c && object->b9e0 > 1) {
     return;
   }
-  i32 old_id = object->type15b0;
+  old_id = object->type15b0;
   if (direction != 0) {
     left = 0;
     right = 0;
@@ -3633,36 +3641,35 @@ void Player_ToggleCharacter(GameObject_s *object, i32 direction, i32 sound) {
       left = 1;
     }
   } else {
-    u32 left_mask = GAMEPAD_TOGGLELEFT;
-    u32 right_mask = g_unk0095f73c;
+    left_mask = GAMEPAD_TOGGLELEFT;
+    right_mask = g_unk0095f73c;
     if (LIFTPLAYER != 0) {
       left_mask &= ~GAMEPAD_LIFT;
       right_mask &= ~GAMEPAD_LIFT;
     }
-    Unk005c2250Pad *pad = (Unk005c2250Pad *)object->p112c;
-    left = pad->buttons_pressed & left_mask;
-    right = pad->buttons_pressed & right_mask;
+    left = ((Unk005c2250Pad *)object->p112c)->buttons_pressed & left_mask;
+    right = ((Unk005c2250Pad *)object->p112c)->buttons_pressed & right_mask;
     if (left != 0 && right != 0) {
-      left = 0;
       right = 0;
+      left = 0;
     }
     if (left == 0 && right == 0 && (object->flags1fc & 0x80)) {
-      left = pad->buttons_held & left_mask;
-      right = pad->buttons_held & right_mask;
+      left = ((Unk005c2250Pad *)object->p112c)->buttons_held & left_mask;
+      right = ((Unk005c2250Pad *)object->p112c)->buttons_held & right_mask;
       if (left != 0 && right != 0) {
-        left = 0;
         right = 0;
-        object->f1234 = TOGGLEHOLDTIME;
-      } else if (left == 0 && right == 0) {
+        left = 0;
+      }
+      if (left == 0 && right == 0) {
         object->f1234 = TOGGLEHOLDTIME;
       } else {
-        f32 time = object->f1234 - FRAMETIME;
-        object->f1234 = time;
-        if (time <= 0.0f) {
+        hold_time = object->f1234 - FRAMETIME;
+        object->f1234 = hold_time;
+        if (object->f1234 <= 0.0f) {
           object->f1234 = TOGGLEREPEATTIME;
         } else {
-          left = 0;
           right = 0;
+          left = 0;
         }
       }
     }
@@ -3704,8 +3711,8 @@ void Player_ToggleCharacter(GameObject_s *object, i32 direction, i32 sound) {
         0) {
       printf("Way-hay\n");
     }
-    i32 in_freeplay = 0;
-    for (i32 i = 0; i < FreePlayModelCount; i++) {
+    in_freeplay = 0;
+    for (i = 0; i < FreePlayModelCount; i++) {
       if (g_unk009ca018[i].id == id) {
         in_freeplay = 1;
         break;
@@ -3733,7 +3740,7 @@ void Player_ToggleCharacter(GameObject_s *object, i32 direction, i32 sound) {
         continue;
       }
       if (BonusArea != 0) {
-        i32 area = AreaFromMiniKitID(id);
+        area = AreaFromMiniKitID(id);
         if (area != -1) {
           if (g_unk00aca594 == NULL ||
               ((Unk005c2250AreaSave *)g_unk00aca594)[area].minikit_complete ==
@@ -3798,12 +3805,12 @@ void Player_ToggleCharacter(GameObject_s *object, i32 direction, i32 sound) {
       GameCam_Blend(GameCam, 1.0f, 0.0f, 1);
     }
   }
-  i32 saved = 0;
-  Unk005c2250Block block;
   if (object->b9db == g_unk009604e0 &&
       (((Unk005c2250CharData *)CDataList)[id].model_flags & 0x100000)) {
     block = *(Unk005c2250Block *)((char *)object + 0x94c);
     saved = 1;
+  } else {
+    saved = 0;
   }
   NewPlayerCharacter((char *)object, id, old_id, 1);
   RememberPlayerIDs(0, Player[0] != NULL ? Player[0]->type15b0 : -1,
