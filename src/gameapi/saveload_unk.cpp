@@ -1895,11 +1895,11 @@ void DrawMenu(i32 paused) {
 }
 
 // from saga gameapi/gamemenuall.cpp
-// STUB: LEGOBATMAN 0x006c4e70
+// FUNCTION: LEGOBATMAN 0x006c4e70
 void APIMenuDrawMemCardSlots(MENU *menu, f32 y) {
+  i32 count;
   i32 first;
   i32 last;
-  i32 count;
   i32 slot;
   i32 highlight;
   i32 red;
@@ -1922,6 +1922,11 @@ void APIMenuDrawMemCardSlots(MENU *menu, f32 y) {
       }
       lastslot = menu->selected_column;
     }
+  }
+  if (SAVESLOTS <= 3) {
+    first = 0;
+    last = SAVESLOTS - 1;
+  } else {
     first = menu->selected_column - 1;
     if (slideleft != 0) {
       --first;
@@ -1930,23 +1935,19 @@ void APIMenuDrawMemCardSlots(MENU *menu, f32 y) {
     if (slideright != 0) {
       ++last;
     }
-  } else {
-    first = 0;
-    last = SAVESLOTS - 1;
   }
   if (SAVESLOTS <= 6) {
     count = SAVESLOTS;
   } else {
     count = memcard_slotsused;
   }
-  slot = first;
   if (SAVESLOTS <= 3) {
     x = (SAVESLOTS - 1) * -0.25;
   } else {
     x = 0.0 - (menu->selected_column - first) * 0.5 - slideright * 0.5 / 10.0 +
         slideleft * 0.5 / 10.0;
   }
-  for (; slot <= last; ++slot, x += 0.5) {
+  for (slot = first; slot <= last; ++slot, x += 0.5) {
     highlight = menu->selected_row == menu->first_row &&
                 menu->selected_column == slot && slideleft == 0 &&
                 slideright == 0;
