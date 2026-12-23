@@ -2999,7 +2999,7 @@ i32 FUN_005eb160(BOLT *bolt, NUVEC *points, NUVEC *minimum, NUVEC *maximum,
   return 0;
 }
 
-// STUB: LEGOBATMAN 0x005eb4a0
+// FUNCTION: LEGOBATMAN 0x005eb4a0
 void Bolt_Init(BOLT *bolt, NETMESSAGE &message) {
   i16 owner_index;
   NUVEC position;
@@ -3031,7 +3031,8 @@ void Bolt_Init(BOLT *bolt, NETMESSAGE &message) {
   }
   bolt->type = type;
   bolt->type_id = type_id;
-  if (g_unk00ac9cd8 != 0.0f && g_unk00ac9cdc != 0.0f) {
+  bool override_speed = g_unk00ac9cd8 != 0.0f && g_unk00ac9cdc != 0.0f;
+  if (override_speed) {
     bolt->speed = g_unk00ac9cd8;
     bolt->lifetime = g_unk00ac9cdc;
   } else {
@@ -3039,7 +3040,8 @@ void Bolt_Init(BOLT *bolt, NETMESSAGE &message) {
     bolt->lifetime = type->duration;
   }
   bolt->acceleration_y = type->gravity;
-  bolt->radius = type->radius;
+  f32 radius = type->radius;
+  bolt->radius = radius;
   bolt->scale = type->scale;
   bolt->index = bolt - g_unk00ac75c0;
   if (hit_flags == 0)
@@ -3060,12 +3062,13 @@ void Bolt_Init(BOLT *bolt, NETMESSAGE &message) {
       else if (owner->player_index == 1)
         flags |= 2;
     }
-    if (((InitBolt_AddMomentumType != NULL &&
-          InitBolt_AddMomentumType(bolt, owner, &momentum) != 0) ||
-         (owner->char_data->model_flags & 0x4000000) != 0 ||
-         ((owner->flags_1fc & 0x80) != 0 &&
-          (owner->char_data->model_flags & 0x2000) != 0)) &&
-        no_momentum == 0) {
+    bool add_speed = InitBolt_AddMomentumType != NULL &&
+                     InitBolt_AddMomentumType(bolt, owner, &momentum) != 0;
+    if (!add_speed)
+      add_speed = (owner->char_data->model_flags & 0x4000000) != 0 ||
+                  ((owner->flags_1fc & 0x80) != 0 &&
+                   (owner->char_data->model_flags & 0x2000) != 0);
+    if (add_speed && !no_momentum) {
       f32 speed = owner->facing_direction.z * owner->velocity.z +
                   owner->facing_direction.x * owner->velocity.x;
       if (speed < 0.0f)
@@ -3112,7 +3115,7 @@ void Bolt_Init(BOLT *bolt, NETMESSAGE &message) {
         owner->reflection_enabled == 2)
       bolt->reflection_height = owner->reflection_height;
   }
-  if ((bolt->flags & 0x200) != 0)
+  if (((bolt->flags >> 9) & 1) != 0)
     bolt->collision_radius = bolt->radius;
   else
     bolt->collision_radius = (f32)((f64)bolt->radius * (f64)(1.0f / 3.0f));
@@ -3142,16 +3145,19 @@ void Bolt_Init(BOLT *bolt, NETMESSAGE &message) {
               &bolt->orientation);
   NUVEC points[3];
   points[1] = bolt->position;
-  if ((bolt->flags & 0x200) == 0) {
+  if (((bolt->flags >> 9) & 1) == 0) {
     offset.x = offset.y = 0.0f;
     offset.z = bolt->collision_radius + bolt->collision_radius;
     NuVecMtxRotate(&offset, &offset, &bolt->orientation);
     NuVecSub(&points[0], &bolt->position, &offset);
     NuVecAdd(&points[2], &bolt->position, &offset);
   }
-  bolt->bounds_min.x = bolt->position.x - bolt->radius;
-  bolt->bounds_min.y = bolt->position.y - bolt->radius;
-  bolt->bounds_min.z = bolt->position.z - bolt->radius;
+  f32 x = bolt->position.x;
+  bolt->bounds_min.x = x - bolt->radius;
+  f32 y = bolt->position.y;
+  bolt->bounds_min.y = y - bolt->radius;
+  f32 z = bolt->position.z;
+  bolt->bounds_min.z = z - bolt->radius;
   bolt->bounds_max.x = bolt->position.x + bolt->radius;
   bolt->bounds_max.y = bolt->position.y + bolt->radius;
   bolt->bounds_max.z = bolt->position.z + bolt->radius;
