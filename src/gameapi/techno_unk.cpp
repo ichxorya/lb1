@@ -1443,7 +1443,7 @@ void FUN_005aa370(i32 a, i32 b) {
   f32 r;
   f32 len;
   u16 xr, zr;
-  i32 i, k;
+  i32 i, j, k;
 
   if (!UNK5AA370_GRAPPLE(obj)->disabled && (*(u32 *)(obj + 0x9e4) & 0x400000)) {
     if (*(i32 *)(*(char **)(*(char **)(obj + 0x50) + 0xc) +
@@ -1509,7 +1509,8 @@ void FUN_005aa370(i32 a, i32 b) {
                 g_unk009631c0 * 0x10 + 0xe) != 0) {
       p = vtx[0].pos;
       i = 0;
-      for (n = (i32)(UNK5AA370_GRAPPLE(obj)->rope_length * 4.0); n > 0; n--) {
+      n = (i32)(UNK5AA370_GRAPPLE(obj)->rope_length * 4.0);
+      for (j = 0; j < n; j++) {
         NuVecSub(&d, &p, &vtx[i + 1].pos);
         NuVecRotateY(&d, &d, -(i32)UNK5AA370_GRAPPLE(obj)->y_rotation);
         FindAnglesZX(&d, &xr, &zr);
@@ -1525,7 +1526,7 @@ void FUN_005aa370(i32 a, i32 b) {
         r = 0.25f;
         do {
           f32 dist = NuVecDist(&vtx[i + 1].pos, &p, &d);
-          if (r > dist) {
+          if (dist < r) {
             r -= dist;
             i++;
             p = vtx[i].pos;
