@@ -2373,138 +2373,196 @@ extern f32 g_unk00851120;
 extern u32 *g_unk00942cb0;
 extern CHEAT_s g_937030;
 
+struct Unk4be910Config {
+  i32 pad0;
+  u8 flags; // 0x4
+};
+struct Unk4be910Model {
+  i32 pad0[2];
+  Unk4be910Config **animation_configs; // 0x8
+  void **model_data_b;                 // 0xc
+};
+struct Unk4be910GameChar {
+  char pad0[0x1d8];
+  u16 coin_value; // 0x1d8
+};
+struct Unk4be910CharData {
+  char pad0[0x24];
+  Unk4be910GameChar *game_character; // 0x24
+};
+struct Unk4be910Obj {
+  char pad0[0x8];
+  char anim_packet[0x48];            // 0x8
+  Unk4be910Model *character_model;   // 0x50
+  Unk4be910CharData *character_data; // 0x54
+  char pad58[0x80 - 0x58];
+  Unk4be910Vec collision_position; // 0x80
+  char pad8c[0x1dc - 0x8c];
+  f32 radius; // 0x1dc
+  char pad1e0[0x24c - 0x1e0];
+  i8 player_index; // 0x24c
+  i8 ground_flags; // 0x24d
+  char pad24e[0x988 - 0x24e];
+  f32 context_hover_target_y; // 0x988
+  f32 context_timer;          // 0x98c
+  char pad990[0x998 - 0x990];
+  f32 context_duration; // 0x998
+  char pad99c[0x9d0 - 0x99c];
+  i16 context_animation; // 0x9d0
+  char pad9d2[0x9d9 - 0x9d2];
+  u8 context_phase; // 0x9d9
+  u8 pad9da;
+  i8 character_context; // 0x9db
+  char pad9dc[0x9e2 - 0x9dc];
+  i8 hit_variant; // 0x9e2
+  char pad9e3[0x1290 - 0x9e3];
+  f32 reset_velocity_y; // 0x1290
+  char pad1294[0x1310 - 0x1294];
+  u32 flags_1310; // 0x1310
+  char pad1314[0x1564 - 0x1314];
+  f32 terrain_impact_speed; // 0x1564
+  char pad1568[0x15b0 - 0x1568];
+  i16 id; // 0x15b0
+  char pad15b2[0x15c0 - 0x15b2];
+  u8 contact_count; // 0x15c0
+  char pad15c1[0x162c - 0x15c1];
+  i16 w162c; // 0x162c
+};
+
 // STUB: LEGOBATMAN 0x004be910
-// Diff is x87 stack scheduling and the way the original hoists fldz across the
-// context cases.
-void FUN_004be910(char *o) {
+// Twin TakeHitCode's body; only two x87 add operand orders in the box differ.
+void FUN_004be910(GameObject_s *obj) {
+  Unk4be910Obj *object = (Unk4be910Obj *)obj;
+  i32 active = 0;
   i32 mode = 0;
-  i32 anim = *(u16 *)(o + 0x9d0);
-  if ((u16)anim != 0xffff) {
-    char *model = *(char **)(o + 0x50);
-    if (((i32 *)*(char **)(model + 0xc))[(i16)anim] == 0 ||
-        _AnimPlaying(o + 8, (i16)anim, 1, 0) != 0) {
-      mode = 1;
+  i32 coins;
+  i32 hearts;
+  i16 animation = object->context_animation;
+  f32 timer;
+  if (animation != -1) {
+    if (object->character_model->model_data_b[animation] == 0 ||
+        _AnimPlaying(object->anim_packet, animation, 1, 0) != 0) {
+      active = 1;
     }
   }
-  switch (*(u8 *)(o + 0x9db)) {
-  case 0x5f: {
-    if (mode == 0)
-      return;
-    f32 t = *(f32 *)(o + 0x98c) + FRAMETIME;
-    *(f32 *)(o + 0x98c) = t;
-    f32 dur = *(f32 *)(o + 0x998);
-    if (dur > t) {
-      if (!(0.5f < t))
-        return;
-      if (*(f32 *)(o + 0x1290) < 0.0f && *(u8 *)(o + 0x24d) != 0) {
+  switch (object->character_context) {
+  case 0x5f:
+    if (!active) {
+      break;
+    }
+    timer = object->context_timer + FRAMETIME;
+    object->context_timer = timer;
+    if (timer >= object->context_duration) {
+      mode = 2;
+    } else if (timer > 0.5f) {
+      if (object->reset_velocity_y < 0.0f && object->ground_flags != 0) {
         mode = 2;
-      } else {
-        if (*(u8 *)(o + 0x15c0) == 0)
-          return;
-        if (!(t / dur * -0.8f + 0.8f > *(f32 *)(o + 0x1564)))
-          return;
+      } else if (object->contact_count != 0 &&
+                 object->terrain_impact_speed >
+                     (timer / object->context_duration * -0.8f) + 0.8f) {
         mode = 2;
-        GameObject_s *p = PlayerIdToGameObj(*(i8 *)(o + 0x9e2));
+        GameObject_s *p = PlayerIdToGameObj(object->hit_variant);
         if (p != 0) {
-          f32 r = *(f32 *)(o + 0x1dc) * 1.5;
-          Unk4be910Vec *pos = (Unk4be910Vec *)(o + 0x80);
+          f32 r = object->radius * 1.5;
+          Unk4be910Vec *pos = &object->collision_position;
           Unk4be910Vec lo, hi;
           lo.x = pos->x - r;
-          lo.z = *(f32 *)(o + 0x88) - r;
-          hi.x = r + pos->x;
-          hi.z = r + *(f32 *)(o + 0x88);
-          lo.y = *(f32 *)(o + 0x84) - r;
-          hi.y = r + *(f32 *)(o + 0x84);
+          lo.z = object->collision_position.z - r;
+          hi.x = pos->x + r;
+          hi.z = object->collision_position.z + r;
+          lo.y = object->collision_position.y - r;
+          hi.y = object->collision_position.y + r;
           FUN_005dd5a0(p, pos, 1, r, &lo, &hi, 0, 6, 0);
         }
       }
-    } else {
-      mode = 2;
     }
-    if (g_unk00ad1178 != 0) {
-      u8 pid = *(u8 *)(o + 0x9e2);
-      if (pid == 0 || pid == 1)
-        Arcade_Kill((i8)pid, *(i8 *)(o + 0x24c));
+    if (mode != 0 && g_unk00ad1178 != 0 &&
+        (object->hit_variant == 0 || object->hit_variant == 1)) {
+      Arcade_Kill(object->hit_variant, object->player_index);
     }
-    goto finish;
-  }
-  case 0x5a: {
-    if (mode == 0)
-      return;
-    f32 t = *(f32 *)(o + 0x98c) - FRAMETIME;
-    *(f32 *)(o + 0x98c) = t;
-    if (0.0f < t)
-      return;
-    u8 phase = *(u8 *)(o + 0x9d9);
-    if (phase == 0) {
-      i32 id = *(u16 *)(o + 0x9d0);
-      *(u32 *)(o + 0x1310) |= 0x40000;
-      if (g_unk00942cb0[(i16)id * 2 + 1] & 0x20) {
+    break;
+  case 0x5a:
+    if (!active) {
+      break;
+    }
+    timer = object->context_timer - FRAMETIME;
+    object->context_timer = timer;
+    if (!(timer <= 0.0f)) {
+      break;
+    }
+    switch (object->context_phase) {
+    case 0:
+      animation = object->context_animation;
+      object->flags_1310 |= 0x40000;
+      if (g_unk00942cb0[animation * 2 + 1] & 0x20) {
         mode = 1;
-        goto finish;
+        break;
       }
-      if (id == 0x3d) {
-        *(u8 *)(o + 0x9db) = 0xff;
-        return;
+      if (animation == 0x3d) {
+        object->character_context = -1;
+        break;
       }
-      if (id == 0xa7)
-        *(u16 *)(o + 0x9d0) = 0xaa;
-      else if (id == 0xa8)
-        *(u16 *)(o + 0x9d0) = 0xab;
-      else if (id == 0xa9)
-        *(u16 *)(o + 0x9d0) = 0xac;
-      else
-        *(u16 *)(o + 0x9d0) = *(u16 *)(o + 0x162c);
-      i32 idx = *(i16 *)(o + 0x9d0);
-      char *model = *(char **)(o + 0x50);
-      if (((i32 *)*(char **)(model + 0xc))[idx] == 0) {
-        *(u8 *)(o + 0x9db) = 0xff;
-        return;
+      if (animation == 0xa7) {
+        object->context_animation = 0xaa;
+      } else if (animation == 0xa8) {
+        object->context_animation = 0xab;
+      } else if (animation == 0xa9) {
+        object->context_animation = 0xac;
+      } else {
+        object->context_animation = object->w162c;
       }
-      *(u8 *)(o + 0x9d9) = 1;
-      if (((i32 *)*(char **)(model + 0xc))[idx] != 0 &&
-          !(*(u8 *)(((char **)*(char **)(model + 8))[idx] + 4) & 2)) {
-        *(f32 *)(o + 0x98c) =
-            _AnimDuration(*(i16 *)(o + 0x15b0), idx, 0.0f, 0.0f, 1);
-        return;
+      if (object->character_model->model_data_b[object->context_animation] ==
+          0) {
+        object->character_context = -1;
+        break;
       }
-      *(f32 *)(o + 0x98c) = *(f32 *)(o + 0x988);
-      return;
+      object->context_phase = 1;
+      if (object->character_model->model_data_b[object->context_animation] !=
+              0 &&
+          (object->character_model->animation_configs[object->context_animation]
+               ->flags &
+           2) == 0) {
+        object->context_timer =
+            _AnimDuration(object->id, object->context_animation, 0.0f, 0.0f, 1);
+      } else {
+        object->context_timer = object->context_hover_target_y;
+      }
+      break;
+    case 1:
+      object->character_context = -1;
+      break;
     }
-    if (phase == 1)
-      *(u8 *)(o + 0x9db) = 0xff;
+    break;
+  case 0x15:
+    if (!active) {
+      break;
+    }
+    timer = object->context_timer - FRAMETIME;
+    object->context_timer = timer;
+    if (timer <= 0.0f) {
+      object->character_context = -1;
+    }
+    break;
+  }
+  if (mode == 0) {
     return;
   }
-  case 0x15: {
-    if (mode == 0)
-      return;
-    f32 t = *(f32 *)(o + 0x98c) - FRAMETIME;
-    *(f32 *)(o + 0x98c) = t;
-    if (0.0f < t)
-      return;
-    *(u8 *)(o + 0x9db) = 0xff;
+  FUN_0043de90((char *)obj, -1, -1, 1, 0.0f, mode == 2, 0, 0.0f);
+  KillGameObject(obj, 2, 0);
+  coins = 0;
+  if (object->player_index != -1) {
     return;
   }
-  default:
-    return;
+  if (BonusArea != 0) {
+    coins = object->character_data->game_character->coin_value;
+  } else if (Cheat_IsOn(&g_937030) != 0) {
+    coins = 350;
   }
-finish:
-  FUN_0043de90(o, -1, -1, 1, 0.0f, mode == 2, 0, 0.0f);
-  KillGameObject((GameObject_s *)o, 2, 0);
-  mode = 0;
-  if (*(u8 *)(o + 0x24c) != 0xff)
-    return;
-  if (BonusArea == 0) {
-    if (Cheat_IsOn(&g_937030))
-      mode = 0x15e;
-  } else {
-    mode = *(u16 *)(*(char **)(*(char **)(o + 0x54) + 0x24) + 0x1d8);
-  }
-  i32 r = FUN_0048dc20();
-  if (mode > 0 || r != 0) {
-    i32 n = (BonusArea == 0 && mode < 0x9c4) ? BonusArea + 1 : 0;
-    AddPickups(mode, r, 0, 0, (Unk4be910Vec *)(o + 0x80), 0, g_unk00851120, -1,
-               1.0f, 2000000.0f, 0, n, BonusArea != 0);
+  hearts = FUN_0048dc20();
+  if (coins > 0 || hearts != 0) {
+    AddPickups(coins, hearts, 0, 0, &object->collision_position, 0, 2.0f, -1,
+               1.0f, 2000000.0f, 0, BonusArea == 0 && coins < 2500,
+               BonusArea != 0);
   }
 }
 
