@@ -1223,32 +1223,29 @@ HRESULT WavReader::Open(nudathdr_s *hdr, char *name, WAVEFORMATEX *wfx) {
   return E_FAIL;
 }
 
-// STUB: LEGOBATMAN 0x0053a990
+// FUNCTION: LEGOBATMAN 0x0053a990
 HRESULT WavReader::Read(u8 *buf, u32 size, u32 *read) {
-  DWORD got;
   if (file != 0) {
-    u32 align = format.block_align;
-    i32 blocks = size / align;
+    i32 blocks = size / format.block_align;
     if (blocks >= data_end - position)
       blocks = data_end - position;
-    i32 offset = position * align;
-    u32 bytes = format.block_align * blocks;
-    if (bytes != size) {
+    i32 amount = blocks * format.block_align;
+    i32 offset = position * format.block_align;
+    if ((u32)amount != size) {
       WavDebugUnk0053a480();
-      WavDebugUnk0053a480(size, bytes);
+      WavDebugUnk0053a480(size, amount);
     }
-    LARGE_INTEGER dist;
-    LARGE_INTEGER pos;
-    dist.QuadPart = offset + base.QuadPart + data_offset;
-    if (SetFilePointerEx(file, dist, &pos, FILE_BEGIN)) {
-      if (ReadFile(file, buf, bytes, &got, NULL) && bytes == got) {
+    DWORD got;
+    if (SetFilePointer64(file, base.QuadPart + (i64)offset + data_offset, NULL,
+                         FILE_BEGIN)) {
+      if (ReadFile(file, buf, amount, &got, NULL) && (u32)amount == got) {
         if (read != 0)
           *read = got;
         position += blocks;
         return S_OK;
       }
       WavDebugUnk0053a480();
-      WavDebugUnk0053a480(bytes);
+      WavDebugUnk0053a480(amount);
       WavDebugUnk0053a480(got);
       WavDebugUnk0053a480(size);
     } else {

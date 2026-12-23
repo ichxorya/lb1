@@ -613,29 +613,24 @@ struct Unk006c9a80Obj {
   i32 vbc;
   i32 vc0;
   char padc4[0xec - 0xc4];
-  i32 vec;
+  volatile i32 vec;
 };
 
-// STUB: LEGOBATMAN 0x006c9a80
+// FUNCTION: LEGOBATMAN 0x006c9a80
 i32 FUN_006c9a80(Unk006c9a80Obj *o, i32 arg) {
-  i32 e;
-  u32 f;
-  if ((o->flags8c & 0x80) && arg == 0) {
-    goto exit;
-  }
-  e = o->vec;
-  if (e != 0) {
-  exit:
+  if ((o->flags8c & 0x80) != 0 && arg == 0) {
     Unk_006c8d50(o->scene->v2c);
     return 0;
   }
-  f = o->flags88;
-  if (f & 0x10000000) {
-    i32 v = o->vc0;
-    o->flags88 = f & ~0x10000000;
-    o->vec = v;
+  if (o->vec != 0) {
+    Unk_006c8d50(o->scene->v2c);
+    return 0;
+  }
+  if ((o->flags88 & 0x10000000) != 0) {
+    o->flags88 &= ~0x10000000;
+    o->vec = o->vc0;
   } else {
-    o->flags88 = f | 0x10000000;
+    o->flags88 |= 0x10000000;
     o->vec = o->vbc;
   }
   Unk_006c8d50(o->scene->v2c);

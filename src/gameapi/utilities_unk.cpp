@@ -36,6 +36,22 @@ static void NuVec4Set(f32 *v, f32 x, f32 y, f32 z, f32 w);
 // FUNCTION: LEGOBATMAN 0x005ae0d0
 static void NuMtxCopyInline(f32 *dst, f32 *src);
 
+struct Unk005ae130Vec4 {
+  f32 x, y, z, w;
+  Unk005ae130Vec4 &SetPoint(const NUVEC *v);
+};
+
+// FUNCTION: LEGOBATMAN 0x005ae130
+Unk005ae130Vec4 &Unk005ae130Vec4::SetPoint(const NUVEC *v) {
+  f32 new_y = v->y;
+  f32 new_z = v->z;
+  x = v->x;
+  y = new_y;
+  z = new_z;
+  w = 1.0f;
+  return *this;
+}
+
 // GLOBAL: LEGOBATMAN 0x0095fd5c
 i32 qseed = 0x3039;
 

@@ -697,10 +697,12 @@ extern Unk004b3560Pad g_unk00a96388[2];
 extern i32 g_unk00aca8a8;
 // GLOBAL: LEGOBATMAN 0x00aca8c0
 extern i32 g_unk00aca8c0;
+struct Unk004b3560Progress {
+  u8 active;
+  u8 pad01[0x14 - 0x1];
+};
 // GLOBAL: LEGOBATMAN 0x00ab365e
-extern u8 g_unk00ab365e;
-// GLOBAL: LEGOBATMAN 0x00ab3672
-extern u8 g_unk00ab3672;
+extern Unk004b3560Progress g_unk00ab365eProgress[2];
 // GLOBAL: LEGOBATMAN 0x00ab3960
 extern Unk004b3560Player *g_unk00ab3960[2];
 // GLOBAL: LEGOBATMAN 0x00a97ba8
@@ -742,13 +744,23 @@ i32 FUN_006bfaf0(u32 held, u32 pressed, u32 alternate_held,
                  u32 alternate_pressed, f32 frametime, u32 select, u32 cancel,
                  u32 start, u32 back);
 
-// STUB: LEGOBATMAN 0x004b3560
+// FUNCTION: LEGOBATMAN 0x004b3560
 void FUN_004b3560(Unk004b3560Pad *pad, i32 check_buttons) {
+  MENU *menu;
   i32 menu_id = GetMenuID();
+  i32 menu_active;
+  i32 both_pads;
+  i32 second_active;
+  i32 first_active;
+  i32 previous_item;
+  i32 previous_column;
+  i32 result;
+  i32 previous_menu;
+  i32 widescreen;
   if (check_buttons != 0 && g_unk00960894 != 0) {
     FUN_004b1c60();
   }
-  i32 menu_active = GetMenuID() != -1;
+  menu_active = GetMenuID() != -1;
   if (g_unk00960894 != 0 &&
       (*(u32 *)(*(char **)(g_unk00960894 + 0x12c) + 0x64) & 0x400) != 0) {
     menu_active = 1;
@@ -764,9 +776,9 @@ void FUN_004b3560(Unk004b3560Pad *pad, i32 check_buttons) {
     g_unk009caf28 = 0;
     g_unk009cae30 = 0;
   }
-  MENU *menu = (MENU *)(GameMenu + g_unk0099e384 * 0xe0);
-  i32 previous_menu = menu->menu;
-  i32 both_pads = 0;
+  menu = (MENU *)(GameMenu + g_unk0099e384 * 0xe0);
+  previous_menu = menu->menu;
+  both_pads = 0;
   if ((g_unk00ab093c != 0 || g_unk00ab0940 != 0) && pause_i_pad != -1) {
     pad = &g_unk00a96388[pause_i_pad];
   } else if (g_unk00960894 == 0) {
@@ -774,7 +786,8 @@ void FUN_004b3560(Unk004b3560Pad *pad, i32 check_buttons) {
   } else if (menu_id != -1 &&
              *(i32 *)(g_unk00960894 + 0x12c) == g_unk00aca8a8) {
     both_pads = 0;
-  } else if ((menu_id == 0x14 && g_unk00ab365e != 0 && g_unk00ab3672 != 0) ||
+  } else if ((menu_id == 0x14 && g_unk00ab365eProgress[0].active != 0 &&
+              g_unk00ab365eProgress[1].active != 0) ||
              (g_unk00ab3960[0] != 0 &&
               (g_unk00ab3960[0]->flags_1fc & 0x80) != 0 &&
               g_unk00ab3960[1] != 0 &&
@@ -782,38 +795,34 @@ void FUN_004b3560(Unk004b3560Pad *pad, i32 check_buttons) {
     both_pads = 1;
   } else if (pad == &g_unk00a96388[0]) {
     if (*(i32 *)(g_unk00960894 + 0x12c) == g_unk00aca8c0) {
-      i32 second = g_unk00ab3672;
-      i32 first = g_unk00ab365e;
-      if (first == 0 && second == 0) {
-        both_pads = 1;
-        g_unk00a97ba8 = 1;
-      }
-      if (second != 0 && first == 0) {
+      first_active = g_unk00ab365eProgress[0].active;
+      second_active = g_unk00ab365eProgress[1].active;
+      if (second_active != 0 && first_active == 0) {
         pad = &g_unk00a96388[1];
       }
     } else if (g_unk00ab3960[0] != 0 && g_unk00ab3960[1] != 0) {
-      i32 first = (g_unk00ab3960[0]->flags_1fc >> 7) & 1;
-      i32 second = (g_unk00ab3960[1]->flags_1fc >> 7) & 1;
+      first_active = (g_unk00ab3960[0]->flags_1fc >> 7) & 1;
+      second_active = (g_unk00ab3960[1]->flags_1fc >> 7) & 1;
       if ((g_unk00ab3960[0]->flags_1f8 & 0x40000) != 0) {
-        first = 0;
+        first_active = 0;
       }
       if ((g_unk00ab3960[1]->flags_1f8 & 0x40000) != 0) {
-        second = 0;
+        second_active = 0;
       }
-      if (second != 0 && first == 0) {
+      if (second_active != 0 && first_active == 0) {
         pad = g_unk00ab3960[1]->pad;
       }
-      if (first == 0 && second == 0) {
-        both_pads = 1;
-        g_unk00a97ba8 = 1;
-      }
     } else {
+      first_active = 0;
+      second_active = 0;
+    }
+    if (first_active == 0 && second_active == 0) {
       both_pads = 1;
       g_unk00a97ba8 = 1;
     }
   }
   if (g_unk009cabf4 == 0) {
-    i32 widescreen = (u8)g_unk009c59cc[0x10];
+    widescreen = (u8)g_unk009c59cc[0x10];
     if (g_unk00936284 >= 0 && g_unk00ad341c != 1) {
       loadsaveCallEachFrame();
       if (g_unk00ad341c == 1) {
@@ -832,10 +841,10 @@ void FUN_004b3560(Unk004b3560Pad *pad, i32 check_buttons) {
     u32 alternate_held;
     u32 alternate_pressed;
     if (menu_id == 1 && g_unk00a96020 < 4.0f) {
-      held = 0;
       pressed = 0;
-      alternate_held = 0;
+      held = 0;
       alternate_pressed = 0;
+      alternate_held = 0;
     } else if (both_pads != 0) {
       held = g_unk00a96388[0].held | g_unk00a96388[1].held;
       pressed = g_unk00a96388[0].pressed | g_unk00a96388[1].pressed;
@@ -844,16 +853,17 @@ void FUN_004b3560(Unk004b3560Pad *pad, i32 check_buttons) {
       alternate_pressed = g_unk00a96388[0].alternate_pressed |
                           g_unk00a96388[1].alternate_pressed;
     } else {
-      held = pad->held;
-      pressed = pad->pressed;
-      alternate_held = pad->alternate_held;
-      alternate_pressed = pad->alternate_pressed;
+      Unk004b3560Pad *input = pad;
+      held = input->held;
+      pressed = input->pressed;
+      alternate_held = input->alternate_held;
+      alternate_pressed = input->alternate_pressed;
     }
-    i32 previous_item = menu->selected_item;
-    i32 previous_column = menu->selected_item_column;
-    i32 result = FUN_006bfaf0(held, pressed, alternate_held, alternate_pressed,
-                              g_unk00a95fe0, g_unk0095f778, g_unk0095f77c,
-                              g_unk0095f724, g_unk0095f754);
+    previous_item = menu->selected_item;
+    previous_column = menu->selected_item_column;
+    result = FUN_006bfaf0(held, pressed, alternate_held, alternate_pressed,
+                          g_unk00a95fe0, g_unk0095f778, g_unk0095f77c,
+                          g_unk0095f724, g_unk0095f754);
     if (g_unk0099e380 == -1 && menu->selected_item != -1 &&
         menu->selected_item_column != -1 && previous_item != -1 &&
         previous_column != -1 &&
