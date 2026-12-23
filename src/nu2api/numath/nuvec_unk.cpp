@@ -1706,40 +1706,42 @@ void NuMtxAlignY(numtx_s *m, nuvec_s *v) {
              (const nuvec_s *)NUMTX_GET_ROW_VEC(m, b))
 
 // from saga-pc nu2api/numath_includes.cpp
-// STUB: LEGOBATMAN 0x006878f0
+// FUNCTION: LEGOBATMAN 0x006878f0
 void NuMtxAlignZ(numtx_s *m, nuvec_s *v) {
   f32 xLenSq = (m->m00 * m->m00) + (m->m01 * m->m01) + (m->m02 * m->m02);
   f32 yLenSq = (m->m10 * m->m10) + (m->m11 * m->m11) + (m->m12 * m->m12);
   f32 zLenSq = (m->m20 * m->m20) + (m->m21 * m->m21) + (m->m22 * m->m22);
 
   f32 len = NuFsqrt(NumathIncludesFdiv(zLenSq, NuVecMagSqr(v)));
-  NuVecScale(NUMTX_GET_ROW_VEC(m, 2), v, len);
+  m->m20 = v->x * len;
+  m->m21 = v->y * len;
+  m->m22 = v->z * len;
 
   if (NumathIncludesFabs(
           NuVecDot(NUMTX_GET_ROW_VEC(m, 1), NUMTX_GET_ROW_VEC(m, 2))) >
       0.86602540378f /* cos(30 deg) */) {
     NUMTX_CROSS_ROWS(1, 2, 0);
-    len = NuFsqrt(NumathIncludesFdiv(
-        yLenSq, (m->m10 * m->m10) + (m->m11 * m->m11) + (m->m12 * m->m12)));
+    len = NuFsqrt(
+        NumathIncludesFdiv(yLenSq, NuVecMagSqr(NUMTX_GET_ROW_VEC(m, 1))));
     m->m10 = m->m10 * len;
     m->m11 = m->m11 * len;
     m->m12 = m->m12 * len;
     NUMTX_CROSS_ROWS(0, 1, 2);
-    len = NuFsqrt(NumathIncludesFdiv(xLenSq, m->m00 * m->m00 + m->m01 * m->m01 +
-                                                 m->m02 * m->m02));
+    len = NuFsqrt(
+        NumathIncludesFdiv(xLenSq, NuVecMagSqr(NUMTX_GET_ROW_VEC(m, 0))));
     m->m00 = m->m00 * len;
     m->m01 = m->m01 * len;
     m->m02 = m->m02 * len;
   } else {
     NUMTX_CROSS_ROWS(0, 1, 2);
-    len = NuFsqrt(NumathIncludesFdiv(xLenSq, m->m00 * m->m00 + m->m01 * m->m01 +
-                                                 m->m02 * m->m02));
+    len = m->m00 * m->m00 + m->m01 * m->m01 + (m->m02 * m->m02);
+    len = NuFsqrt(NumathIncludesFdiv(xLenSq, len));
     m->m00 = m->m00 * len;
     m->m01 = m->m01 * len;
     m->m02 = m->m02 * len;
     NUMTX_CROSS_ROWS(1, 2, 0);
-    len = NuFsqrt(NumathIncludesFdiv(yLenSq, m->m10 * m->m10 + m->m11 * m->m11 +
-                                                 m->m12 * m->m12));
+    len = (m->m11 * m->m11) + (m->m10 * m->m10) + (m->m12 * m->m12);
+    len = NuFsqrt(NumathIncludesFdiv(yLenSq, len));
     m->m10 = m->m10 * len;
     m->m11 = m->m11 * len;
     m->m12 = m->m12 * len;

@@ -198,11 +198,11 @@ static __forceinline void Unk71f3f0Lookup(f32 *table, f32 *out, f32 u, f32 v) {
   c3.z = ((cell - c3.x) - g_unk00851018) * 2.0f;
   c3.x = c3.x * g_unk0085ad50 - g_unk00851088;
   t = u * g_unk00898298;
-  cell = t - NuFloorF(t);
-  r0.x = c0.x * (1.0f - cell) + c1.x * cell;
-  r0.z = c0.z * (1.0f - cell) + c1.z * cell;
-  r1.x = c2.x * (1.0f - cell) + c3.x * cell;
-  r1.z = c2.z * (1.0f - cell) + c3.z * cell;
+  f32 fu = t - NuFloorF(t);
+  r0.x = c0.x * (1.0f - fu) + c1.x * fu;
+  r0.z = c0.z * (1.0f - fu) + c1.z * fu;
+  r1.x = c2.x * (1.0f - fu) + c3.x * fu;
+  r1.z = c2.z * (1.0f - fu) + c3.z * fu;
   t2 = v * g_unk00898298;
   cell = t2 - NuFloorF(t2);
   ((nuvec_s *)out)->x = r0.x * (1.0f - cell) + r1.x * cell;
@@ -210,7 +210,7 @@ static __forceinline void Unk71f3f0Lookup(f32 *table, f32 *out, f32 u, f32 v) {
   out[1] = 0.0f;
 }
 
-// STUB: LEGOBATMAN 0x0071f3f0
+// FUNCTION: LEGOBATMAN 0x0071f3f0
 void FUN_0071f3f0(Unk71f3f0View *obj, f32 *out, f32 a, f32 b) {
   if (obj != 0 && obj->idx >= 0 && obj->slots[obj->idx] >= 0) {
     f64 h = obj->scale * g_unk00851018;
@@ -230,7 +230,7 @@ void FUN_0071f3f0(Unk71f3f0View *obj, f32 *out, f32 a, f32 b) {
   out[1] = 0.0f;
 }
 
-// STUB: LEGOBATMAN 0x0071f6b0
+// FUNCTION: LEGOBATMAN 0x0071f6b0
 void FUN_0071f6b0(Unk71f3f0View *obj, f32 *out, f32 a, f32 b) {
   if (obj != 0 && obj->idx >= 0 && obj->slots[obj->idx] >= 0) {
     f64 h = obj->scale * g_unk00851018;

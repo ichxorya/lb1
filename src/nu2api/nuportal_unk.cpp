@@ -1148,8 +1148,8 @@ static f32 Fabs718ba0(f32 f) {
 }
 
 static f32 NuPlaneDist718ba0(const Unk718ba0Plane *p, const f32 *v) {
-  NUVEC *u = (NUVEC *)v;
-  return p->a * u->x + p->b * u->y + p->c * u->z + p->d;
+  const NUVEC *n = (const NUVEC *)p;
+  return n->x * v[0] + n->y * v[1] + n->z * v[2] + p->d;
 }
 
 static f32 NuPlaneRadius718ba0(const Unk718ba0Plane *p, const f32 *v) {
@@ -1158,7 +1158,7 @@ static f32 NuPlaneRadius718ba0(const Unk718ba0Plane *p, const f32 *v) {
          Fabs718ba0(p->c) * u->z;
 }
 
-// STUB: LEGOBATMAN 0x00718ba0
+// FUNCTION: LEGOBATMAN 0x00718ba0
 i32 FUN_00718ba0(f32 *c, f32 *e, Unk718ba0Obj *o) {
   for (i32 i = 0; i < o->count; i++) {
     if (NuPlaneDist718ba0(&o->planes[i], c) <
