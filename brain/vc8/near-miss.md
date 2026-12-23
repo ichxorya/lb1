@@ -394,3 +394,14 @@ the diff shows. Right: what the source was. All seen on the address given.
   expression count, two of them flipped the pair (0x006b7880).
 - [confirmed] **A short tail in several arms, `fldz` before `add esp`**: one statement pair after the
   whole `if/else`. A later test's load order: test the field just stored, not the local (0x004c7390).
+- [confirmed] **Closing register and operand-order near misses** (2026-12-23):
+  - EAX/ECX/EDX rotation one step off: write a repeated expression out at each use
+    instead of naming a local (`WORLD->f12c`, 0x0060f640; `obj->tex[layer]`, 0x00695c40).
+  - a "method" whose `this` gets an unwanted ecx preference: a static function whose
+    argument arrives in a register (0x006063b0, 0x005d6c10).
+  - operand order in a long body: natural locals shift the symbol numbers
+    (0x00577680 `movement_sq`, 0x00570c80, 0x004a36c0: one local per swap).
+  - an `i16` against a `u16` flags field changes how bits are moved (0x005b4b20).
+  - a global used only in its file: `static` lets its load move across stores (0x005aa170).
+  - load order around a call: the callee's body has to be visible in the same file
+    (`CutSceneRemapFocus` for 0x006cf430).
