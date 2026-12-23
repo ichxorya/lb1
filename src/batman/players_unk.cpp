@@ -2207,6 +2207,23 @@ static void MtxMulAffineUnk005c3b60(f32 *dst, f32 *a, f32 *b) {
   NuMtxCopyInline(dst, t);
 }
 
+// The NUVEC4 of ref/saga-pc's nuvec4.h, which has the operators.
+struct Unk005c3d60Vec4 {
+  f32 x, y, z, w;
+  Unk005c3d60Vec4 &operator*=(f32 s) {
+    x *= s;
+    y *= s;
+    z *= s;
+    return *this;
+  }
+  Unk005c3d60Vec4 &operator/=(f32 s);
+};
+
+// FUNCTION: LEGOBATMAN 0x005c3d60
+Unk005c3d60Vec4 &Unk005c3d60Vec4::operator/=(f32 s) {
+  return *this *= 1.0f / s;
+}
+
 // GLOBAL: LEGOBATMAN 0x00a95fe0
 extern f32 FRAMETIME;
 

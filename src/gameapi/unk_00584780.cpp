@@ -824,20 +824,17 @@ i32 AddFiniteShotPART(i32 effect, nuvec_s *position, i32 count) {
   return index;
 }
 
-// from saga gameapi/objectsall.cpp; close, see brain/fn/00584f00.md
-// STUB: LEGOBATMAN 0x00584f00
+// from saga gameapi/objectsall.cpp
+// FUNCTION: LEGOBATMAN 0x00584f00
 void KillPartsByScene(void *scene) {
   PartX *part = (PartX *)Part;
   i32 index;
   for (index = 0; index < MAXPARTS; ++index, ++part) {
     if ((part->active & PART_IN_USE) != 0 && part->source_special != NULL &&
         part->special.scene == scene) {
-      nuhspecial_s *special = &part->special;
-      special->scene = NULL;
-      special->special = NULL;
-      special->display_special = NULL;
-      part->active &= ~PART_IN_USE;
+      memset(&part->special, 0, sizeof(part->special));
       part->source_special = NULL;
+      part->active &= ~PART_IN_USE;
     }
   }
 }
@@ -2608,8 +2605,8 @@ void DrawParts(i32 keep_offscreen) {
   }
 }
 
-// from saga gameapi/objectsall.cpp; close, see brain/fn/00588850.md
-// STUB: LEGOBATMAN 0x00588850
+// from saga gameapi/objectsall.cpp
+// FUNCTION: LEGOBATMAN 0x00588850
 i32 CreateScaledPARTEffect(i32 effect_index, f32 requested_scale) {
   i32 closest_index;
   i32 i;
@@ -2659,35 +2656,36 @@ i32 CreateScaledPARTEffect(i32 effect_index, f32 requested_scale) {
       }
     }
     if (closest_index != 0 && closest_distance < 1.1f) {
-      return closest_index;
-    }
-    for (i = 0; i < 128; ++i) {
-      PARTTYPE_s *scaled;
-      PARTTYPE_s *source;
-      if (part_types[i].effect_ids[0] != -1) {
-        continue;
-      }
-      scaled = &part_types[i];
-      source = &part_types[effect_index];
-      *scaled = *source;
-      FUN_00585ee0(i, requested_scale);
-      scaled->last_used_time = partglobaltime;
-      scaled->scale = requested_scale;
-      scaled->source_type = effect_index;
-      if (strlen(source->name) > 12) {
-        char shortened[16];
-        sprintf(shortened, "%s", source->name);
-        shortened[12] = '\0';
-        sprintf(scaled->name, "%s%03d", shortened, i);
-      } else {
-        sprintf(scaled->name, "%s%03d", source->name, i);
-      }
-      ++g_unk00a37410;
-      result = i;
-      break;
-    }
-    if (result == 0) {
       result = closest_index;
+    } else {
+      for (i = 0; i < 128; ++i) {
+        PARTTYPE_s *scaled;
+        PARTTYPE_s *source;
+        if (part_types[i].effect_ids[0] != -1) {
+          continue;
+        }
+        source = &part_types[effect_index];
+        scaled = &part_types[i];
+        *scaled = *source;
+        FUN_00585ee0(i, requested_scale);
+        part_types[i].last_used_time = partglobaltime;
+        part_types[i].scale = requested_scale;
+        part_types[i].source_type = effect_index;
+        if (strlen(source->name) <= 12) {
+          sprintf(scaled->name, "%s%03d", source->name, i);
+        } else {
+          char shortened[16];
+          sprintf(shortened, "%s", source->name);
+          shortened[12] = '\0';
+          sprintf(scaled->name, "%s%03d", shortened, i);
+        }
+        ++g_unk00a37410;
+        result = i;
+        break;
+      }
+      if (result == 0) {
+        result = closest_index;
+      }
     }
   }
   return result;
