@@ -28,8 +28,29 @@ struct FLOWBOX_s {
   u8 type;       // 0x3
   u8 runtime_id; // 0x4
   u8 pad5[0xa - 0x5];
-  u16 state_flags; // 0xa
   union {
+    u16 state_flags; // 0xa
+
+    struct {
+      u16 enabled : 1;           // 0x0a:0
+      u16 finished : 1;          // 0x0a:1
+      u16 start_invisible : 1;   // 0x0a:2
+      u16 end_invisible : 1;     // 0x0a:3
+      u16 end_deactivated : 1;   // 0x0a:4
+      u16 latched : 1;           // 0x0a:5
+      u16 reverse : 1;           // 0x0a:6
+      u16 reverse_invisible : 1; // 0x0a:7
+      u16 triggered : 1;         // 0x0a:8
+      u16 monitor_inputs : 1;    // 0x0a:9
+      u16 output_state : 1;      // 0x0a:10
+      u16 unk0b : 1;             // 0x0a:11
+      u16 output_only : 1;       // 0x0a:12
+      u16 story_mode : 1;        // 0x0a:13
+      u16 freeplay : 1;          // 0x0a:14
+    };
+  };
+  union {
+    void *data;                      // 0xc
     u8 *condition_data;              // 0xc
     struct FLOWBOXACTION_s *actions; // 0xc
   };
@@ -48,7 +69,7 @@ static i32 load_r_noutputs;
 // GLOBAL: LEGOBATMAN 0x00ad1a80
 static char load_gizmoname[32];
 // GLOBAL: LEGOBATMAN 0x00ad1ab4
-static u16 load_g_flags;
+static i16 load_g_flags;
 // GLOBAL: LEGOBATMAN 0x00ad1ab8
 static i32 load_r_outputChance[8];
 // GLOBAL: LEGOBATMAN 0x00ad1ad8
@@ -199,7 +220,7 @@ struct FLOWBOXGIZMO {
 };
 struct FLOWBOXGIZMODATA {
   i32 gizmo_count;
-  i32 pad4;
+  i32 capacity;
   FLOWBOXGIZMO **gizmos;
 };
 void GizmoActivate(void *gizmo_sys, void *gizmo, i32 active, i32 b);
@@ -625,6 +646,126 @@ void xChild(NUFPAR *parser) {
   }
 }
 
+i32 NuFParGetLine(NUFPAR *parser);
+i32 NuFParInterpretWord(NUFPAR *parser);
+i32 NuFParPushCom(NUFPAR *parser, void *commands);
+void NuFParPopCom(NUFPAR *parser);
+void *GizmoBufferAlloc(VARIPTR *buf, VARIPTR *end, i32 size);
+
+// GLOBAL: LEGOBATMAN 0x00ad1bd0
+static VARIPTR *load_buff;
+// GLOBAL: LEGOBATMAN 0x00ad1bd4
+static VARIPTR *load_endbuff;
+
+typedef struct GIZMO_s GIZMO;
+GIZMO *createGizTimer(void *unused, f32 time, i32 random_time, char *name);
+GIZMO *createGizRandom(void *unused, i32 output_count, i32 *output_weights,
+                       char *name);
+GIZMO_s *GizSpecial_AddByName(void *unused, char *name);
+GIZMO_s *GizmoFindByName(GIZMOSYS_s *gizmo_sys, i32 type_id, char *name);
+void Unk_00653450(void);
+int NuStrNCat(char *dst, const char *src, int n);
+
+typedef struct GIZMOTYPE_s {
+  char name[0x20]; // 0x00
+  char prefix[8];  // 0x20
+  u8 pad28[0xa0 - 0x28];
+} GIZMOTYPE;
+
+typedef struct GIZMOTYPES_s {
+  i32 count;        // 0x00
+  i32 unk4;         // 0x04
+  GIZMOTYPE *types; // 0x08
+} GIZMOTYPES;
+
+// GLOBAL: LEGOBATMAN 0x00ab07f4
+extern GIZMOTYPES *gizmotypes;
+// GLOBAL: LEGOBATMAN 0x00967aec
+extern i32 gizspecial_gizmotype_id;
+// GLOBAL: LEGOBATMAN 0x00968284
+extern i32 gizrandom_gizmotype_id;
+// GLOBAL: LEGOBATMAN 0x00968338
+extern i32 giztimer_gizmotype_id;
+// GLOBAL: LEGOBATMAN 0x00966f28
+extern u8 cfgtab_Gizmo[];
+
+// from saga-pc legoapi/gizflow.cpp
+// FUNCTION: LEGOBATMAN 0x00654470
+void xGizmo(NUFPAR *parser) {
+  FLOWBOXGIZMODATA *data;
+  i32 name_size;
+
+  if (load_flowbox == NULL) {
+    return;
+  }
+  data = (FLOWBOXGIZMODATA *)load_flowbox->data;
+  load_flowbox->type = 0;
+  load_gizmotype = -1;
+  load_g_flags = 0;
+  load_t_randomTime = 0;
+  if (data == NULL) {
+    load_flowbox->data =
+        GizmoBufferAlloc(load_buff, load_endbuff, sizeof(FLOWBOXGIZMODATA));
+    data = (FLOWBOXGIZMODATA *)load_flowbox->data;
+    data->capacity = load_numgizmos;
+    data->gizmos = (FLOWBOXGIZMO **)GizmoBufferAlloc(
+        load_buff, load_endbuff, load_numgizmos * sizeof(FLOWBOXGIZMO *));
+    data->gizmo_count = 0;
+  }
+  NuStrCpy(load_gizmoname, "");
+  NuFParPushCom(parser, cfgtab_Gizmo);
+  while (NuFParGetLine(parser)) {
+    NuFParGetWord(parser);
+    if (NuStrICmp(parser->word_buf, "}") == 0) {
+      break;
+    }
+    NuFParInterpretWord(parser);
+  }
+  NuFParPopCom(parser);
+  if (load_gizmotype < 0 || NuStrLen(load_gizmoname) == 0) {
+    return;
+  }
+  name_size = NuStrLen(load_gizmoname);
+  name_size += NuStrLen(gizmotypes->types[load_gizmotype].prefix);
+  data->gizmos[data->gizmo_count] = (FLOWBOXGIZMO *)GizmoBufferAlloc(
+      load_buff, load_endbuff, sizeof(FLOWBOXGIZMO));
+  data->gizmos[data->gizmo_count]->name =
+      (char *)GizmoBufferAlloc(load_buff, load_endbuff, name_size + 1);
+  NuStrCpy(data->gizmos[data->gizmo_count]->name, load_gizmoname);
+  if (load_gizmotype == giztimer_gizmotype_id) {
+    data->gizmos[data->gizmo_count]->gizmo =
+        createGizTimer(NULL, load_t_time, load_t_randomTime, load_gizmoname);
+  } else if (load_gizmotype == gizrandom_gizmotype_id) {
+    data->gizmos[data->gizmo_count]->gizmo = createGizRandom(
+        NULL, load_r_noutputs, load_r_outputChance, load_gizmoname);
+  } else if (load_gizmotype == gizspecial_gizmotype_id) {
+    data->gizmos[data->gizmo_count]->gizmo =
+        GizSpecial_AddByName(NULL, load_gizmoname);
+    if (data->gizmos[data->gizmo_count]->gizmo != NULL) {
+      NuStrCpy(data->gizmos[data->gizmo_count]->name,
+               gizmotypes->types[load_gizmotype].prefix);
+      NuStrNCat(data->gizmos[data->gizmo_count]->name, load_gizmoname,
+                32 - NuStrLen(gizmotypes->types[load_gizmotype].prefix));
+    }
+  } else {
+    data->gizmos[data->gizmo_count]->gizmo = GizmoFindByName(
+        load_gizflow->gizmo_sys, load_gizmotype, load_gizmoname);
+    if (data->gizmos[data->gizmo_count]->gizmo == NULL) {
+      // empty in the exe: a stripped "missing gizmo" report
+      ((void (*)(char *, i32))Unk_00653450)(load_gizmoname, load_gizmotype);
+    }
+  }
+  ++data->gizmo_count;
+  load_flowbox->start_invisible = (load_g_flags & 1) != 0;
+  load_flowbox->end_invisible = (load_g_flags & 2) != 0;
+  load_flowbox->end_deactivated = (load_g_flags & 8) != 0;
+  load_flowbox->reverse = (load_g_flags & 4) != 0;
+  load_flowbox->reverse_invisible = (load_g_flags & 0x80) != 0;
+  load_flowbox->output_only = (load_g_flags & 0x10) != 0;
+  load_flowbox->story_mode = (load_g_flags & 0x40) == 0;
+  load_flowbox->freeplay = (load_g_flags & 0x20) == 0;
+}
+
 // FUNCTION: LEGOBATMAN 0x006547d0
 void xGizmoType(NUFPAR *parser) {
   NuFParGetWord(parser);
@@ -696,18 +837,8 @@ void xAIAssistID(NUFPAR *parser) {
   load_flowbox->runtime_id = NuFParGetInt(parser);
 }
 
-i32 NuFParGetLine(NUFPAR *parser);
-i32 NuFParInterpretWord(NUFPAR *parser);
-i32 NuFParPushCom(NUFPAR *parser, void *commands);
-void NuFParPopCom(NUFPAR *parser);
-void *GizmoBufferAlloc(VARIPTR *buf, VARIPTR *end, i32 size);
-
 // GLOBAL: LEGOBATMAN 0x00ad1a78
 static i8 load_conditionParam;
-// GLOBAL: LEGOBATMAN 0x00ad1bd0
-static VARIPTR *load_buff;
-// GLOBAL: LEGOBATMAN 0x00ad1bd4
-static VARIPTR *load_endbuff;
 // GLOBAL: LEGOBATMAN 0x00966fa0
 extern u8 cfgtab_Condition[];
 
