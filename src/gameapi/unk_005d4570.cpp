@@ -83,6 +83,141 @@ u32 Hint_GetByte16(i32 id) {
 // FUNCTION: LEGOBATMAN 0x005d4830
 unsigned int Unk_GetByte16_005d4830(const unsigned char *p) { return p[0x16]; }
 
+struct IDISPLAY;
+class InteractiveDisplayManager {
+public:
+  static IDISPLAY *IsDisplayOfClassInteractiveMode(char const *name);
+};
+f32 CurrentHintAlpha(void);
+void Text_ExpandButtons(char *src, char *dst);
+float NuFmod(float a, float b);
+extern "C" void SmartTextEx(char *text, f32 x, f32 y, f32 z, f32 x_scale,
+                            f32 y_scale, f32 z_scale, u32 alignment, u8 red,
+                            u8 green, u8 blue, f32 max_width, i32 max_lines,
+                            void *message_box, i32 suppress_draw, i32 alpha);
+i32 DrawPanel3DObjectNoAlpha(f32 x, f32 y, f32 z, f32 scale_x, f32 scale_y,
+                             f32 scale_z, u16 rotate_x, u16 rotate_y,
+                             u16 rotate_z, nuhspecial_s *special,
+                             i32 rotate_order);
+// GLOBAL: LEGOBATMAN 0x00a97d70
+extern f32 g_unk00a97d70; // FadeSys.fade
+// GLOBAL: LEGOBATMAN 0x00943814
+extern f32 g_unk00943814; // ICONX
+// GLOBAL: LEGOBATMAN 0x00a95ff8
+extern f32 g_unk00a95ff8;
+// GLOBAL: LEGOBATMAN 0x00a96020
+extern f32 g_unk00a96020;
+// GLOBAL: LEGOBATMAN 0x00ad697c
+extern f32 SmartTextLongestWidth;
+// GLOBAL: LEGOBATMAN 0x00960ed8
+extern u8 g_unk00960ed8[][3]; // HintRGB
+// GLOBAL: LEGOBATMAN 0x009631e0
+extern i32 g_unk009631e0;
+// GLOBAL: LEGOBATMAN 0x009631e4
+extern i32 g_unk009631e4;
+// GLOBAL: LEGOBATMAN 0x009631e8
+extern i32 g_unk009631e8;
+
+// from saga-pc legogame/gamehint.cpp (DrawHint_LSW)
+// FUNCTION: LEGOBATMAN 0x005d4840
+void DrawHint_005d4840(HINT *hint, i32 max_lines) {
+  f32 alpha;
+  nuvec_s position;
+  f32 icon_x;
+  f32 pulse;
+  f32 base;
+  f32 wave_x;
+  i32 alignment;
+  i32 colour_index;
+  i32 red;
+  i32 green;
+  i32 blue;
+  char expanded[1024];
+  if (InteractiveDisplayManager::IsDisplayOfClassInteractiveMode(
+          "ShopComputer") ||
+      hint == NULL || g_unk00a97d70 != 0.0f) {
+    return;
+  }
+  alpha = CurrentHintAlpha();
+  if (!(alpha > 0.0f)) {
+    return;
+  }
+  position.y =
+      (g_unk00960894->current_level->flags & 0x400) != 0 ? 0.0f : -0.7f;
+  if ((hint->flags & 2) != 0) {
+    alignment = 0;
+    position.x = 0.0f;
+  } else {
+    alignment = 2;
+    position.x = (f32)((f64)(-g_unk00943814) + (f64)0.09f);
+  }
+  icon_x = -g_unk00943814;
+  if (TTab[hint->id] != NULL) {
+    Text_ExpandButtons(TTab[hint->id], expanded);
+    pulse = NuSinApprox(
+                (u16)(i32)((f64)NuFmod(g_unk00a95ff8, 0.5f) * 2.0 * 65536.0)) *
+                0.5 +
+            0.5;
+    colour_index = hint->colour_index;
+    if (hint->colour_index == -1) {
+      colour_index = hintsys.state;
+    }
+    base = (f32)g_unk00960ed8[colour_index][0];
+    red =
+        (i32)((((f64)base + 255.0) * 0.5 - (f64)base) * (f64)pulse + (f64)base);
+    base = (f32)g_unk00960ed8[colour_index][1];
+    green =
+        (i32)((((f64)base + 255.0) * 0.5 - (f64)base) * (f64)pulse + (f64)base);
+    base = (f32)g_unk00960ed8[colour_index][2];
+    blue =
+        (i32)((((f64)base + 255.0) * 0.5 - (f64)base) * (f64)pulse + (f64)base);
+    if (max_lines == -1) {
+      max_lines = 3;
+    }
+    if (alignment == 0) {
+      SmartTextEx(expanded, position.x, position.y, 1.0f, 0.5f, 0.5f, 0.5f, 0,
+                  red, green, blue, 1.4f, max_lines, NULL, 0,
+                  (u8)(i32)((f64)alpha * 128.0));
+      icon_x = (f32)(-((f64)SmartTextLongestWidth * 0.5) - (f64)0.075f);
+    } else {
+      SmartTextEx(expanded, position.x, position.y, 1.0f, 0.5f, 0.5f, 0.5f,
+                  alignment, red, green, blue,
+                  (f32)(2.0 - (1.0 + (f64)position.x) - (f64)0.15f), max_lines,
+                  NULL, 0, (u8)(i32)((f64)alpha * 128.0));
+    }
+  }
+  i32 obj = g_unk009631e0;
+  if (obj != -1 && g_unk00960894->lev_objs[g_unk009631e0].active == 0) {
+    obj = -1;
+  }
+  if (g_unk00960894->area != NULL) {
+    if ((g_unk00960894->area->flags & 0x4000) != 0 && g_unk009631e4 != -1 &&
+        g_unk00960894->lev_objs[g_unk009631e4].active != 0) {
+      obj = g_unk009631e4;
+    } else if ((g_unk00960894->area->flags & 0x8000) != 0 &&
+               g_unk009631e8 != -1 &&
+               g_unk00960894->lev_objs[g_unk009631e8].active != 0) {
+      obj = g_unk009631e8;
+    }
+  }
+  if (obj == -1) {
+    return;
+  }
+  wave_x = (f32)(((f64)icon_x - (f64)-1.1f) *
+                     (f64)NuSinApprox((i32)((f64)alpha * 16384.0)) -
+                 (f64)1.1f);
+  DrawPanel3DObjectNoAlpha(
+      wave_x, position.y, 1.0f, 0.5f, 0.5f, 0.5f, 0,
+      (u16)(i32)((f64)NuFmod(g_unk00a96020, 2.5f) / 2.5 * 65536.0), 0,
+      &g_unk00960894->lev_objs[obj].special, 2);
+  if (alignment == 0) {
+    DrawPanel3DObjectNoAlpha(
+        -wave_x, position.y, 1.0f, 0.5f, 0.5f, 0.5f, 0,
+        (u16)(i32)((f64)NuFmod(g_unk00a96020, 2.5f) / 2.5 * 65536.0), 0,
+        &g_unk00960894->lev_objs[obj].special, 2);
+  }
+}
+
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc legoapi/hint.cpp
 // FUNCTION: LEGOBATMAN 0x005d4d70
@@ -97,13 +232,12 @@ extern void *g_unk00ac6f00;
 extern i32 g_unk00ac6f20, g_unk00ac6f2c, g_unk00ac6f30;
 extern u8 g_unk00ac6f29;
 extern f32 g_unk00ac6f34;
-void Unk_005d4840(void);
 
 // FUNCTION: LEGOBATMAN 0x005d4d90
 void HintSys_Setup_005d4d90(void *fn, i32 a, i32 b, i32 c) {
   g_unk00ac6f00 = fn;
   if (fn == 0) {
-    g_unk00ac6f00 = (void *)Unk_005d4840;
+    g_unk00ac6f00 = (void *)DrawHint_005d4840;
   }
   g_unk00ac6f34 = 0.0f;
   g_unk00ac6f20 = a;
