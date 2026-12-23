@@ -2450,21 +2450,17 @@ extern i32 g_unk0093af7c;
 extern f32 g_unk0093af80;
 extern f32 g_unk0093af84;
 
-// STUB: LEGOBATMAN 0x00448a10
+// FUNCTION: LEGOBATMAN 0x00448a10
 f32 FUN_00448a10(Unk448a10Owner *owner) {
-  i32 group = owner->inner->group;
   i32 n = 0;
   i32 row = 0;
-  i32 tmp;
-  f32 r;
+  i32 group = owner->inner->group;
   if ((u32)group <= 8) {
     i32 j = 0;
     Unk448a10Obj *o = g_unk009c5b68[group].ents[0].obj;
     while (o != 0 && j < 17) {
       if ((void *)o == (void *)owner) {
-        tmp = row;
-        r = (f32)tmp * g_unk0093af80 + g_unk0093af84;
-        return r;
+        return (f32)row * g_unk0093af80 + g_unk0093af84;
       }
       if (o->slot == 0xff) {
         n++;

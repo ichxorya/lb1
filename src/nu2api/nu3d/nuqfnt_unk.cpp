@@ -714,45 +714,41 @@ struct Unk00730b40Vert {
 i32 FUN_0071b1e0(f32 *p, void *material, i32 count);
 extern const f64 g_unk00851018;
 
-// STUB: LEGOBATMAN 0x00730b40
+// FUNCTION: LEGOBATMAN 0x00730b40
 static void drawPortalRectangle(NUVEC *minimum, NUVEC *maximum, i32 colour) {
   Unk00730b40Vert vertices[8];
-  f32 min_x;
-  f32 min_y;
-  f32 max_x;
-  f32 max_y;
-  i32 i;
-  for (i = 0; i < 8; ++i) {
-    vertices[i].col = (u32)colour;
-  }
-  min_x = minimum->x * 0.5 + 0.5;
-  vertices[0].x = min_x;
-  min_y = 0.5 - minimum->y * 0.5;
-  vertices[0].y = min_y;
+  vertices[0].x = minimum->x * 0.5 + 0.5;
+  vertices[0].y = 0.5 - minimum->y * 0.5;
   vertices[0].z = 1.0f;
-  vertices[1].x = min_x;
-  max_y = 0.5 - maximum->y * 0.5;
-  vertices[1].y = max_y;
+  vertices[0].col = (u32)colour;
+  vertices[1].x = minimum->x * 0.5 + 0.5;
+  vertices[1].y = 0.5 - maximum->y * 0.5;
   vertices[1].z = 1.0f;
-  vertices[2].x = min_x;
-  vertices[2].y = max_y;
+  vertices[1].col = (u32)colour;
+  vertices[2].x = minimum->x * 0.5 + 0.5;
+  vertices[2].y = 0.5 - maximum->y * 0.5;
   vertices[2].z = 1.0f;
-  max_x = maximum->x * 0.5 + 0.5;
-  vertices[3].x = max_x;
-  vertices[3].y = max_y;
+  vertices[2].col = (u32)colour;
+  vertices[3].x = maximum->x * 0.5 + 0.5;
+  vertices[3].y = 0.5 - maximum->y * 0.5;
   vertices[3].z = 1.0f;
-  vertices[4].x = max_x;
-  vertices[4].y = max_y;
+  vertices[3].col = (u32)colour;
+  vertices[4].x = maximum->x * 0.5 + 0.5;
+  vertices[4].y = 0.5 - maximum->y * 0.5;
   vertices[4].z = 1.0f;
-  vertices[5].x = max_x;
-  vertices[5].y = min_y;
+  vertices[4].col = (u32)colour;
+  vertices[5].x = maximum->x * 0.5 + 0.5;
+  vertices[5].y = 0.5 - minimum->y * 0.5;
   vertices[5].z = 1.0f;
-  vertices[6].x = max_x;
-  vertices[6].y = min_y;
+  vertices[5].col = (u32)colour;
+  vertices[6].x = maximum->x * 0.5 + 0.5;
+  vertices[6].y = 0.5 - minimum->y * 0.5;
   vertices[6].z = 1.0f;
-  vertices[7].x = min_x;
-  vertices[7].y = min_y;
+  vertices[6].col = (u32)colour;
+  vertices[7].x = minimum->x * 0.5 + 0.5;
+  vertices[7].y = 0.5 - minimum->y * 0.5;
   vertices[7].z = 1.0f;
+  vertices[7].col = (u32)colour;
   FUN_0071b1e0((f32 *)vertices, 0, 8);
 }
 
@@ -882,9 +878,10 @@ extern NUMTX NuPortalLocalView;
 
 // Stand-in for 0x00719470 (lives in nuportal_unk.cpp): gives clipPartialPortal
 // its register convention.
-static i32 intersectPortalExtents(NUVEC *first_minimum, NUVEC *first_maximum,
-                                  NUVEC *second_minimum, NUVEC *second_maximum,
-                                  NUVEC *minimum, NUVEC *maximum) {
+static i32 intersectPortalExtents(NUVEC *minimum, NUVEC *maximum,
+                                  NUVEC *first_minimum, NUVEC *first_maximum,
+                                  NUVEC *second_minimum,
+                                  NUVEC *second_maximum) {
   if (second_maximum->x <= first_minimum->x ||
       second_maximum->y <= first_minimum->y ||
       second_minimum->x >= first_maximum->x ||
@@ -1005,15 +1002,15 @@ void PortalFlagRoomVisible(PFR_ROOM *room, PFR_SCN *scene);
 void FUN_006ef5e0(PortalScene *scene, NUGSCNROOM *room,
                   NUPORTAL_FRUSTUM *frustum);
 
-// STUB: LEGOBATMAN 0x00731180
+// FUNCTION: LEGOBATMAN 0x00731180
 // drawPartialPortal's caller.
 static i32 clipPartialPortal(NUPORTAL *portal, NUGSCNROOM *room, i32 room_id,
                              NUPORTAL_FRUSTUM *frustum,
                              NUPORTAL_FRUSTUM **result) {
   i32 i;
   i32 in_front = 0;
-  NUVEC portal_maximum;
   NUVEC portal_minimum;
+  NUVEC portal_maximum;
   for (i = 0; i < portal->vertex_count; ++i) {
     NUVEC *vertex = &portal->vertices[i];
     f32 distance = NuPortalCameraPlane.a * vertex->x +
@@ -1030,9 +1027,9 @@ static i32 clipPartialPortal(NUPORTAL *portal, NUGSCNROOM *room, i32 room_id,
     return 4;
   }
   computePortalExtents(portal, &portal_maximum, &portal_minimum);
-  if (!intersectPortalExtents(&frustum->minimum, &frustum->maximum,
-                              &portal_minimum, &portal_maximum, &portal_minimum,
-                              &portal_maximum)) {
+  if (!intersectPortalExtents(&portal_minimum, &portal_maximum,
+                              &frustum->minimum, &frustum->maximum,
+                              &portal_minimum, &portal_maximum)) {
     return 0;
   }
   drawPartialPortal(portal, room, &portal_minimum, &portal_maximum);
@@ -1764,12 +1761,16 @@ Unk00732530Obj *FUN_00732530(char *path, u32 *buf, void *end) {
   return obj;
 }
 
+struct Unk007325c0Sub {
+  char pad0[0x110];
+  i32 f110;
+};
 struct Unk007325c0Obj {
   i32 *ids;
   i32 count;
   Unk00731950Tex **tex;
   char pad0c[0x40 - 0xc];
-  i32 **p40;
+  Unk007325c0Sub **p40;
   char pad44[0x64 - 0x44];
   i32 key;
   char pad68[0x110 - 0x68];
@@ -1780,30 +1781,28 @@ void FUN_006e61e0(Unk00731950Tex *tex);
 void FUN_00720900(i32 v);
 void FUN_006f0f50(void *p);
 
+static inline Unk00731950Tex *QfntTexGetDimensions(i32 tid) {
+  if (tid <= 0) {
+    return 0;
+  }
+  return g_unk029f1884[tid - 1];
+}
 static inline i32 QfntTexGetRefCount(i32 tid) {
-  if (tid > 0) {
-    Unk00731950Tex *t = g_unk029f1884[tid - 1];
-    if (t != 0) {
-      return t->refcnt;
-    }
+  Unk00731950Tex *t = QfntTexGetDimensions(tid);
+  if (t != 0) {
+    return t->refcnt;
   }
   return 0;
 }
-static inline void QfntTexRemoveReference(i32 tid) {
-  if (tid > 0) {
-    Unk00731950Tex *t = g_unk029f1884[tid - 1];
-    if (t != 0) {
-      t->refcnt += -1;
-    }
-  }
-}
 static inline void QfntTexDestroy(i32 tid) {
-  if (tid > 0) {
-    if (QfntTexGetRefCount(tid) <= 0) {
-      FUN_006e61e0(g_unk029f1884[tid - 1]);
-      g_unk029f1884[tid - 1] = 0;
-    } else {
-      QfntTexRemoveReference(tid);
+  i32 index = tid - 1;
+  if (QfntTexGetRefCount(tid) <= 0) {
+    FUN_006e61e0(g_unk029f1884[index]);
+    g_unk029f1884[index] = 0;
+  } else {
+    Unk00731950Tex *t = g_unk029f1884[index];
+    if (t != 0) {
+      --t->refcnt;
     }
   }
 }
@@ -1820,7 +1819,7 @@ void FUN_007325c0(Unk007325c0Obj *obj) {
   }
   if (obj->p40 != 0) {
     for (i32 i = 0; obj->p40[i] != 0; i++) {
-      FUN_00720900(*(i32 *)((char *)obj->p40[i] + 0x110));
+      FUN_00720900(obj->p40[i]->f110);
     }
   }
   FUN_00720900(obj->f110);
