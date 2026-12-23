@@ -2385,14 +2385,34 @@ bool OccluderSet::IsOccludedSphere(const NUVEC *center, f32 radius) {
   return false;
 }
 
+// NUVEC4 with its inline operators; 16-byte aligned like every value here.
+struct __declspec(align(16)) OccluderVec4 {
+  f32 x, y, z, w;
+
+  OccluderVec4() {}
+
+  f32 Dot(const OccluderVec4 &o) const { return x * o.x + y * o.y + z * o.z; }
+  void Cross(const OccluderVec4 &a, const OccluderVec4 &b) {
+    NuVecCross((NUVEC *)this, (const NUVEC *)&a, (const NUVEC *)&b);
+  }
+};
+
+static inline OccluderVec4 OccluderSub(const NUVEC4 &a, const NUVEC4 &b) {
+  OccluderVec4 result;
+  result.x = a.x - b.x;
+  result.y = a.y - b.y;
+  result.z = a.z - b.z;
+  return result;
+}
+
 // STUB: LEGOBATMAN 0x007046f0
 bool OccluderSet::IsOccludedOBB(const NUVEC *minimum, const NUVEC *maximum,
                                 const NUMTX *matrix) {
   f32 min_x = 1000000.0f;
   f32 min_y = 1000000.0f;
-  f32 min_depth = 1000000.0f;
   f32 max_x = -1000000.0f;
   f32 max_y = -1000000.0f;
+  f32 min_depth = 1000000.0f;
   if (!valid_count || !queries_prepared) {
     return false;
   }
@@ -2411,29 +2431,27 @@ bool OccluderSet::IsOccludedOBB(const NUVEC *minimum, const NUVEC *maximum,
   } else {
     NuMtxCopyRaw(&transform, &projection_matrix);
   }
-  for (u32 i = 0; i < 8; ++i) {
+  for (u32 i = 0; i != 8; ++i) {
     NuVec4MtxTransform(&corners[i], (NUVEC *)&corners[i], &transform);
     if (corners[i].w <= 0.0f) {
       return false;
     }
-    f32 x = corners[i].x / corners[i].w;
-    corners[i].x = x;
-    f32 y = corners[i].y / corners[i].w;
-    corners[i].y = y;
+    corners[i].x /= corners[i].w;
+    corners[i].y /= corners[i].w;
     corners[i].z /= corners[i].w;
-    if (min_x > x) {
-      min_x = x;
+    if (corners[i].x < min_x) {
+      min_x = corners[i].x;
     }
-    if (min_y > y) {
-      min_y = y;
+    if (corners[i].y < min_y) {
+      min_y = corners[i].y;
     }
-    if (max_x < x) {
-      max_x = x;
+    if (corners[i].x > max_x) {
+      max_x = corners[i].x;
     }
-    if (max_y < y) {
-      max_y = y;
+    if (corners[i].y > max_y) {
+      max_y = corners[i].y;
     }
-    if (min_depth > corners[i].w) {
+    if (corners[i].w < min_depth) {
       min_depth = corners[i].w;
     }
   }
@@ -2446,18 +2464,18 @@ bool OccluderSet::IsOccludedOBB(const NUVEC *minimum, const NUVEC *maximum,
       continue;
     }
     PC_OCCLUDER_RECORD &record = occluders[indices[i]];
-    if (record.depth > min_depth - 2.0f) {
+    if (record.depth > min_depth - 2.0) {
       return false;
     }
     if (min_x > record.max_x || min_y > record.max_y || max_x < record.min_x ||
         max_y < record.min_y) {
       continue;
     }
-    NUVEC cross;
-    OccluderCross(&cross, record.transformed[2] - record.transformed[0],
-                  record.transformed[1] - record.transformed[0]);
+    OccluderVec4 cross;
+    cross.Cross(OccluderSub(record.transformed[2], record.transformed[0]),
+                OccluderSub(record.transformed[1], record.transformed[0]));
     bool clockwise = cross.z > 0.0f;
-    NUVEC4 normal;
+    OccluderVec4 normal;
     normal.z = 0.0f;
     normal.w = 0.0f;
     bool separated = false;
@@ -2465,8 +2483,8 @@ bool OccluderSet::IsOccludedOBB(const NUVEC *minimum, const NUVEC *maximum,
       i32 start = edge;
       i32 end = (edge + 1) % 4;
       if (!clockwise) {
-        end = 3 - end;
         start = 3 - edge;
+        end = 3 - (edge + 1) % 4;
       }
       const NUVEC4 &first = record.transformed[start];
       const NUVEC4 &second = record.transformed[end];
@@ -2474,13 +2492,11 @@ bool OccluderSet::IsOccludedOBB(const NUVEC *minimum, const NUVEC *maximum,
       normal.y = -(second.x - first.x);
       NuVecNorm((NUVEC *)&normal, (NUVEC *)&normal);
       normal.z = normal.w = 0.0f;
-      for (u32 corner = 0; corner < 8; ++corner) {
-        NUVEC delta;
-        delta.x = corners[corner].x - first.x;
-        delta.y = corners[corner].y - first.y;
+      for (i32 corner = 0; corner != 8; ++corner) {
+        OccluderVec4 delta = OccluderSub(corners[corner], first);
         delta.z = 0.0f;
-        if ((delta.y * normal.y + normal.x * delta.x + delta.z * normal.z) <
-            0.01f) {
+        f32 distance = normal.Dot(delta);
+        if (distance < 0.01f) {
           separated = true;
           break;
         }

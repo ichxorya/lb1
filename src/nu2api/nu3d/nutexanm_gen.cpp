@@ -776,7 +776,7 @@ struct Unk007126c0Material {
 #define UNK_007126C0_MAX(a, b) ((a) > (b) ? (a) : (b))
 #define UNK_007126C0_MIN(a, b) ((a) < (b) ? (a) : (b))
 
-// STUB: LEGOBATMAN 0x007126c0
+// FUNCTION: LEGOBATMAN 0x007126c0
 // from saga-pc nu2api/nu3d_includes.cpp (NuTexAnimEnvProc)
 void NuTexAnimEnvProc(PC_TEXTURE_ANIM_ENV *env) {
   NuTexAnmProg *program = (NuTexAnmProg *)env->program;
@@ -810,16 +810,17 @@ void NuTexAnimEnvProc(PC_TEXTURE_ANIM_ENV *env) {
     env->wait_remaining -= nta_iframetime;
   }
   if (env->wait_remaining <= 0) {
-    for (;;) {
+    i32 done = 0;
+    do {
       switch (program->ops[env->instruction_index]) {
       case 7:
         env->wait_base = program->ops[env->instruction_index + 1];
         env->wait_random = program->ops[env->instruction_index + 2];
         env->instruction_index += 3;
-        continue;
+        break;
       case 9:
         env->instruction_index = program->ops[env->instruction_index + 1];
-        continue;
+        break;
       case 11:
         if (EvalVars(program->ops[env->instruction_index + 1],
                      env->texture_index,
@@ -828,7 +829,7 @@ void NuTexAnimEnvProc(PC_TEXTURE_ANIM_ENV *env) {
         } else {
           env->instruction_index += 4;
         }
-        continue;
+        break;
       case 10:
         if (env->call_depth >= 16) {
           NuErrorUnk006fceb0(env->instruction_index);
@@ -836,14 +837,14 @@ void NuTexAnimEnvProc(PC_TEXTURE_ANIM_ENV *env) {
         env->return_stack[env->call_depth] = env->instruction_index + 2;
         ++env->call_depth;
         env->instruction_index = program->ops[env->instruction_index + 1];
-        continue;
+        break;
       case 12:
         if (env->call_depth == 0) {
           NuErrorUnk006fceb0(env->instruction_index);
         }
         --env->call_depth;
         env->instruction_index = env->return_stack[env->call_depth];
-        continue;
+        break;
       case 13:
         if (env->loop_depth >= 16) {
           NuErrorUnk006fceb0(env->instruction_index);
@@ -858,7 +859,7 @@ void NuTexAnimEnvProc(PC_TEXTURE_ANIM_ENV *env) {
         env->instruction_index += 3;
         env->loop_starts[env->loop_depth] = env->instruction_index;
         ++env->loop_depth;
-        continue;
+        break;
       case 14:
         if (env->loop_depth == 0) {
           NuErrorUnk006fceb0(env->instruction_index);
@@ -870,7 +871,7 @@ void NuTexAnimEnvProc(PC_TEXTURE_ANIM_ENV *env) {
           env->instruction_index = env->loop_starts[env->loop_depth - 1];
           --env->loop_counts[env->loop_depth - 1];
         }
-        continue;
+        break;
       case 15:
         if (env->loop_depth == 0) {
           NuErrorUnk006fceb0(env->instruction_index);
@@ -885,34 +886,36 @@ void NuTexAnimEnvProc(PC_TEXTURE_ANIM_ENV *env) {
           env->instruction_index += 3;
           --env->loop_depth;
         }
-        continue;
+        break;
       case 17:
         TexAnmResetByID_712620(program->ops[env->instruction_index + 1],
                                (TexAnmObj712620 *)env);
         env->instruction_index += 2;
-        continue;
+        break;
       case 0:
         env->texture_index = program->ops[env->instruction_index + 1];
         material->tex_id = env->texture_ids[env->texture_index];
         material->diffuse_map_tex_id =
-            env->texture_index[env->texture_ids] & 0x7fff;
+            env->texture_ids[env->texture_index] & 0x7fff;
         env->instruction_index += 2;
         env->wait_remaining += env->wait_base;
         if (env->wait_random != 0) {
           env->wait_remaining += NuRand(&g_texanim_rand) % env->wait_random;
         }
+        done = 1;
         break;
       case 1:
         env->texture_index =
             NuRand(&g_texanim_rand) % program->ops[env->instruction_index + 1];
         material->tex_id = env->texture_ids[env->texture_index];
         material->diffuse_map_tex_id =
-            env->texture_index[env->texture_ids] & 0x7fff;
+            env->texture_ids[env->texture_index] & 0x7fff;
         env->instruction_index += 2;
         env->wait_remaining += env->wait_base;
         if (env->wait_random != 0) {
           env->wait_remaining += NuRand(&g_texanim_rand) % env->wait_random;
         }
+        done = 1;
         break;
       case 2:
         env->texture_index = UNK_007126C0_MIN(
@@ -922,30 +925,32 @@ void NuTexAnimEnvProc(PC_TEXTURE_ANIM_ENV *env) {
                                  program->ops[env->instruction_index + 1]));
         material->tex_id = env->texture_ids[env->texture_index];
         material->diffuse_map_tex_id =
-            env->texture_index[env->texture_ids] & 0x7fff;
+            env->texture_ids[env->texture_index] & 0x7fff;
         env->instruction_index += 4;
         env->wait_remaining += env->wait_base;
         if (env->wait_random != 0) {
           env->wait_remaining += NuRand(&g_texanim_rand) % env->wait_random;
         }
+        done = 1;
         break;
       case 3: {
         i32 range = program->ops[env->instruction_index + 2] -
-                    program->ops[env->instruction_index + 1];
-        i32 texture = NuRand(&g_texanim_rand) % (range + 1);
-        texture += program->ops[env->instruction_index + 1];
+                    program->ops[env->instruction_index + 1] + 1;
+        i32 texture = program->ops[env->instruction_index + 1] +
+                      NuRand(&g_texanim_rand) % range;
         env->texture_index = UNK_007126C0_MIN(
             program->ops[env->instruction_index + 4],
             UNK_007126C0_MAX(program->ops[env->instruction_index + 3],
                              env->texture_index + texture));
         material->tex_id = env->texture_ids[env->texture_index];
         material->diffuse_map_tex_id =
-            env->texture_index[env->texture_ids] & 0x7fff;
+            env->texture_ids[env->texture_index] & 0x7fff;
         env->instruction_index += 5;
         env->wait_remaining += env->wait_base;
         if (env->wait_random != 0) {
           env->wait_remaining += NuRand(&g_texanim_rand) % env->wait_random;
         }
+        done = 1;
         break;
       }
       case 4:
@@ -955,14 +960,15 @@ void NuTexAnimEnvProc(PC_TEXTURE_ANIM_ENV *env) {
                                  program->ops[env->instruction_index + 2];
         }
         env->instruction_index += 3;
+        done = 1;
         break;
       case 16:
+        done = 1;
         break;
       default:
-        continue;
+        break;
       }
-      break;
-    }
+    } while (!done);
   }
   if (env->wait_remaining < 0) {
     env->wait_remaining = 0;

@@ -662,24 +662,23 @@ extern u32 g_unk029f44c4;
 extern u8 *g_unk029f44c8;
 extern u8 *g_unk029f44cc;
 extern i32 g_unk009a7268;
-extern i32 g_unk009a726c;
+static i32 g_unk009a726c = 7;
 
 // from saga-pc nu2api/nu3d_includes.cpp
 // STUB: LEGOBATMAN 0x007200b0
 void FUN_007200b0(void) {
   NUDISPLAY_LIST_VIEW *scene = &g_unk029f441c;
-  i32 queued;
-  i32 i;
   if (g_unk029f44ac == 0 && (i32)g_unk029f44b4 == 0) {
     return;
   }
-  for (queued = 0; queued < (i32)g_unk029f44b4; ++queued) {
+  for (i32 queued = 0; queued < (i32)g_unk029f44b4; ++queued) {
     NUMTL *material = ((NUMTL **)g_unk029f44b8)[queued];
     NUDISPLAYLISTITEM *items;
     NUSORTPRI *sort;
     i32 index;
     i32 key;
     i32 sort_index;
+    i32 i;
     i32 count;
     i32 found;
     if (material->display_list == NULL) {
@@ -776,16 +775,18 @@ void FUN_007200b0(void) {
     material->display_list = NULL;
   }
   g_unk029f44b4 = 0;
-  for (queued = 0; queued < g_unk029f44ac; ++queued) {
+  for (i32 queued = 0; queued < g_unk029f44ac; ++queued) {
     NUMTL *material = g_unk029f44b0[queued];
     NUDISPLAYLIST *unused;
     NUDISPLAYLISTITEM *items;
     MtlCursor cursor;
-    i32 index = -1;
-    i32 insert = -1;
-    i32 stream_index = -1;
+    i32 index;
+    i32 insert;
+    i32 stream_index;
     i32 key;
-    i32 sort_index = -1;
+    i32 sort_index;
+    i32 i;
+    index = -1;
     for (i = 0; i < (i32)scene->material_count; ++i) {
       if (scene->display_materials[i] == material) {
         index = i;
@@ -806,6 +807,7 @@ void FUN_007200b0(void) {
       Unk_006fceb0();
       continue;
     }
+    stream_index = -1;
     for (i = 0; i < (i32)scene->material_count; ++i) {
       if (g_unk029f44cc[i] == 0) {
         g_unk029f44cc[i] = 1;
@@ -814,11 +816,13 @@ void FUN_007200b0(void) {
       }
     }
     key = material->sort_layer * 131072 + material->sort_priority;
+    sort_index = -1;
     for (i = 0; i < scene->sort_count; ++i) {
       if (scene->sort_pris[i].sort_pri == key) {
         sort_index = i;
       }
     }
+    insert = -1;
     for (i = 0; i < (i32)scene->material_count; ++i) {
       if (g_unk029f44bc[i] != 0) {
         NUMTL *other = scene->display_materials[i];

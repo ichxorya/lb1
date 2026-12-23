@@ -110,10 +110,23 @@ i32 IsSfxLooping(i32 id) {
 }
 
 struct SfxPlayInfo {
-  char *name;       // 0x00
-  u32 sample_flags; // 0x04
-  i32 pitch;        // 0x08
-  i8 priority;      // 0x0c
+  char *name; // 0x00
+  union {
+    u32 sample_flags;
+    struct {
+      i32 index : 15;
+      u32 loop : 1;
+      u32 seq : 1;
+      u32 global : 1;
+      u32 disabled : 1;
+      u32 comment : 1;
+      u32 dirty : 1;
+      u32 revertable : 1;
+      u32 nofade : 1;
+    };
+  }; // 0x04
+  i32 pitch;   // 0x08
+  i8 priority; // 0x0c
   u8 pad0d[5];
   i16 volume; // 0x12
   u16 group;  // 0x14
@@ -168,8 +181,7 @@ extern nuvec_s g_listenerLoopPosition;
 #define SFX_INFO(i) (((SfxPlayInfo *)g_soundInfo)[i])
 
 // from saga-pc gameapi/gameliball.cpp
-// STUB: LEGOBATMAN 0x00558f10
-// close: 1368 vs 1377 B; stack slots and register allocation differ
+// FUNCTION: LEGOBATMAN 0x00558f10
 void PlaySfxByIdEx(i32 sfx_id, nuvec_s *position, f32 volume, f32 pitch) {
   SfxListenerView *listener;
   i32 priority;
@@ -192,23 +204,24 @@ void PlaySfxByIdEx(i32 sfx_id, nuvec_s *position, f32 volume, f32 pitch) {
     return;
   }
 
-  if (g_soundInfo == 0 || (SFX_INFO(sfx_id).sample_flags & 0xc0000) != 0) {
+  if (g_soundInfo == 0 || SFX_INFO(sfx_id).disabled != 0 ||
+      SFX_INFO(sfx_id).comment != 0) {
     return;
   }
 
   priority = SFX_INFO(sfx_id).priority;
   if ((i16)SFX_INFO(sfx_id).group != -1) {
     sfx_id = GroupBuffer_GetSample((i16)SFX_INFO(sfx_id).group,
-                                   (SFX_INFO(sfx_id).sample_flags >> 16) & 1);
+                                   SFX_INFO(sfx_id).seq);
   }
 
-  sample_id = (i32)(SFX_INFO(sfx_id).sample_flags << 17) >> 17;
+  sample_id = SFX_INFO(sfx_id).index;
   pitch_parameter = (i32)((f64)SFX_INFO(sfx_id).pitch * 3763.0 / 44100.0);
   pan = SFX_INFO(sfx_id).pan;
+  loop = SFX_INFO(sfx_id).loop;
   buzz_timer = SFX_INFO(sfx_id).buzz_timer;
-  rumble_strength = SFX_INFO(sfx_id).rumble_strength;
   rumble_sustain = SFX_INFO(sfx_id).rumble_sustain;
-  loop = (SFX_INFO(sfx_id).sample_flags >> 15) & 1;
+  rumble_strength = SFX_INFO(sfx_id).rumble_strength;
   rumble_release = SFX_INFO(sfx_id).rumble_release;
 
   if (SFX_INFO(sfx_id).falloff_near != 0.0f ||
@@ -251,7 +264,7 @@ void PlaySfxByIdEx(i32 sfx_id, nuvec_s *position, f32 volume, f32 pitch) {
   } else {
     volume_scale = (f32)SFX_INFO(sfx_id).volume;
   }
-  if ((SFX_INFO(sfx_id).sample_flags & 0x400000) == 0) {
+  if (SFX_INFO(sfx_id).nofade == 0) {
     volume_scale *= g_audioFadeLevel;
     volume_scale *= numusicGetDuckVolume();
   }
@@ -260,14 +273,13 @@ void PlaySfxByIdEx(i32 sfx_id, nuvec_s *position, f32 volume, f32 pitch) {
   if (SFX_INFO(sfx_id).pitch_rnd != 0.0f) {
     f32 pitch_variation =
         NuRandFloatSeeded(&g_nuSoundSeed) * SFX_INFO(sfx_id).pitch_rnd;
-    f32 pitch_scale;
     if ((NuRandIntSeeded(&g_nuSoundSeed) & 1u) != 0) {
-      pitch_scale = 1.0f + pitch_variation;
+      pitch_variation = 1.0f + pitch_variation;
     } else {
-      pitch_scale = (f32)(1.0 - (f64)pitch_variation * 0.5);
+      pitch_variation = (f32)(1.0 - (f64)pitch_variation * 0.5);
     }
-    pitch_parameter = (i32)(pitch_parameter * pitch_scale);
-    if ((SFX_INFO(sfx_id).sample_flags & 0x8000) != 0) {
+    pitch_parameter = (i32)(pitch_parameter * pitch_variation);
+    if (SFX_INFO(sfx_id).loop) {
       pitch_parameter = -pitch_parameter;
     }
   }
@@ -298,16 +310,7 @@ void PlaySfxByIdEx(i32 sfx_id, nuvec_s *position, f32 volume, f32 pitch) {
           pan < 0.0f ? voice_volume : (i32)((1.0f - pan) * voice_volume);
       volume_right =
           pan > 0.0f ? voice_volume : (i32)((1.0f + pan) * voice_volume);
-      if (loop != 0) {
-        listener = (SfxListenerView *)FUN_00533d90();
-        g_listenerLoopPosition = listener->position;
-        NuVecAdd(&g_listenerLoopPosition, &g_listenerLoopPosition,
-                 &listener->forward);
-        NuSoundPlay3dLoopSfx((const float *)&g_listenerLoopPosition, sample_id,
-                             volume_left, volume_right, pitch_parameter,
-                             buzz_timer, rumble_strength, rumble_sustain,
-                             rumble_release);
-      } else {
+      if (loop == 0) {
         if (priority != 0) {
           NuSoundUnk005352a0(sample_id, volume_left, volume_right,
                              pitch_parameter, buzz_timer, rumble_strength,
@@ -317,6 +320,15 @@ void PlaySfxByIdEx(i32 sfx_id, nuvec_s *position, f32 volume, f32 pitch) {
                              pitch_parameter, buzz_timer, rumble_strength,
                              rumble_sustain, rumble_release);
         }
+      } else {
+        listener = (SfxListenerView *)FUN_00533d90();
+        g_listenerLoopPosition = listener->position;
+        NuVecAdd(&g_listenerLoopPosition, &g_listenerLoopPosition,
+                 &listener->forward);
+        NuSoundPlay3dLoopSfx((const float *)&g_listenerLoopPosition, sample_id,
+                             volume_left, volume_right, pitch_parameter,
+                             buzz_timer, rumble_strength, rumble_sustain,
+                             rumble_release);
       }
     }
   }
