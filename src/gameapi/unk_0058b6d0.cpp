@@ -1291,7 +1291,9 @@ typedef struct RTL_LIGHT { // size 0x8c
   struct RTL_LIGHT *chain_lights; // 0x7c
   i16 led_file;
   /* Placeable::CurrentLedFile when the editor creates it */ // 0x80
-  u8 unknown_82[10];                                         // 0x82
+  u8 unknown_82[2];                                          // 0x82
+  f32 cone_cosine;                                           // 0x84
+  u8 unknown_88[4];                                          // 0x88
 } RTL_LIGHT;
 
 struct RtlDirectionEntry;
@@ -1704,7 +1706,7 @@ extern char **modifier_names;
 // GLOBAL: LEGOBATMAN 0x0095e258
 extern f32 *modifiers;
 
-typedef struct RTL_DATA {                  // size 0x144
+typedef struct RTL_DATA {                  // size 0x2ec
   struct RTL_LIGHT *directional_lights[3]; // 0x000
   f32 directional_strengths[3];            // 0x00c
   struct RTL_LIGHT *ambient_lights[3];     // 0x018
@@ -1712,23 +1714,33 @@ typedef struct RTL_DATA {                  // size 0x144
   struct RTL_LIGHT *anti_lights[3];        // 0x030
   f32 anti_strengths[3];                   // 0x03c
   i32 anti_light_count;                    // 0x048
-  struct RTL_LIGHT *cached_light;          // 0x04c
-  NUVEC shadow_direction;                  // 0x050
-  f32 cached_value;                        // 0x05c
-  NUVEC previous_shadow_direction;         // 0x060
-  f32 previous_shadow_value;               // 0x06c
-  f32 shadow_blend;                        // 0x070
-  u16 cached_light_uid;                    // 0x074
-  u16 unknown_76;                          // 0x076
-  NUVEC intensity_vectors[3];              // 0x078
-  NUVEC direction[3];                      // 0x09c
-  NUVEC ambient;                           // 0x0c0
-  u32 unknown_cc[0x15];                    // 0x0cc
-  f32 light_scale;                         // 0x120
-  NUVEC blended_shadow_direction;          // 0x124
-  f32 blended_shadow_value;                // 0x130
-  NUVEC specular_direction;                // 0x134
-  f32 specular_value;                      // 0x140
+  struct RTL_LIGHT *point_lights[5];       // 0x04c
+  f32 point_strengths[5];                  // 0x060
+  i32 point_light_count;                   // 0x074
+  struct RTL_LIGHT *spot_lights[1];        // 0x078
+  f32 spot_strengths[1];                   // 0x07c
+  i32 spot_light_count;                    // 0x080
+  struct RTL_LIGHT *cached_light;          // 0x084
+  NUVEC shadow_direction;                  // 0x088
+  f32 cached_value;                        // 0x094
+  NUVEC previous_shadow_direction;         // 0x098
+  f32 previous_shadow_value;               // 0x0a4
+  f32 shadow_blend;                        // 0x0a8
+  u16 cached_light_uid;                    // 0x0ac
+  u16 unknown_ae;                          // 0x0ae
+  NUVEC intensity_vectors[3];              // 0x0b0
+  NUVEC direction[3];                      // 0x0d4
+  NUVEC ambient;                           // 0x0f8
+  NUVEC point_colours[5];                  // 0x104
+  NUVEC4 point_positions[5];               // 0x140
+  NUVEC spot_colours[1];                   // 0x190
+  NUVEC4 spot_positions[1];                // 0x19c
+  NUVEC4 spot_directions[1];               // 0x1ac
+  u32 unknown_1bc[0x44];                   // 0x1bc
+  NUVEC blended_shadow_direction;          // 0x2cc
+  f32 blended_shadow_value;                // 0x2d8
+  NUVEC specular_direction;                // 0x2dc
+  f32 specular_value;                      // 0x2e8
 } RTL_DATA;
 
 struct Unk0058b970Elem {
@@ -2241,209 +2253,219 @@ void NuVecMtxRotate(nuvec_s *out, nuvec_s *v, numtx_s *m);
 // GLOBAL: LEGOBATMAN 0x029f3d20
 extern NUMTX CameraMtx;
 // GLOBAL: LEGOBATMAN 0x00969604
-extern f32 g_unk00969604[3];
+extern NUVEC g_unk00969604;
 // GLOBAL: LEGOBATMAN 0x00ad3b80
-extern f32 g_unk00ad3b80[4];
+extern NUVEC4 g_unk00ad3b80;
 
-#define V58C_F(p, o) (*(f32 *)((char *)(p) + (o)))
-#define V58C_P(p, o) (*(char **)((char *)(p) + (o)))
-
-// Builds the view's light tables (directional, point, spot) in view space.
 // STUB: LEGOBATMAN 0x0058c560
-static void FUN_0058c560(nuvec_s *ref, char *view, numtx_s *mtx, f32 scale) {
-  f32 zero[3] = {0.0f, 0.0f, 0.0f};
-  i32 i;
-  for (i = 0; i < 3; i++) {
-    char *obj = V58C_P(view, i * 4);
-    f32 *dir = (f32 *)(view + 0xd4 + i * 12);
-    f32 *col = (f32 *)(view + 0xb0 + i * 12);
-    if (obj != NULL) {
-      switch (*(u8 *)(obj + 0x58)) {
+static void rtlCalcLights(NUVEC *position, NUMTX *rotation, f32 scale,
+                          RTL_DATA *lighting_data) {
+  i32 slot;
+  f32 strength;
+  NUVEC zero;
+  zero.z = zero.y = zero.x = 0.0f;
+  for (slot = 0; slot < 3; ++slot) {
+    if (lighting_data->directional_lights[slot] != NULL) {
+      i32 invalid = 0;
+      switch (lighting_data->directional_lights[slot]->type) {
       case 4:
-        *(nuvec_s *)dir = *(nuvec_s *)(obj + 0xc);
-        goto shade;
+        lighting_data->direction[slot] =
+            lighting_data->directional_lights[slot]->direction;
+        break;
       case 2:
-        if (ref == NULL) {
-          col[0] = zero[0];
-          col[1] = zero[1];
-          col[2] = zero[2];
-          goto transform;
+        if (position == NULL) {
+          invalid = 1;
+        } else {
+          NuVecSub(&lighting_data->direction[slot],
+                   &lighting_data->directional_lights[slot]->position,
+                   position);
+          NuVecNorm(&lighting_data->direction[slot],
+                    &lighting_data->direction[slot]);
         }
-        NuVecSub((nuvec_s *)dir, (nuvec_s *)obj, ref);
-        NuVecNorm((nuvec_s *)dir, (nuvec_s *)dir);
-        goto shade;
+        break;
       case 9:
-        if (ref == NULL) {
-          col[0] = zero[0];
-          col[1] = zero[1];
-          col[2] = zero[2];
-          goto transform;
+        if (position == NULL) {
+          invalid = 1;
+        } else {
+          NuVecSub(&lighting_data->direction[slot],
+                   &lighting_data->directional_lights[slot]->position,
+                   position);
+          NuVecNorm(&lighting_data->direction[slot],
+                    &lighting_data->direction[slot]);
         }
-        NuVecSub((nuvec_s *)dir, (nuvec_s *)obj, ref);
-        NuVecNorm((nuvec_s *)dir, (nuvec_s *)dir);
-        goto shade;
+        break;
       case 3:
       case 6:
       case 8:
-        if (ref == NULL) {
-          col[0] = zero[0];
-          col[1] = zero[1];
-          col[2] = zero[2];
-          goto transform;
+        if (position == NULL) {
+          invalid = 1;
+        } else {
+          NuVecSub(&lighting_data->direction[slot],
+                   &lighting_data->directional_lights[slot]->position,
+                   position);
+          NuVecNorm(&lighting_data->direction[slot],
+                    &lighting_data->direction[slot]);
         }
-        NuVecSub((nuvec_s *)dir, (nuvec_s *)obj, ref);
-        NuVecNorm((nuvec_s *)dir, (nuvec_s *)dir);
-        goto shade;
-      case 5:
-      case 7:
+        break;
       default:
-        dir[0] = 0.0f;
-        dir[1] = 0.0f;
-        dir[2] = 1.0f;
-        NuVecRotateX((NUVEC *)dir, (NUVEC *)dir, *(i16 *)(obj + 0x5a));
-        NuVecRotateY((NUVEC *)dir, (NUVEC *)dir, *(i16 *)(obj + 0x5c));
-        NuVecMtxRotate((nuvec_s *)dir, (nuvec_s *)dir, &CameraMtx);
-        V58C_F(view, 0xc + i * 4) = 1.0f;
-        goto shade;
+        lighting_data->direction[slot].x = 0;
+        lighting_data->direction[slot].y = 0;
+        lighting_data->direction[slot].z = 1;
+        NuVecRotateX(&lighting_data->direction[slot],
+                     &lighting_data->direction[slot],
+                     lighting_data->directional_lights[slot]->pitch);
+        NuVecRotateY(&lighting_data->direction[slot],
+                     &lighting_data->direction[slot],
+                     lighting_data->directional_lights[slot]->yaw);
+        NuVecMtxRotate(&lighting_data->direction[slot],
+                       &lighting_data->direction[slot], &CameraMtx);
+        lighting_data->directional_strengths[slot] = 1.0f;
+        break;
       }
-    shade: {
-      f32 t = ApplyAntilights((RTL_LIGHT *)obj, (RTL_DATA *)view,
-                              V58C_F(view, 0xc + i * 4) * V58C_F(obj, 0x6c));
-      col[0] = V58C_F(obj, 0x18) * t;
-      col[1] = V58C_F(obj, 0x1c) * t;
-      col[2] = V58C_F(obj, 0x20) * t;
-    }
+      if (invalid) {
+        lighting_data->intensity_vectors[slot] = zero;
+      } else {
+        strength = ApplyAntilights(
+            lighting_data->directional_lights[slot], lighting_data,
+            lighting_data->directional_strengths[slot] *
+                lighting_data->directional_lights[slot]->intensity);
+        lighting_data->intensity_vectors[slot].x =
+            lighting_data->directional_lights[slot]->ambient.x * strength;
+        lighting_data->intensity_vectors[slot].y =
+            lighting_data->directional_lights[slot]->ambient.y * strength;
+        lighting_data->intensity_vectors[slot].z =
+            lighting_data->directional_lights[slot]->ambient.z * strength;
+      }
     } else {
-      col[0] = zero[0];
-      col[1] = zero[1];
-      col[2] = zero[2];
-      dir[0] = g_unk00969604[0];
-      dir[1] = g_unk00969604[1];
-      dir[2] = g_unk00969604[2];
+      lighting_data->intensity_vectors[slot] = zero;
+      lighting_data->direction[slot] = g_unk00969604;
     }
-  transform:
-    if (mtx != NULL) {
-      NuVecMtxRotate((nuvec_s *)dir, (nuvec_s *)dir, mtx);
+    if (rotation != NULL) {
+      NuVecMtxRotate(&lighting_data->direction[slot],
+                     &lighting_data->direction[slot], rotation);
     }
   }
-  for (i = 0; i < *(i32 *)(view + 0x74); i++) {
-    char *o = V58C_P(view, 0x4c + i * 4);
-    f32 *pos = (f32 *)(view + 0x140 + i * 16);
-    f32 *col = (f32 *)(view + 0x104 + i * 12);
-    if (o != NULL) {
-      if (*(u8 *)(o + 0x58) == 2) {
-        f32 w;
-        f32 t;
-        pos[0] = V58C_F(o, 0);
-        pos[1] = V58C_F(o, 4);
-        pos[2] = V58C_F(o, 8);
-        w = V58C_F(o, 0x3c) > V58C_F(o, 0x40) ? V58C_F(o, 0x3c)
-                                              : V58C_F(o, 0x40);
-        pos[3] = w;
-        t = V58C_F(view, 0x60 + i * 4) * V58C_F(o, 0x6c);
-        col[0] = V58C_F(o, 0x18) * t;
-        col[1] = V58C_F(o, 0x1c) * t;
-        col[2] = V58C_F(o, 0x20) * t;
+  for (slot = 0; slot < lighting_data->point_light_count; ++slot) {
+    if (lighting_data->point_lights[slot] != NULL) {
+      i32 invalid = 0;
+      switch (lighting_data->point_lights[slot]->type) {
+      case 2:
+        *(NUVEC *)&lighting_data->point_positions[slot] =
+            lighting_data->point_lights[slot]->position;
+        lighting_data->point_positions[slot].w =
+            MAX(lighting_data->point_lights[slot]->inner_radius,
+                lighting_data->point_lights[slot]->outer_radius);
+        break;
+      default:
+        invalid = 1;
+        break;
+      }
+      if (invalid) {
+        lighting_data->point_colours[slot] = zero;
       } else {
-        col[0] = zero[0];
-        col[1] = zero[1];
-        col[2] = zero[2];
+        strength = lighting_data->point_lights[slot]->intensity *
+                   lighting_data->point_strengths[slot];
+        lighting_data->point_colours[slot].x =
+            lighting_data->point_lights[slot]->ambient.x * strength;
+        lighting_data->point_colours[slot].y =
+            lighting_data->point_lights[slot]->ambient.y * strength;
+        lighting_data->point_colours[slot].z =
+            lighting_data->point_lights[slot]->ambient.z * strength;
       }
     } else {
-      col[0] = zero[0];
-      col[1] = zero[1];
-      col[2] = zero[2];
-      pos[0] = g_unk00ad3b80[0];
-      pos[1] = g_unk00ad3b80[1];
-      pos[2] = g_unk00ad3b80[2];
-      pos[3] = g_unk00ad3b80[3];
+      lighting_data->point_colours[slot] = zero;
+      lighting_data->point_positions[slot] = g_unk00ad3b80;
     }
-    if (mtx != NULL) {
-      NuVecMtxTransform((nuvec_s *)pos, (nuvec_s *)pos, mtx);
+    if (rotation != NULL) {
+      NuVecMtxTransform((NUVEC *)&lighting_data->point_positions[slot],
+                        (NUVEC *)&lighting_data->point_positions[slot],
+                        rotation);
     }
   }
-  for (i = 0; i < *(i32 *)(view + 0x80); i++) {
-    char *o = V58C_P(view, 0x78 + i * 4);
-    f32 *pos = (f32 *)(view + 0x19c + i * 16);
-    f32 *col = (f32 *)(view + 0x190 + i * 12);
-    if (o != NULL) {
-      if (*(u8 *)(o + 0x58) == 9) {
-        f32 w;
-        f32 t;
-        pos[0] = V58C_F(o, 0);
-        pos[1] = V58C_F(o, 4);
-        pos[2] = V58C_F(o, 8);
-        w = V58C_F(o, 0x3c) > V58C_F(o, 0x40) ? V58C_F(o, 0x3c)
-                                              : V58C_F(o, 0x40);
-        pos[3] = w;
-        pos[4] = V58C_F(o, 0xc);
-        pos[5] = V58C_F(o, 0x10);
-        pos[6] = V58C_F(o, 0x14);
-        pos[7] = V58C_F(o, 0x84);
-        t = V58C_F(o, 0x6c) * V58C_F(view, 0x7c + i * 4);
-        col[0] = V58C_F(o, 0x18) * t;
-        col[1] = V58C_F(o, 0x1c) * t;
-        col[2] = V58C_F(o, 0x20) * t;
+  for (slot = 0; slot < lighting_data->spot_light_count; ++slot) {
+    if (lighting_data->spot_lights[slot] != NULL) {
+      i32 invalid = 0;
+      switch (lighting_data->spot_lights[slot]->type) {
+      case 9:
+
+        *(NUVEC *)&lighting_data->spot_positions[slot] =
+            lighting_data->spot_lights[slot]->position;
+        lighting_data->spot_positions[slot].w =
+            MAX(lighting_data->spot_lights[slot]->inner_radius,
+                lighting_data->spot_lights[slot]->outer_radius);
+        *(NUVEC *)&lighting_data->spot_directions[slot] =
+            lighting_data->spot_lights[slot]->direction;
+        lighting_data->spot_directions[slot].w =
+            lighting_data->spot_lights[slot]->cone_cosine;
+        break;
+      default:
+        invalid = 1;
+        break;
+      }
+      if (invalid) {
+        lighting_data->spot_colours[slot] = zero;
       } else {
-        col[0] = zero[0];
-        col[1] = zero[1];
-        col[2] = zero[2];
+        strength = lighting_data->spot_lights[slot]->intensity *
+                   lighting_data->spot_strengths[slot];
+        lighting_data->spot_colours[slot].x =
+            lighting_data->spot_lights[slot]->ambient.x * strength;
+        lighting_data->spot_colours[slot].y =
+            lighting_data->spot_lights[slot]->ambient.y * strength;
+        lighting_data->spot_colours[slot].z =
+            lighting_data->spot_lights[slot]->ambient.z * strength;
       }
     } else {
-      col[0] = zero[0];
-      col[1] = zero[1];
-      col[2] = zero[2];
-      pos[0] = g_unk00ad3b80[0];
-      pos[1] = g_unk00ad3b80[1];
-      pos[2] = g_unk00ad3b80[2];
-      pos[3] = g_unk00ad3b80[3];
-      pos[4] = g_unk00ad3b80[0];
-      pos[5] = g_unk00ad3b80[1];
-      pos[6] = g_unk00ad3b80[2];
-      pos[7] = g_unk00ad3b80[3];
+      lighting_data->spot_colours[slot] = zero;
+      lighting_data->spot_positions[slot] = g_unk00ad3b80;
+      lighting_data->spot_directions[slot] = g_unk00ad3b80;
     }
-    if (mtx != NULL) {
-      NuVecMtxTransform((nuvec_s *)pos, (nuvec_s *)pos, mtx);
-      NuVecMtxRotate((nuvec_s *)(pos + 4), (nuvec_s *)(pos + 4), mtx);
+    if (rotation != NULL) {
+      NuVecMtxTransform((NUVEC *)&lighting_data->spot_positions[slot],
+                        (NUVEC *)&lighting_data->spot_positions[slot],
+                        rotation);
+      NuVecMtxRotate((NUVEC *)&lighting_data->spot_directions[slot],
+                     (NUVEC *)&lighting_data->spot_directions[slot], rotation);
     }
   }
   if (scale != 1.0f) {
-    NuVecScale((nuvec_s *)(view + 0xb0), (nuvec_s *)(view + 0xb0), scale);
-    NuVecScale((nuvec_s *)(view + 0xbc), (nuvec_s *)(view + 0xbc), scale);
-    NuVecScale((nuvec_s *)(view + 0xc8), (nuvec_s *)(view + 0xc8), scale);
-    for (i = 0; i < *(i32 *)(view + 0x74); i++) {
-      f32 *col = (f32 *)(view + 0x104 + i * 12);
-      NuVecScale((nuvec_s *)col, (nuvec_s *)col, scale);
+    NuVecScale(&lighting_data->intensity_vectors[0],
+               &lighting_data->intensity_vectors[0], scale);
+    NuVecScale(&lighting_data->intensity_vectors[1],
+               &lighting_data->intensity_vectors[1], scale);
+    NuVecScale(&lighting_data->intensity_vectors[2],
+               &lighting_data->intensity_vectors[2], scale);
+    for (slot = 0; slot < lighting_data->point_light_count; ++slot) {
+      NuVecScale(&lighting_data->point_colours[slot],
+                 &lighting_data->point_colours[slot], scale);
     }
-    for (i = 0; i < *(i32 *)(view + 0x80); i++) {
-      f32 *col = (f32 *)(view + 0x190 + i * 12);
-      NuVecScale((nuvec_s *)col, (nuvec_s *)col, scale);
-    }
-  }
-  {
-    f32 *acc = (f32 *)(view + 0xf8);
-    acc[0] = 0.0f;
-    acc[1] = 0.0f;
-    acc[2] = 0.0f;
-    for (i = 0; i < 3; i++) {
-      char *o = V58C_P(view, 0x18 + i * 4);
-      if (o != NULL) {
-        f32 t = ApplyAntilights((RTL_LIGHT *)o, (RTL_DATA *)view,
-                                V58C_F(o, 0x6c) * V58C_F(view, 0x24 + i * 4));
-        f32 s;
-        s = V58C_F(o, 0x18) * t + acc[0];
-        acc[0] = 1.0f > s ? s : 1.0f;
-        s = V58C_F(o, 0x1c) * t + acc[1];
-        acc[1] = s > 1.0f ? 1.0f : s;
-        s = V58C_F(o, 0x20) * t + acc[2];
-        acc[2] = s > 1.0f ? 1.0f : s;
-      }
-    }
-    if (scale != 1.0f) {
-      NuVecScale((nuvec_s *)acc, (nuvec_s *)acc, scale);
+    for (slot = 0; slot < lighting_data->spot_light_count; ++slot) {
+      NuVecScale(&lighting_data->spot_colours[slot],
+                 &lighting_data->spot_colours[slot], scale);
     }
   }
-  NuVecNorm((nuvec_s *)(view + 0x2dc), (nuvec_s *)(view + 0x2dc));
+  NuVecClear(&lighting_data->ambient);
+  for (slot = 0; slot < 3; ++slot) {
+    if (lighting_data->ambient_lights[slot] != NULL) {
+      strength =
+          ApplyAntilights(lighting_data->ambient_lights[slot], lighting_data,
+                          lighting_data->ambient_lights[slot]->intensity *
+                              lighting_data->ambient_strengths[slot]);
+      lighting_data->ambient.x = MIN(
+          1.0f, lighting_data->ambient.x +
+                    lighting_data->ambient_lights[slot]->ambient.x * strength);
+      lighting_data->ambient.y = MIN(
+          1.0f, lighting_data->ambient.y +
+                    lighting_data->ambient_lights[slot]->ambient.y * strength);
+      lighting_data->ambient.z = MIN(
+          1.0f, lighting_data->ambient.z +
+                    lighting_data->ambient_lights[slot]->ambient.z * strength);
+    }
+  }
+  if (scale != 1.0f) {
+    NuVecScale(&lighting_data->ambient, &lighting_data->ambient, scale);
+  }
+  NuVecNorm(&lighting_data->specular_direction,
+            &lighting_data->specular_direction);
 }
 
 // FUNCTION: LEGOBATMAN 0x0058cb50
@@ -2519,7 +2541,6 @@ extern char DAT_0086841c[];
 void rtlResetEx(void *a, i32 b);
 void FUN_0058cc00(void *a, void *b, void *c, i32 d, i32 e, void *f, i32 g,
                   i32 h);
-static void FUN_0058c560(nuvec_s *ref, char *view, numtx_s *mtx, f32 scale);
 void NuTimeBarSlotBegin(i32 bar, i32 slot, const char *value);
 i32 NuTimeBarSlotEnd(i32 bar, i32 slot);
 
@@ -2746,7 +2767,7 @@ static void FUN_0058dad0(RtlSrchView *data) {
   }
 }
 
-// STUB: LEGOBATMAN 0x0058dce0
+// FUNCTION: LEGOBATMAN 0x0058dce0
 void rtlApplySetScale(void *a, RtlSrchView *p, void *c, i32 d, void *e, f32 f,
                       i32 g) {
   RtlSrchView buf;
@@ -2768,12 +2789,12 @@ void rtlApplySetScale(void *a, RtlSrchView *p, void *c, i32 d, void *e, f32 f,
   if (a != 0) {
     FUN_0058cc00(a, p, c, 0, 0, e, 0, g);
   }
-  FUN_0058c560((nuvec_s *)c, (char *)p, (numtx_s *)d, f);
+  rtlCalcLights((NUVEC *)c, (NUMTX *)d, f, (RTL_DATA *)p);
   FUN_0058dad0(p);
   NuTimeBarSlotEnd(0, 6);
 }
 
-// STUB: LEGOBATMAN 0x0058dde0
+// FUNCTION: LEGOBATMAN 0x0058dde0
 void FUN_0058dde0(void *a, RtlSrchView *p, i32 d, i32 e, void *mtx,
                   void *identity, f32 scale, i32 h) {
   RtlSrchView buf;
@@ -2795,7 +2816,7 @@ void FUN_0058dde0(void *a, RtlSrchView *p, i32 d, i32 e, void *mtx,
   if (a != 0) {
     FUN_0058cc00(a, p, 0, d, e, identity, *(i32 *)&rtlwob, h);
   }
-  FUN_0058c560(0, (char *)p, (numtx_s *)mtx, scale);
+  rtlCalcLights(NULL, (NUMTX *)mtx, scale, (RTL_DATA *)p);
   FUN_0058dad0(p);
   NuTimeBarSlotEnd(0, 6);
 }
