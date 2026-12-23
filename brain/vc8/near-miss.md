@@ -454,3 +454,6 @@ the diff shows. Right: what the source was. All seen on the address given.
   (0x004dbe70).
 - [confirmed] **The last store of a struct copy one load too early**: a float used only in this file is
   `static` with the exe's initial value (0x0060c770).
+- [confirmed] **One `fld`/`fmul` pair in a long body whose loops share a counter** (2026-12-23): give
+  several loops their own `for (i32 i = 0; ...)` counter at once, also loops after the spot. One loop
+  alone did not help; the last three together turned the pair (rtlCalcLights 0x0058c560).
