@@ -2324,7 +2324,7 @@ void Unk_00691d80(NUVEC4 *out, NUVEC4 *input, f32 scale);
 f32 NuVecNorm(nuvec_s *out, nuvec_s *v);
 extern "C" f32 NuFsqrt(f32 f);
 
-// STUB: LEGOBATMAN 0x007228d0
+// FUNCTION: LEGOBATMAN 0x007228d0
 void FUN_007228d0(i32 paused) {
   u8 *bytes;
   i32 i;
@@ -2349,7 +2349,6 @@ void FUN_007228d0(i32 paused) {
   f32 dz;
   f32 remaining;
   f32 length;
-  f32 step;
   f32 width_scale;
   f32 fraction;
   f64 next_fraction;
@@ -2369,7 +2368,7 @@ void FUN_007228d0(i32 paused) {
   tex_v[1] = g_unk029ee7f8;
   tex_v[2] = g_unk029ee800;
   tex_v[3] = g_unk029ee800;
-  saved_seed = g_unk009a7278;
+  saved_seed = NuLgtSeed;
   vertices = (NUVEC4 *)NuScratchAlloc128(0x80);
   g_unk009a6f90.m22 = 1.0f;
   NuMtxMulH(&g_unk009a7050, &g_unk009a7050, &g_unk009a6f90);
@@ -2433,12 +2432,12 @@ void FUN_007228d0(i32 paused) {
     }
     vertices[6].w = 1.0f;
 
-    remaining = (vertices[6].x - NuLgtLaserData[i].end.x) *
-                    (vertices[6].x - NuLgtLaserData[i].end.x) +
-                (vertices[6].y - NuLgtLaserData[i].end.y) *
-                    (vertices[6].y - NuLgtLaserData[i].end.y) +
-                (vertices[6].z - NuLgtLaserData[i].end.z) *
-                    (vertices[6].z - NuLgtLaserData[i].end.z);
+    remaining = ((vertices[6].x - NuLgtLaserData[i].end.x) *
+                     (vertices[6].x - NuLgtLaserData[i].end.x) +
+                 (vertices[6].y - NuLgtLaserData[i].end.y) *
+                     (vertices[6].y - NuLgtLaserData[i].end.y) +
+                 (vertices[6].z - NuLgtLaserData[i].end.z) *
+                     (vertices[6].z - NuLgtLaserData[i].end.z));
     remaining = NuFsqrt(remaining);
     if (vertices[5].w < 0.5f) {
       vertices[7].x = (NuLgtLaserData[i].end.x - NuLgtLaserData[i].start.x) *
@@ -2460,7 +2459,8 @@ void FUN_007228d0(i32 paused) {
     }
     vertices[7].w = 1.0f;
     NuVec4MtxTransformVU0(&vertices[4], &vertices[6], &g_unk009a7050);
-    Unk_00691d80(&vertices[4], &vertices[4], 1.0f / vertices[4].w);
+    width_scale = 1.0f / vertices[4].w;
+    Unk_00691d80(&vertices[4], &vertices[4], width_scale);
     NuVec4MtxTransformVU0(&vertices[5], &vertices[7], &g_unk009a7050);
     Unk_00691d80(&vertices[5], &vertices[5], 1.0f / vertices[5].w);
     if (vertices[4].x < 0.0f && vertices[5].x < 0.0f) {
@@ -2501,10 +2501,10 @@ void FUN_007228d0(i32 paused) {
       continue;
     }
 
-    step = NuLgtLaserData[i].segment_length / length;
-    g_unk009a7278 = NuLgtLaserData[i].seed;
-    if (step > 1.0f) {
-      step = 1.0f;
+    length = NuLgtLaserData[i].segment_length / length;
+    NuLgtSeed = NuLgtLaserData[i].seed;
+    if (length > 1.0f) {
+      length = 1.0f;
     }
 
     tex_u[0] = tex_u[2] = g_unk029ee7f4;
@@ -2527,10 +2527,10 @@ void FUN_007228d0(i32 paused) {
     }
     offset.x = width_scale * perpendicular.x;
     offset.y = width_scale * perpendicular.y;
-    reds[1] = reds[0] = red;
-    greens[1] = greens[0] = green;
-    blues[1] = blues[0] = blue;
-    alphas[1] = alphas[0] = alpha;
+    reds[0] = reds[1] = red;
+    greens[0] = greens[1] = green;
+    blues[0] = blues[1] = blue;
+    alphas[0] = alphas[1] = alpha;
     vertices[1].x = vertices[4].x - offset.x;
     vertices[1].y = vertices[4].y - offset.y;
     vertices[3].x = vertices[4].x + offset.x;
@@ -2540,9 +2540,9 @@ void FUN_007228d0(i32 paused) {
     remaining -= NuLgtLaserData[i].segment_length;
 
     fraction = 0.0f;
-    wobble_limit = 1.0 - 1.5 * step;
+    wobble_limit = 1.0 - 1.5 * length;
     while (fraction < 1.0f) {
-      next_fraction = fraction + step;
+      next_fraction = fraction + length;
       if (next_fraction >= 1.0f) {
         if (NuLgtLaserData[i].arc) {
           alphas[1] = 0;
@@ -2552,10 +2552,10 @@ void FUN_007228d0(i32 paused) {
         vertices[5].z = vertices[7].z + vertices[6].z;
         tex_u[0] = tex_u[2] =
             g_unk029ee7fc +
-            (1.0f - fraction) * (g_unk029ee7f4 - g_unk029ee7fc) / step;
+            (1.0f - fraction) * (g_unk029ee7f4 - g_unk029ee7fc) / length;
       } else {
         if (NuLgtLaserData[i].arc) {
-          alphas[1] = (i32)((1.0f - fraction - step) * alpha);
+          alphas[1] = (i32)((1.0f - fraction - length) * alpha);
         }
         vertices[5].x = vertices[7].x * next_fraction + vertices[6].x;
         vertices[5].y = vertices[7].y * next_fraction + vertices[6].y;
@@ -2621,7 +2621,7 @@ void FUN_007228d0(i32 paused) {
       remaining -= NuLgtLaserData[i].segment_length;
     }
   }
-  g_unk009a7278 = saved_seed;
+  NuLgtSeed = saved_seed;
   g_unk029e3ad4 = NuLgtLaserCnt;
   NuLgtLaserCnt = 0;
   NuScratchRelease();
