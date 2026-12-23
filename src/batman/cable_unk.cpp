@@ -4,6 +4,7 @@
 #include "../nu2api/numath/nuinline_unk.h"
 #include "../nu2api/numath/nutrig_unk.h"
 #include "worldinfo_unk.h"
+#include <math.h>
 #include <string.h>
 
 // Header statics: this TU's copies (bodies in nuinline_unk.h/nutrig_unk.h).
@@ -282,151 +283,172 @@ void FUN_005ffa50(nuvec_s *a, nuvec_s *b, f32 amount, void *material, f32 t,
                   f32 g, f32 spacing, f32 scale);
 void AddVariableShotDebrisEffectTimed1(i32 effect, nuvec_s *pos, i32 count,
                                        f32 time, i32 a, i32 b, i32 c);
-f64 ceil(f64);
 
-// STUB: LEGOBATMAN 0x00417720
+// FUNCTION: LEGOBATMAN 0x00417720
 void FUN_00417720(void) {
-  CableDrawView *c = (CableDrawView *)g_unk009c44c0;
-  CableDrawVtx vtx[2];
+  f32 fraction;
+  f32 length;
+  CableDrawView *cable = (CableDrawView *)g_unk009c44c0;
+  CableDrawVtx vertices[2];
   nuvec_s step;
-  nuvec_s endpoint;
-  nuvec_s previous;
-  nuvec_s cursor;
+  nuvec_s laser_end;
   nuvec_s delta;
-  f32 acc = 0.0f;
-  i32 n;
+  i32 index;
 
   g_unk0093605c = g_unk009c54ac;
   g_unk00936058 = g_unk009c54ac;
   g_unk009c54a8 = 0;
-  vtx[0].colour = 0xffc8c8c8;
-  vtx[1].colour = 0xffc8c8c8;
-  for (n = 8; n != 0; n--, c++) {
-    f32 reach;
-    f32 y_span;
-    f32 dist;
-    i32 i;
-    f32 ground_start;
-    f32 ground_end;
-    f32 fraction;
-    f32 sf;
-    f32 ef;
-    f32 end_sag;
-    if (!(c->flags1fa & 1))
+  vertices[0].colour = 0xffc8c8c8;
+  vertices[1].colour = 0xffc8c8c8;
+  for (index = 0; index < 8; index++, cable++) {
+    if (!(cable->flags1fa & 1)) {
       continue;
-    reach = c->total_length * NuFmin(1.0f, c->reach / g_unk00936018);
-    y_span = c->points[c->point_count - 1].y - c->points[0].y;
-    dist = 0.0f;
-    if (c->flags1fa & 4) {
-      c->slack = g_unk00a95fe0 * g_unk00936058 * g_unk0093605c + c->slack;
-      if (c->slack > g_unk00936058)
-        c->slack = g_unk00936058;
-    } else if (c->total_length >= g_unk00936044) {
-      c->slack = acc;
-    } else {
-      fraction = c->total_length / g_unk00936044;
-      if (fraction > 1.0f)
-        fraction = 1.0f;
-      c->slack = (1.0f - fraction) * g_unk00936058;
     }
-    if (c->slack == 0.0f ||
-        (c->source != 0 && c->source->w15b0 == g_unk009364fc)) {
-      for (i = 0; i < c->point_count - 1; i++) {
-        sf = NuFdiv(dist, c->total_length);
-        vtx[0].pos = c->points[i];
-        vtx[0].pos.y = sf * y_span + c->points[0].y;
-        dist += c->seglen[i];
-        ef = NuFdiv(dist, c->total_length);
-        vtx[1].pos = c->points[i + 1];
-        vtx[1].pos.y = ef * y_span + c->points[0].y;
-        if (g_unk009c54b0 != 0)
-          FUN_005ffa50(&vtx[0].pos, &vtx[1].pos, 1.0f, g_unk00aca5b0, ef, ef,
-                       10.0f, 5.0f);
-        else
-          NuRndrLine3d(vtx, g_unk00ab05a8, 0);
-        if (reach > acc) {
-          f32 d = NuVecDist(&vtx[1].pos, &vtx[0].pos, &delta);
-          f32 len = d;
-          if (d + acc >= reach) {
-            len = (d + acc - reach) / d;
-            NuVecScale(&delta, &delta, len);
-            NuVecAdd(&vtx[1].pos, &vtx[0].pos, &delta);
+    f32 laser_length = cable->reach / g_unk00936018;
+    laser_length = NuFmin(1.0f, laser_length);
+    laser_length = cable->total_length * laser_length;
+    f32 laser_along = 0.0f;
+    f32 y_span = cable->points[cable->point_count - 1].y - cable->points[0].y;
+    f32 distance_along = 0.0f;
+    i32 segment;
+    if (cable->flags1fa & 4) {
+      cable->slack += g_unk00a95fe0 * g_unk00936058 * g_unk0093605c;
+      if (cable->slack > g_unk00936058) {
+        cable->slack = g_unk00936058;
+      }
+    } else if (cable->total_length >= g_unk00936044) {
+      cable->slack = 0.0f;
+    } else {
+      fraction = cable->total_length / g_unk00936044;
+      if (fraction > 1.0f) {
+        fraction = 1.0f;
+      }
+      cable->slack = (1.0f - fraction) * g_unk00936058;
+    }
+    if (cable->slack == 0.0f ||
+        (cable->source && cable->source->w15b0 == g_unk009364fc)) {
+      for (segment = 0; segment < cable->point_count - 1; segment++) {
+        fraction = NuFdiv(distance_along, cable->total_length);
+        vertices[0].pos = cable->points[segment];
+        vertices[0].pos.y = fraction * y_span + cable->points[0].y;
+        distance_along += cable->seglen[segment];
+        fraction = NuFdiv(distance_along, cable->total_length);
+        vertices[1].pos = cable->points[segment + 1];
+        vertices[1].pos.y = y_span * fraction + cable->points[0].y;
+        if (g_unk009c54b0) {
+          FUN_005ffa50(&vertices[0].pos, &vertices[1].pos, 1.0f, g_unk00aca5b0,
+                       fraction, fraction, 10.0f, 5.0f);
+        } else {
+          NuRndrLine3d(vertices, g_unk00ab05a8, 0);
+        }
+        if (laser_along < laser_length) {
+          length = NuVecDist(&vertices[1].pos, &vertices[0].pos, &delta);
+          if (laser_along + length > laser_length) {
+            f32 scale = laser_along + length - laser_length;
+            scale = scale / length;
+            NuVecScale(&delta, &delta, scale);
+            NuVecAdd(&vertices[1].pos, &vertices[0].pos, &delta);
           }
           NuLgtLaser(g_unk009c57e4, 0.02f, g_unk00936134, g_unk00936138,
-                     &vtx[0].pos, &delta, 0xff808040, g_unk0093613c, len);
+                     &vertices[0].pos, &delta, 0xff808040, g_unk0093613c,
+                     length);
+          laser_along += length;
         }
       }
     } else {
-      f32 scale = c->total_length * g_unk00936054;
-      endpoint = c->points[0];
-      endpoint.y = NuFdiv(dist, c->total_length) * y_span + c->points[0].y;
+      f32 subdivision_scale = cable->total_length * g_unk00936054;
+      nuvec_s endpoint = cable->points[0];
+      f32 ground_start;
+      f32 ground_end;
+      endpoint.y = NuFdiv(distance_along, cable->total_length) * y_span +
+                   cable->points[0].y;
       ground_end = GameShadow(0, &endpoint, g_unk00936024, -1);
-      if (ground_end == 2000000.0)
+      if (ground_end == 2000000.0) {
         ground_end = endpoint.y;
-      for (i = 0; i < c->point_count - 1; i++) {
-        f32 subdiv;
-        f32 step_len;
-        f32 local;
+      }
+      for (segment = 0; segment < cable->point_count - 1; segment++) {
+        nuvec_s previous;
+        nuvec_s cursor;
+        f32 subdivisions;
+        f32 step_length;
+        f32 local_distance;
         ground_start = ground_end;
         previous = endpoint;
-        fraction = NuFdiv(dist + c->seglen[i], c->total_length);
-        endpoint = c->points[i + 1];
-        endpoint.y = fraction * y_span + c->points[0].y;
+        fraction = NuFdiv(distance_along + cable->seglen[segment],
+                          cable->total_length);
+        endpoint = cable->points[segment + 1];
+        endpoint.y = fraction * y_span + cable->points[0].y;
         ground_end = GameShadow(0, &endpoint, g_unk00936024, -1);
-        if (ground_end == 2000000.0)
+        if (ground_end == 2000000.0) {
           ground_end = endpoint.y;
+        }
         NuVecSub(&step, &endpoint, &previous);
-        subdiv = (f32)ceil(NuFdiv(c->seglen[i], c->total_length) * scale);
-        step_len = NuFdiv(c->seglen[i], subdiv);
-        NuVecScale(&step, &step, NuFdiv(step_len, c->seglen[i]));
+        subdivisions = NuFdiv(cable->seglen[segment], cable->total_length) *
+                       subdivision_scale;
+        subdivisions = ceil(subdivisions);
+        step_length = NuFdiv(cable->seglen[segment], subdivisions);
+        NuVecScale(&step, &step, NuFdiv(step_length, cable->seglen[segment]));
         cursor = previous;
-        for (local = 0.0f; local + step_len * 0.5 < c->seglen[i];
-             local += step_len) {
-          f32 phase;
-          f32 floor_y;
-          vtx[0].pos = cursor;
-          vtx[0].pos.y =
-              cursor.y -
-              NuSinApprox(
-                  (i32)(NuFdiv(dist + local, c->total_length) * 32768.0)) *
-                  c->slack;
-          sf = NuFdiv(local, c->seglen[i]);
-          floor_y = sf * ground_end + (1.0f - sf) * ground_start + 0.05f;
-          if (vtx[0].pos.y < floor_y)
-            vtx[0].pos.y = floor_y;
+        for (local_distance = 0.0f;
+             local_distance + step_length * 0.5 < cable->seglen[segment];
+             local_distance += step_length) {
+          f32 sag;
+          vertices[0].pos = cursor;
+          sag = NuSinApprox((i32)(NuFdiv(distance_along + local_distance,
+                                         cable->total_length) *
+                                  32768.0)) *
+                cable->slack;
+          vertices[0].pos.y -= sag;
+          fraction = NuFdiv(local_distance, cable->seglen[segment]);
+          fraction =
+              fraction * ground_end + (1.0f - fraction) * ground_start + 0.05f;
+          if (vertices[0].pos.y < fraction) {
+            vertices[0].pos.y = fraction;
+          }
           NuVecAdd(&cursor, &cursor, &step);
-          vtx[1].pos = cursor;
-          phase = NuFdiv(dist + local + step_len, c->total_length);
-          if (phase > 1.0f)
-            phase = 1.0f;
-          end_sag = NuSinApprox((i32)(phase * 32768.0)) * c->slack;
-          vtx[1].pos.y = cursor.y - end_sag;
-          ef = NuFdiv(local + step_len, c->seglen[i]);
-          floor_y = ef * ground_end + (1.0f - ef) * ground_start + 0.05f;
-          if (vtx[1].pos.y < floor_y)
-            vtx[1].pos.y = floor_y;
-          if (g_unk009c54b0 != 0)
-            FUN_005ffa50(&vtx[0].pos, &vtx[1].pos, 1.0f, g_unk00aca5b0, end_sag,
-                         end_sag, 10.0f, 5.0f);
-          else
-            NuRndrLine3d(vtx, g_unk00ab05a8, 0);
-          if (reach > acc) {
-            f32 d = NuVecDist(&vtx[1].pos, &vtx[0].pos, &delta);
-            f32 len = d;
-            if (d + acc >= reach) {
-              len = (d + acc - reach) / d;
-              NuVecScale(&delta, &delta, len);
-              NuVecAdd(&vtx[1].pos, &vtx[0].pos, &delta);
+          vertices[1].pos = cursor;
+          sag = NuFdiv(distance_along + local_distance + step_length,
+                       cable->total_length);
+          if (sag > 1.0f) {
+            sag = 1.0f;
+          }
+          sag = NuSinApprox((i32)(sag * 32768.0)) * cable->slack;
+          vertices[1].pos.y -= sag;
+          fraction =
+              NuFdiv(local_distance + step_length, cable->seglen[segment]);
+          fraction =
+              fraction * ground_end + (1.0f - fraction) * ground_start + 0.05f;
+          if (vertices[1].pos.y < fraction) {
+            vertices[1].pos.y = fraction;
+          }
+          if (g_unk009c54b0) {
+            FUN_005ffa50(&vertices[0].pos, &vertices[1].pos, 1.0f,
+                         g_unk00aca5b0, sag, sag, 10.0f, 5.0f);
+          } else {
+            NuRndrLine3d(vertices, g_unk00ab05a8, 0);
+          }
+          if (laser_along < laser_length) {
+            length = NuVecDist(&vertices[1].pos, &vertices[0].pos, &delta);
+            if (laser_along + length > laser_length) {
+              f32 scale = laser_along + length - laser_length;
+              scale = scale / length;
+              NuVecScale(&delta, &delta, scale);
+              NuVecAdd(&vertices[1].pos, &vertices[0].pos, &delta);
             }
+            laser_end.x = delta.x + vertices[0].pos.x;
+            laser_end.y = delta.y + vertices[0].pos.y;
+            laser_end.z = delta.z + vertices[0].pos.z;
             NuLgtLaser(g_unk009c57e4, 0.02f, g_unk00936134, g_unk00936138,
-                       &vtx[0].pos, &delta, 0xff808040, g_unk0093613c, len);
+                       &vertices[0].pos, &delta, 0xff808040, g_unk0093613c,
+                       length);
+            laser_along += length;
           }
           g_unk009c54a8++;
         }
-        dist += c->seglen[i];
+        distance_along += cable->seglen[segment];
       }
       AddVariableShotDebrisEffectTimed1(
-          ((CableDebrisC *)g_unk00960894->p138)->a->effect, &step, 100,
+          ((CableDebrisC *)g_unk00960894->p138)->a->effect, &laser_end, 100,
           g_unk00a95fe0, 0, 0, 0);
     }
   }

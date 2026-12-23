@@ -4618,10 +4618,6 @@ static void Jump_GetSpeeds(SpdView *o, f32 *pc, f32 *pa) {
 extern f32 FRAMETIME;
 extern f32 g_965614;
 extern f32 g_96560c;
-extern f32 g_8510a4;
-extern f32 g_851af4;
-extern f32 g_852288;
-extern f32 g_8570a4;
 extern u16 g_961b28;
 extern u16 g_961b2c;
 extern i32 g_9605b0;
@@ -4636,9 +4632,6 @@ extern i32 g_ace094;
 extern i32 g_ac7380;
 struct J2340Opp {
   i32 a, b, c, d;
-};
-struct J2340Req {
-  u32 w[0x27];
 };
 i32 Unk_AnimState(void *obj, f32 *out);
 i32 CollectMatching(void *model, i32 a, i32 b, i32 c, i16 *list, i32 n);
@@ -4659,484 +4652,579 @@ void SetWeaponOut(void *obj);
 void FastWeaponOut(GameObject_s *object, i32 force_sound);
 u16 GamePad_InputAngle(GameObject_s *object, GAMEPAD_s *pad);
 
-#define O(T, off) (*(T *)(o + (off)))
-#define R(T, off) (*(T *)(r + (off)))
 #define CLS (*(char **)(*(char **)(o + 0x54) + 0x24))
 
+// What the punch code (0x004c2340) reads, names after saga PunchCode.
+struct PunchRail {
+  char pad0[0xa70 - 0x0];
+  f32 side; // 0xa70
+  char pada74[0xa84 - 0xa74];
+};
+struct PunchRails {
+  PunchRail *rails; // 0x0
+  char pad4[0x6 - 0x4];
+  i16 count; // 0x6
+};
+struct PunchWorld {
+  char pad0[0x528c - 0x0];
+  PunchRails *rails; // 0x528c
+};
+struct PunchType {
+  char pad0[0x13c - 0x0];
+  u32 flags13c; // 0x13c
+  char pad140[0x148 - 0x140];
+  union {
+    u32 flags148;
+    struct {
+      u32 : 29;
+      u32 rail_fighter : 1;
+    };
+  };
+  u32 flags14c; // 0x14c
+};
+struct PunchData {
+  char pad0[0x24 - 0x0];
+  PunchType *type; // 0x24
+};
+struct PunchModel {
+  char pad0[0xc - 0x0];
+  void **anims; // 0xc
+};
+struct PunchPad {
+  char pad0[0x26 - 0x0];
+  u16 input_angle; // 0x26
+  f32 magnitude;   // 0x28
+};
+struct PunchMove {
+  char pad0[0x40 - 0x0];
+  f32 timer; // 0x40
+  char pad44[0x4c - 0x44];
+  f32 duration; // 0x4c
+  char pad50[0x5c - 0x50];
+  i32 target;   // 0x5c
+  i32 blowup;   // 0x60
+  i32 target_c; // 0x64
+  i32 target_d; // 0x68
+  char pad6c[0x70 - 0x6c];
+  i32 target_b; // 0x70
+  char pad74[0x84 - 0x74];
+  i16 animation; // 0x84
+  i16 queued;    // 0x86
+  u8 branch;     // 0x88
+  char pad89[0x8a - 0x89];
+  u8 input_latched; // 0x8a
+  char pad8b[0x8c - 0x8b];
+  u8 stage; // 0x8c
+  u8 b8d;   // 0x8d
+  u8 b8e;   // 0x8e
+  char pad8f[0x92 - 0x8f];
+  u8 b92;  // 0x92
+  u8 kind; // 0x93
+  char pad94[0x98 - 0x94];
+  union {
+    u32 flags;
+    struct {
+      u32 combo : 1;
+      u32 : 5;
+      u32 event_done : 1;
+      u32 behind : 1;
+      u32 : 22;
+      u32 hit_done : 1;
+    };
+  };
+};
+struct PunchObj {
+  char pad0[0x8 - 0x0];
+  u8 anim_packet[0x39 - 8]; // 0x08
+  u8 anim_blending;         // 0x39
+  char pad3a[0x50 - 0x3a];
+  PunchModel *model; // 0x50
+  PunchData *data;   // 0x54
+  char pad58[0x5a - 0x58];
+  u16 movement_angle; // 0x5a
+  char pad5c[0x1fc - 0x5c];
+  union {
+    u32 flags1fc;
+    struct {
+      u32 : 7;
+      u32 player : 1;
+    };
+  };
+  char pad200[0x24d - 0x200];
+  u8 ground_flags; // 0x24d
+  char pad24e[0x254 - 0x24e];
+  u8 draw_result; // 0x254
+  char pad255[0x94c - 0x255];
+  union {
+    PunchMove move; // 0x94c
+    struct {
+      char pad94c[0x9db - 0x94c];
+      i8 context; // 0x9db
+    };
+  };
+  char pad9e8[0x10f8 - 0x9e8];
+  f32 f10f8; // 0x10f8
+  char pad10fc[0x112c - 0x10fc];
+  PunchPad *pad; // 0x112c
+  char pad1130[0x1148 - 0x1130];
+  char *p1148; // 0x1148
+  char pad114c[0x11f0 - 0x114c];
+  f32 quick_shoot_timer; // 0x11f0
+  char pad11f4[0x130c - 0x11f4];
+  u32 flags130c; // 0x130c
+  union {
+    u32 flags1310;
+    struct {
+      u32 weapon_out : 1;
+    };
+  };
+  char pad1314[0x131d - 0x1314];
+  u8 b131d; // 0x131d
+  char pad131e[0x132b - 0x131e];
+  i8 combo_style; // 0x132b
+  char pad132c[0x1418 - 0x132c];
+  u32 flags1418; // 0x1418
+  char pad141c[0x1420 - 0x141c];
+  u8 use_action; // 0x1420
+  char pad1421[0x15b0 - 0x1421];
+  i16 character; // 0x15b0
+  char pad15b2[0x15c1 - 0x15b2];
+  u8 b15c1; // 0x15c1
+  char pad15c2[0x15c9 - 0x15c2];
+  u8 attack_override; // 0x15c9
+};
+
 // STUB: LEGOBATMAN 0x004c2340
-void FUN_004c2340(GameObject_s *obj, i32 a2, i32 a3, i32 a4, i32 a5, f32 a6) {
-  char *o = (char *)obj;
-  i32 big = (*(u32 *)(CLS + 0x148) >> 29) & 1;
-  char *world = (char *)WorldInfo_CurrentlyActive();
-  if (0.0f < O(f32, 0x11f0)) {
-    O(f32, 0x11f0) -= FRAMETIME;
+// Saga PunchCode.
+void FUN_004c2340(GameObject_s *obj, i32 pressed, i32 held, i32 require_target,
+                  i32 suppress_combo, f32 cooldown) {
+  PunchObj *object = (PunchObj *)obj;
+  WORLDINFO_s *world = WorldInfo_CurrentlyActive();
+  if (object->quick_shoot_timer > 0.0f) {
+    object->quick_shoot_timer -= FRAMETIME;
   }
-  f32 pa;
-  f32 pc;
-  f32 rng = g_965614;
-  Jump_GetSpeeds((SpdView *)o, &pc, &pa);
-  if (a4 != 0) {
-    a4 = (g_9c5a04 == 0 || O(u8, 0x1420) == 5) ? 1 : 2;
+  f32 punch_gap;
+  f32 punch_charge_gap;
+  f32 opponent_range = g_965614;
+  Jump_GetSpeeds((SpdView *)object, &punch_gap, &punch_charge_gap);
+  if (require_target != 0) {
+    require_target = g_9c5a04 != 0 && object->use_action != 5 ? 2 : 1;
   }
-  if (O(u8, 0x15c9) == 7) {
+  if (object->attack_override == 7) {
     return;
   }
-  if (O(u8, 0x1420) == 5) {
-    a2 = 1;
+  if (object->use_action == 5) {
+    pressed = 1;
   }
   i32 switched = 0;
-  J2340Opp opp;
-  i32 var14;
-  i32 var18;
-  i32 doReset;
+  J2340Opp opponent;
   i16 list[64];
-  if ((O(u32, 0x1fc) & 0x80) &&
-      (O(u8, 0x9db) == 0x26 || O(u8, 0x9db) == 0x76)) {
-    u8 cl = O(u8, 0x9df);
-    if ((cl == 0 || (cl == 1 && O(u8, 0x9d6) == 0)) && (O(u32, 0x9e4) & 0x40)) {
-      u16 id = O(u16, 0x9d0);
-      f32 p28 = *(f32 *)(O(char *, 0x112c) + 0x28);
-      bool call = false;
-      if (id == 0x56 || id == 0x111) {
-        if (0.0f < p28 || a2 != 0) {
-          call = true;
-        }
-      }
-      if (!call && cl == 1 && 0.0f < p28 && (g_9c34f8 == 0 || a3 == 0)) {
-        call = true;
-      }
-      if (call && Unk_AnimState(obj, 0)) {
-        O(u8, 0x9db) = 0xff;
-        switched = 1;
-      }
-    }
+  f32 duration;
+  if (object->player && (object->context == 0x26 || object->context == 0x76) &&
+      (object->move.kind == 0 ||
+       (object->move.kind == 1 && object->move.input_latched == 0)) &&
+      object->move.event_done &&
+      (((object->move.animation == 0x56 || object->move.animation == 0x111) &&
+        (object->pad->magnitude > 0.0f || pressed != 0)) ||
+       (object->move.kind == 1 && object->pad->magnitude > 0.0f &&
+        (g_9c34f8 == 0 || held == 0))) &&
+      Unk_AnimState(object, 0)) {
+    object->context = -1;
+    switched = 1;
   }
-  u8 cur = O(u8, 0x9db);
-  if (cur == 0x26 || cur == 0x76) {
-    f32 *fr = AnimPlaying((ANIMPACKET_s *)(o + 8), (i16)O(u16, 0x9d0), 1, 0);
-    if (fr == 0) {
+
+  if (object->context == 0x26 || object->context == 0x76) {
+    f32 *frame = AnimPlaying((ANIMPACKET_s *)object->anim_packet,
+                             object->move.animation, 1, 0);
+    if (frame == NULL) {
       return;
     }
-    if ((O(u8, 0x9d6) == 0 && a2 != 0) || O(u8, 0x9db) == 0x76) {
-      if (O(u32, 0x1fc) & 0x80) {
-        if (!(O(u32, 0x9e4) & 0x40) && O(f32, 0x998) < O(f32, 0x98c)) {
-          O(u8, 0x9d6) = 1;
+    if ((object->move.input_latched == 0 && pressed != 0) ||
+        object->context == 0x76) {
+      if (object->player) {
+        if (!object->move.event_done &&
+            !(object->move.timer <= object->move.duration)) {
+          object->move.input_latched = 1;
         } else {
-          O(u8, 0x9d6) = 2;
+          object->move.input_latched = 2;
         }
       } else {
-        O(u8, 0x9d6) = (u8)(qrand() / 0x8000 + 1);
+        object->move.input_latched = qrand() / 0x8000 + 1;
       }
     }
-    if (!(O(u32, 0x9e4) & 0x40000000)) {
-      f32 f = AnimListFrame((CHARACTERMODEL_s *)O(char *, 0x50),
-                            (i16)O(u16, 0x9d0), 3);
-      if (!(f < 1.0f) && !(*fr < f)) {
-        O(u32, 0x9e4) |= 0x40000000;
+    if (!object->move.hit_done) {
+      f32 hit_frame = AnimListFrame((CHARACTERMODEL_s *)object->model,
+                                    object->move.animation, 3);
+      if (hit_frame >= 1.0f && *frame >= hit_frame) {
+        object->move.hit_done = 1;
       }
     }
-    f32 val;
-    bool sub = true;
-    if (O(u8, 0x9df) == 1) {
-      if (O(u8, 0x9d6) == 0) {
-        sub = true;
-      } else {
-        f32 f = AnimListFrame((CHARACTERMODEL_s *)O(char *, 0x50),
-                              (i16)O(u16, 0x9d0), 3);
-        if (!(f < 1.0f) && !(*fr < f)) {
-          val = 0.0f;
-          sub = false;
-        } else if (!(O(f32, 0x998) < O(f32, 0x98c))) {
-          val = 0.0f;
-          sub = false;
+    f32 end_frame;
+    if ((object->move.kind == 1 && object->move.input_latched != 0 &&
+         (end_frame = AnimListFrame((CHARACTERMODEL_s *)object->model,
+                                    object->move.animation, 3)) >= 1.0f &&
+         *frame >= end_frame) ||
+        (object->move.input_latched != 0 &&
+         object->move.timer <= object->move.duration)) {
+      object->move.timer = 0.0f;
+    } else {
+      object->move.timer -= FRAMETIME;
+    }
+    if (object->move.timer <= 0.0f) {
+      if (object->context != g_9605b0) {
+        object->context = -1;
+      }
+      if (!object->move.event_done) {
+        FUN_0063a750(object, object->move.target, punch_gap, punch_charge_gap);
+      }
+      if (g_9c34f8 != 0 && object->context == -1 &&
+          object->move.input_latched == 0 && held != 0 && object->player &&
+          object->ground_flags != 0 &&
+          (object->data->type->flags13c & 0x20000000) != 0 &&
+          object->p1148 != NULL && object->p1148[0x189] == 0 &&
+          object->b15c1 > 0 && (object->flags1310 & 0x20) != 0 &&
+          object->draw_result != 0 && object->f10f8 > 0.0f) {
+        if (FUN_00401064(object)) {
+          object->flags130c |= 0x1000000;
         }
-      }
-    } else if (O(u8, 0x9d6) != 0 && !(O(f32, 0x998) < O(f32, 0x98c))) {
-      val = 0.0f;
-      sub = false;
-    }
-    if (sub) {
-      val = O(f32, 0x98c) - FRAMETIME;
-    }
-    O(f32, 0x98c) = val;
-    if (!(0.0f < O(f32, 0x98c))) {
-      if ((i8)O(u8, 0x9db) != g_9605b0) {
-        O(u8, 0x9db) = 0xff;
-      }
-      if (!(O(u32, 0x9e4) & 0x40)) {
-        FUN_0063a750(obj, O(i32, 0x9a8), pc, pa);
-      }
-      if (g_9c34f8 && O(u8, 0x9db) == 0xff && O(u8, 0x9d6) == 0 && a3 != 0 &&
-          (O(u32, 0x1fc) & 0x80) && O(u8, 0x24d) != 0 &&
-          (*(u32 *)(CLS + 0x13c) & 0x20000000) && O(char *, 0x1148) &&
-          O(char *, 0x1148)[0x189] == 0 && O(u8, 0x15c1) > 0 &&
-          (O(u32, 0x1310) & 0x20) && O(u8, 0x254) != 0 &&
-          0.0f < O(f32, 0x10f8)) {
-        if (FUN_00401064(obj)) {
-          O(u32, 0x130c) |= 0x1000000;
-        }
-      } else if (a5 == 0 && !(O(u32, 0x9e4) & 0x80) && O(u8, 0x9d8) < 2 &&
-                 O(u8, 0x9d6) != 0 && O(u8, 0x15c9) != 6) {
-        SelectOpponent(obj, rng, pa, 1, 0, &opp, 3);
-        if (a4 != 0 && opp.a == 0 && opp.b == 0) {
-          goto tail;
-        }
-        O(u8, 0x9d8)++;
-        doReset = 1;
-        if (O(u8, 0x9df) == 1) {
-          i32 n = FUN_0063acd0(obj, (i16)O(u16, 0x9d0), g_942cb0, 0x1a3, list,
-                               0x40);
-          if (n > 0) {
-            O(u16, 0x9d0) =
-                PickRandomExcluding_005e7660(list, n, (i16)O(u16, 0x9d0));
-            O(u8, 0x9d8) = 1;
-            if (O(u8, 0x9d9) < 0xff) {
-              O(u8, 0x9d9)++;
-            }
-            if (O(u8, 0x39) == 0) {
-              doReset = 0;
-            }
-          } else {
-            O(u8, 0x9db) = 0xff;
-          }
-        } else if (O(u32, 0x9e4) & 1) {
-          i32 arr[4];
-          i32 first;
-          arr[1] = -1;
-          arr[2] = -1;
-          arr[3] = -1;
-          if (O(u8, 0x9d8) == 1) {
-            if (O(u8, 0x9d6) == 2) {
-              O(u8, 0x9d4) = 2;
-              first = 1;
+      } else if (suppress_combo == 0 && !object->move.behind &&
+                 object->move.stage < 2 && object->move.input_latched != 0 &&
+                 object->attack_override != 6) {
+        SelectOpponent(object, opponent_range, punch_charge_gap, 1, 0,
+                       &opponent, 3);
+        if (require_target == 0 || opponent.a != 0 || opponent.b != 0) {
+          i32 reset = 1;
+          object->move.stage++;
+          if (object->move.kind == 1) {
+            i32 count = FUN_0063acd0(object, object->move.animation, g_942cb0,
+                                     0x1a3, list, 0x40);
+            if (count > 0) {
+              object->move.animation = PickRandomExcluding_005e7660(
+                  list, count, object->move.animation);
+              object->move.stage = 1;
+              if (object->move.b8d < 0xff) {
+                object->move.b8d++;
+              }
+              if (object->anim_blending == 0) {
+                reset = 0;
+              }
             } else {
-              O(u8, 0x9d4) = 1;
-              first = 2;
+              object->context = -1;
             }
-          } else {
-            if (O(u8, 0x9d4) == 2) {
-              O(u8, 0x9d4) = (O(u8, 0x9d6) == 2) + 5;
+          } else if (object->move.combo) {
+            i32 alternates[4];
+            alternates[1] = -1;
+            alternates[2] = -1;
+            alternates[3] = -1;
+            if (object->move.stage == 1) {
+              if (object->move.input_latched == 2) {
+                object->move.branch = 2;
+                alternates[0] = 1;
+              } else {
+                object->move.branch = 1;
+                alternates[0] = 2;
+              }
             } else {
-              O(u8, 0x9d4) = (O(u8, 0x9d6) == 2) + 3;
+              if (object->move.branch == 2) {
+                object->move.branch = (object->move.input_latched == 2) + 5;
+              } else {
+                object->move.branch = (object->move.input_latched == 2) + 3;
+              }
+              alternates[0] = 6;
+              alternates[1] = 5;
+              alternates[2] = 4;
+              alternates[3] = 3;
             }
-            first = 6;
-            arr[1] = 5;
-            arr[2] = 4;
-            arr[3] = 3;
+            object->move.animation = object->move.queued + object->move.branch;
+            if (object->model->anims[object->move.animation] == NULL) {
+              for (i32 i = 0; i < 4 && alternates[0] != -1; ++i) {
+                i32 animation = object->move.queued + alternates[i];
+                if (object->model->anims[animation] != NULL) {
+                  object->move.animation = animation;
+                  break;
+                }
+              }
+            }
+          } else if (object->move.stage == 1) {
+            object->move.animation =
+                object->move.animation == 0x10f ? 0x110 : 0x55;
+          } else {
+            object->move.animation =
+                object->move.animation == 0x110 ? 0x111 : 0x56;
           }
-          arr[0] = first;
-          O(u16, 0x9d0) = O(u8, 0x9d4) + O(u16, 0x9d2);
-          char *tbl = *(char **)(O(char *, 0x50) + 0xc);
-          if (((i32 *)tbl)[(i16)O(u16, 0x9d0)] == 0 && first != -1) {
-            for (i32 i = 0; i < 4 && first != -1; i++) {
-              i32 e = (i16)O(u16, 0x9d2) + arr[i];
-              if (((i32 *)tbl)[e] != 0) {
-                O(u16, 0x9d0) = (u16)e;
-                break;
+          if (object->model->anims[object->move.animation] != NULL) {
+            duration = AnimDuration(object->character, object->move.animation,
+                                    0.0f, 0.0f, 0);
+            if ((object->flags1418 & 0x20000) != 0) {
+              duration = 1.0f / g_96560c * duration;
+            }
+            if (duration > 0.0f) {
+              object->move.timer = duration;
+              object->move.target = opponent.a;
+              object->move.blowup = opponent.b;
+              object->move.target_c = opponent.c;
+              object->context = 0x26;
+              if (object->move.combo && object->move.stage < 2) {
+                object->move.duration = 0.2f;
+              } else {
+                object->move.duration = 0.0f;
+              }
+              object->move.event_done = 0;
+              object->move.timer += object->move.duration;
+              object->move.input_latched = 0;
+              if (reset != 0) {
+                ResetAnimPacket(object->anim_packet, -1);
+              }
+              if ((object->data->type->flags148 & 0x20000) == 0) {
+                FUN_005a0200(object);
+              }
+              if (object->move.target == 0 && object->move.blowup == 0) {
+                object->movement_angle = GamePad_InputAngle(
+                    (GameObject_s *)object, (GAMEPAD_s *)object->pad);
               }
             }
           }
-        } else if (O(u8, 0x9d8) == 1) {
-          O(u16, 0x9d0) = O(u16, 0x9d0) == 0x10f ? 0x110 : 0x55;
-        } else {
-          O(u16, 0x9d0) = O(u16, 0x9d0) == 0x110 ? 0x111 : 0x56;
         }
-        i32 *tbl2 = *(i32 **)(O(char *, 0x50) + 0xc);
-        if (tbl2[(i16)O(u16, 0x9d0)] != 0) {
-          f32 dur = AnimDuration((i16)O(u16, 0x15b0), (i16)O(u16, 0x9d0), 0.0f,
-                                 0.0f, 0);
-          if (O(u32, 0x1418) & 0x20000) {
-            dur = (1.0f / g_96560c) * dur;
-          }
-          if (0.0f < dur) {
-            O(f32, 0x98c) = dur;
-            O(i32, 0x9b0) = opp.c;
-            u32 fl = O(u32, 0x9e4);
-            O(u8, 0x9db) = 0x26;
-            O(i32, 0x9a8) = opp.a;
-            O(i32, 0x9ac) = opp.b;
-            f32 v = ((fl & 1) && O(u8, 0x9d8) < 2) ? g_851af4 : dur;
-            O(f32, 0x998) = v;
-            O(u32, 0x9e4) = fl & ~0x40;
-            O(u8, 0x9d6) = 0;
-            O(f32, 0x98c) = dur + O(f32, 0x998);
-            if (doReset) {
-              ResetAnimPacket((u8 *)(o + 8), -1);
-            }
-            if (!(*(u32 *)(CLS + 0x148) & 0x20000)) {
-              FUN_005a0200(obj);
-            }
-            if (O(i32, 0x9a8) == 0 && O(i32, 0x9ac) == 0) {
-              O(u16, 0x5a) = GamePad_InputAngle(obj, O(void *, 0x112c));
-            }
-          }
+      }
+      if (g_936e34 == 0 && object->context == -1) {
+        if ((object->flags1310 & 1) != 0) {
+          FastWeaponOut((GameObject_s *)object, 1);
         }
+        if (cooldown != 0.0f) {
+          object->quick_shoot_timer = cooldown;
+        }
+      }
+    } else if (!object->move.event_done) {
+      f32 hit_frame = AnimListFrame((CHARACTERMODEL_s *)object->model,
+                                    object->move.animation, 0);
+      if (hit_frame > 0.0f && *frame >= hit_frame) {
+        FUN_0063a750(object, object->move.target, punch_gap, punch_charge_gap);
+      }
+    }
+    return;
+  }
+
+  if (cooldown != 0.0f && object->quick_shoot_timer > 0.0f) {
+    object->quick_shoot_timer -= FRAMETIME;
+    return;
+  }
+  if (object->ground_flags == 0 && !object->data->type->rail_fighter) {
+    return;
+  }
+  if (object->context != -1 && object->context != g_9605b0 &&
+      object->context != g_9604bc &&
+      !(object->player && g_960534 != -1 && object->context == g_960534 &&
+        Unk_00607140(object, 0)) &&
+      !FUN_004019ba(object, 0x26)) {
+    return;
+  }
+  if (g_ace094 != 0 && require_target == 0 &&
+      (object->data->type->flags13c & 0x20000000) != 0 &&
+      (g_9c34f8 == 0 || !(object->pad->magnitude > 0.0f))) {
+    if (!((object->player && (object->flags1310 & 0x200) != 0) ||
+          (!object->player && pressed != 0))) {
+      return;
+    }
+  } else if (pressed == 0) {
+    return;
+  }
+
+  i32 previous_style = -1;
+  i32 toggle_style = 0;
+  SelectOpponent(object, opponent_range, punch_charge_gap, 1,
+                 object->use_action == 5, &opponent, 3);
+  if (g_960534 != -1 && object->context == g_960534) {
+    if (opponent.a == 0 && opponent.b == 0 && opponent.c == 0 &&
+        opponent.d == 0) {
+      return;
+    }
+    if (opponent.a == object->move.target ||
+        opponent.b == object->move.target_b) {
+      return;
+    }
+  }
+  if (opponent.a == 0 && !object->player && object->attack_override == 0 &&
+      object->use_action != 5) {
+    return;
+  }
+  PunchMove move = object->move;
+  move.b92 = 0xff;
+  move.b8e = 0;
+  if (opponent.b != 0 && (*(u8 *)(opponent.b + 0x122) & 0x10) != 0) {
+    move.animation = 3;
+  } else {
+    i32 count =
+        CollectMatching(object->model, g_942cb0, 0x1a3, 0x10, list, 0x40);
+    if (count > 0) {
+      move.animation = PickRandomExcluding_005e7660(list, count, -1);
+      move.kind = 1;
+      move.b8d = 1;
+      move.behind = 0;
+      move.stage = 0;
+    } else if (object->data->type->rail_fighter) {
+      i32 rail = Rail_GetRailId(((PunchWorld *)world)->rails, object);
+      if (rail < 0 || rail >= ((PunchWorld *)world)->rails->count) {
+        return;
+      }
+      if (object->pad->input_angle > 0x9555 &&
+          object->pad->input_angle < 0xeaaa) {
+        if (!(((PunchWorld *)world)->rails->rails[rail].side < -0.01f)) {
+          return;
+        }
+        move.animation = g_961b28;
+      } else if (object->pad->input_angle > 0x1555 &&
+                 object->pad->input_angle < 0x6aaa) {
+        if (!(((PunchWorld *)world)->rails->rails[rail].side > 0.01f)) {
+          return;
+        }
+        move.animation = g_961b2c;
+      } else {
+        return;
+      }
+      move.behind = g_9cb06c;
+      move.stage = 2;
+      move.kind = 0;
+    } else if (opponent.a != 0 && g_9cb06c != 0) {
+      move.behind = 1;
+      move.animation = 0x94;
+      move.kind = 0;
+      move.stage = 0;
+    } else if (opponent.b != 0 && g_ac7380 != 0) {
+      move.behind = 1;
+      move.animation = 0x94;
+      move.kind = 0;
+      move.stage = 0;
+    } else if (object->attack_override != 0) {
+      switch (object->attack_override) {
+      case 1:
+        move.animation = 0x51;
+        move.behind = 0;
+        move.stage = 2;
+        move.kind = 0;
+        break;
+      case 2:
+        move.animation = 0x55;
+        move.behind = 0;
+        move.stage = 2;
+        move.kind = 0;
+        break;
+      case 3:
+        move.animation = 0x56;
+        move.behind = 0;
+        move.stage = 2;
+        move.kind = 0;
+        break;
+      case 4:
+        move.behind = 1;
+        move.animation = 0x94;
+        move.kind = 0;
+        move.stage = 0;
+        break;
+      case 5:
+        move.animation = 0x64;
+        move.kind = 0;
+        break;
+      case 6:
+        FUN_0063a620(object);
+        return;
+      case 7:
+        return;
+      default:
+        move.kind = 0;
+        move.animation = 0x51;
+        move.behind = 0;
+        move.stage = 0;
+        break;
       }
     } else {
-      if (!(O(u32, 0x9e4) & 0x40)) {
-        f32 f = AnimListFrame((CHARACTERMODEL_s *)O(char *, 0x50),
-                              (i16)O(u16, 0x9d0), 0);
-        if (f <= 0.0f) {
-          return;
-        }
-        if (*fr < f) {
-          return;
-        }
-        FUN_0063a750(obj, O(i32, 0x9a8), pc, pa);
-      }
-      return;
+      previous_style = object->combo_style;
+      toggle_style = 1;
+      move.kind = 0;
+      move.animation = 0x51;
+      move.behind = 0;
+      move.stage = 0;
     }
-  tail:
-    if (g_936e34 == 0 && O(u8, 0x9db) == 0xff) {
-      if (O(u32, 0x1310) & 1) {
-        FastWeaponOut(obj, 1);
-      }
-      if (a6 != 0.0f) {
-        O(f32, 0x11f0) = a6;
+  }
+
+  move.combo = 0;
+  if (g_936e34 != 0 && (move.animation == 0x51 || move.animation == 0x10f) &&
+      move.stage == 0) {
+    PunchModel *model = object->model;
+    i32 has_first = model->anims[0x2e] != NULL;
+    i32 has_second = model->anims[0x35] != NULL;
+    if (has_first && has_second) {
+      object->combo_style = object->combo_style == 0;
+    } else if (has_first) {
+      object->combo_style = 0;
+    } else if (has_second) {
+      object->combo_style = 1;
+    } else {
+      object->combo_style = -1;
+    }
+    if (object->combo_style != -1) {
+      i32 selected = object->combo_style != 0 ? 0x35 : 0x2e;
+      if (model->anims[selected] != NULL) {
+        move.combo = 1;
+        move.queued = selected;
+        move.branch = 0;
+        move.animation = selected;
+        goto selected_animation;
       }
     }
+  }
+  if (toggle_style != 0) {
+    object->combo_style = previous_style == 0;
+    if (object->combo_style == 1 && object->model->anims[0x10f] != NULL) {
+      move.animation = 0x10f;
+    }
+  }
+selected_animation:
+  if (require_target == 2 && opponent.a == 0 && opponent.b != 0) {
     return;
   }
-  if (a6 != 0.0f && 0.0f < O(f32, 0x11f0)) {
-    O(f32, 0x11f0) -= FRAMETIME;
+  if (object->model->anims[move.animation] == NULL) {
     return;
   }
-  if (O(u8, 0x24d) == 0 && big == 0) {
+  if (require_target != 0 && opponent.a == 0 && opponent.b == 0) {
     return;
   }
-  if (cur != 0xff) {
-    i32 c = (i8)cur;
-    if (c != g_9605b0 && c != g_9604bc) {
-      if (!((O(u32, 0x1fc) & 0x80) && g_960534 != -1 && c == g_960534 &&
-            Unk_00607140(obj, 0))) {
-        if (!FUN_004019ba(obj, 0x26)) {
-          return;
-        }
-      }
-    }
+
+  duration = AnimDuration(object->character, move.animation, 0.0f, 0.0f, 0);
+  if ((object->flags1418 & 0x20000) != 0) {
+    duration = 1.0f / g_96560c * duration;
   }
-  {
-    bool go = a2 != 0;
-    if (g_ace094 && a4 == 0 && (*(u32 *)(CLS + 0x13c) & 0x20000000) &&
-        (g_9c34f8 == 0 || !(0.0f < *(f32 *)(O(char *, 0x112c) + 0x28)))) {
-      i32 b7 = (O(u32, 0x1fc) >> 7) & 1;
-      if (b7) {
-        if (O(u32, 0x1310) & 0x200) {
-          go = true;
-        } else {
-          return;
-        }
-      }
+  if (duration > 0.0f) {
+    if (object->context == 0x59) {
+      GameCam_Blend(0, 0.5f, duration, 1);
     }
-    if (!go) {
-      return;
+    object->move = move;
+    object->move.timer = duration;
+    object->move.event_done = 0;
+    object->move.hit_done = 0;
+    object->move.target = opponent.a;
+    object->move.blowup = opponent.b;
+    object->move.target_c = opponent.c;
+    object->move.target_d = opponent.d;
+    object->context = 0x26;
+    object->move.input_latched = 0;
+    f32 extra = object->move.combo ? 0.2f : 0.0f;
+    object->move.duration = extra;
+    if (!object->move.behind) {
+      object->move.timer = duration + extra;
     }
-  }
-  var14 = -1;
-  var18 = 0;
-  SelectOpponent(obj, rng, pa, 1, O(u8, 0x1420) == 5, &opp, 3);
-  if (g_960534 != -1 && (i8)O(u8, 0x9db) == g_960534) {
-    if (opp.a == 0 && opp.b == 0 && opp.c == 0 && opp.d == 0) {
-      return;
+    if (switched == 0 && (object->data->type->flags14c & 0x80) == 0) {
+      ResetAnimPacket(object->anim_packet, -1);
     }
-    if (opp.a == O(i32, 0x9a8) || opp.b == O(i32, 0x9bc)) {
-      return;
+    if ((object->data->type->flags148 & 0x20000) == 0) {
+      FUN_005a0200(object);
     }
-  }
-  if (opp.a == 0 && !(O(u32, 0x1fc) & 0x80) && O(u8, 0x15c9) == 0 &&
-      O(u8, 0x1420) != 5) {
-    return;
-  }
-  {
-    J2340Req req = *(J2340Req *)(o + 0x94c);
-    char *r = (char *)&req;
-    u16 ax;
-    R(u8, 0x92) = 0xff;
-    R(u8, 0x8e) = 0;
-    if (opp.b != 0 && (*(u8 *)(opp.b + 0x122) & 0x10)) {
-      ax = 3;
-      goto have_id;
-    }
-    {
-      i32 n =
-          CollectMatching(O(char *, 0x50), g_942cb0, 0x1a3, 0x10, list, 0x40);
-      if (n > 0) {
-        ax = (u16)PickRandomExcluding_005e7660(list, n, -1);
-        R(u8, 0x93) = 1;
-        R(u8, 0x8d) = 1;
-        R(u32, 0x98) &= ~0x80;
-        R(u8, 0x8c) = 0;
-        goto have_id;
-      }
-    }
-    if (big) {
-      char *lst = *(char **)(world + 0x528c);
-      i32 ri = Rail_GetRailId(lst, obj);
-      if (ri < 0 || ri >= *(i16 *)(lst + 6)) {
-        return;
-      }
-      u16 ang = *(u16 *)(O(char *, 0x112c) + 0x26);
-      f32 x = *(f32 *)(*(char **)lst + ri * 0xa84 + 0xa70);
-      if (ang > 0x9555 && ang < 0xeaaa) {
-        if (!(x < g_852288)) {
-          return;
-        }
-        ax = g_961b28;
-      } else if (ang > 0x1555 && ang < 0x6aaa) {
-        if (!(g_8570a4 < x)) {
-          return;
-        }
-        ax = g_961b2c;
-      } else {
-        return;
-      }
-      R(u32, 0x98) = (R(u32, 0x98) & ~0x80) | ((g_9cb06c << 7) & 0x80);
-      R(u8, 0x8c) = 2;
-      R(u8, 0x93) = 0;
-      goto have_id;
-    }
-    if (opp.a != 0 && g_9cb06c != 0) {
-      R(u32, 0x98) |= 0x80;
-      ax = 0x94;
-      R(u8, 0x93) = 0;
-      R(u8, 0x8c) = 0;
-      goto have_id;
-    }
-    if (opp.b != 0 && g_ac7380 != 0) {
-      R(u32, 0x98) |= 0x80;
-      ax = 0x94;
-      R(u8, 0x93) = 0;
-      R(u8, 0x8c) = 0;
-      goto have_id;
-    }
-    {
-      u8 al = O(u8, 0x15c9);
-      if (al != 0 && (u32)(al - 1) <= 6) {
-        switch (al) {
-        case 1:
-        case 2:
-        case 3:
-          ax = al == 1 ? 0x51 : al == 2 ? 0x55 : 0x56;
-          R(u32, 0x98) &= ~0x80;
-          R(u8, 0x8c) = 2;
-          R(u8, 0x93) = 0;
-          break;
-        case 4:
-          R(u32, 0x98) |= 0x80;
-          ax = 0x94;
-          R(u8, 0x93) = 0;
-          R(u8, 0x8c) = 0;
-          break;
-        case 5:
-          ax = 0x64;
-          R(u8, 0x93) = 0;
-          break;
-        case 6:
-          FUN_0063a620(obj);
-          return;
-        default:
-          return;
-        }
-      } else {
-        if (al == 0) {
-          var14 = (i8)O(u8, 0x132b);
-          var18 = 1;
-        }
-        R(u8, 0x93) = 0;
-        ax = 0x51;
-        R(u32, 0x98) &= ~0x80;
-        R(u8, 0x8c) = 0;
-      }
-    }
-  have_id:
-    R(u32, 0x98) &= ~1;
-    R(u16, 0x84) = ax;
-    if (g_936e34 && (ax == 0x51 || ax == 0x10f) && R(u8, 0x8c) == 0) {
-      char *tb = *(char **)(O(char *, 0x50) + 0xc);
-      bool s1 = *(i32 *)(tb + 0xb8) != 0;
-      bool s2 = *(i32 *)(tb + 0xd4) != 0;
-      if (s1) {
-        if (s2) {
-          O(u8, 0x132b) = (O(u8, 0x132b) == 0);
-        } else {
-          O(u8, 0x132b) = 0;
-        }
-      } else if (s2) {
-        O(u8, 0x132b) = 1;
-      } else {
-        O(u8, 0x132b) = 0xff;
-      }
-      u8 c2 = O(u8, 0x132b);
-      if (c2 != 0xff) {
-        i32 idx = (c2 != 0 ? 7 : 0) + 0x2e;
-        if (((i32 *)tb)[idx] != 0) {
-          R(u32, 0x98) |= 1;
-          R(u16, 0x86) = (u16)idx;
-          R(u8, 0x88) = 0;
-          ax = (u16)idx;
-          R(u16, 0x84) = ax;
-          goto id_done;
-        }
-      }
-    }
-    if (var18) {
-      u8 c3 = var14 == 0;
-      O(u8, 0x132b) = c3;
-      if (c3 == 1 && *(i32 *)(*(char **)(O(char *, 0x50) + 0xc) + 0x43c) != 0) {
-        ax = 0x10f;
-        R(u16, 0x84) = ax;
-      }
-    }
-  id_done:
-    if (a4 == 2 && opp.a == 0 && opp.b != 0) {
-      return;
-    }
-    i32 *tbl3 = *(i32 **)(O(char *, 0x50) + 0xc);
-    if (tbl3[(i16)ax] == 0) {
-      return;
-    }
-    if (a4 != 0 && opp.a == 0 && opp.b == 0) {
-      return;
-    }
-    f32 dur = AnimDuration((i16)O(u16, 0x15b0), (i16)ax, 0.0f, 0.0f, 0);
-    if (O(u32, 0x1418) & 0x20000) {
-      dur = (1.0f / g_96560c) * dur;
-    }
-    if (!(0.0f < dur)) {
-      return;
-    }
-    if (O(u8, 0x9db) == 0x59) {
-      GameCam_Blend(0, g_8510a4, dur, 1);
-    }
-    *(J2340Req *)(o + 0x94c) = req;
-    O(f32, 0x98c) = dur;
-    O(u32, 0x9e4) &= 0xbfffffbf;
-    O(i32, 0x9a8) = opp.a;
-    O(i32, 0x9ac) = opp.b;
-    O(i32, 0x9b0) = opp.c;
-    O(i32, 0x9b4) = opp.d;
-    O(u8, 0x9db) = 0x26;
-    O(u8, 0x9d6) = 0;
-    f32 v = (O(u32, 0x9e4) & 1) ? g_851af4 : dur;
-    O(f32, 0x998) = v;
-    if (!(O(u8, 0x9e4) & 0x80)) {
-      O(f32, 0x98c) = dur + O(f32, 0x998);
-    }
-    if (switched == 0 && !(*(u8 *)(CLS + 0x14c) & 0x80)) {
-      ResetAnimPacket((u8 *)(o + 8), -1);
-    }
-    if (!(*(u32 *)(CLS + 0x148) & 0x20000)) {
-      FUN_005a0200(obj);
-    }
-    if (*(u8 *)(CLS + 0x13c) & 0x20) {
-      O(u32, 0x1310) |= 1;
-      SetWeaponOut(obj);
-      return;
-    }
-    {
-      i32 b = ((O(u32, 0x130c) & 0x80000) || O(u8, 0x131d) == 1) ? 1 : 0;
-      O(u32, 0x1310) = (O(u32, 0x1310) & ~1u) | b;
-      SetWeaponIn(obj);
+    if ((object->data->type->flags13c & 0x20) != 0) {
+      object->flags1310 |= 1;
+      SetWeaponOut(object);
+    } else {
+      object->weapon_out =
+          (object->flags130c & 0x80000) != 0 || object->b131d == 1;
+      SetWeaponIn((GameObject_s *)object);
     }
   }
 }
