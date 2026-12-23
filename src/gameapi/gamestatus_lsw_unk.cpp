@@ -291,8 +291,11 @@ void Unk_InlineUser_Hs_0064c310(f32 *v, i32 i) {
 }
 
 // Status stage and packet, at the offsets this file's functions use.
+struct StatusPacket64;
 struct StatusStage64 {
-  char pad0[0xc];
+  void (*draw_callback)(StatusStage64 *stage, StatusPacket64 *packet,
+                        i32 current);
+  char pad4[0xc - 4];
   i32 type;
   char pad10[0x1c - 0x10];
   u8 shown;
@@ -303,7 +306,9 @@ struct StatusStage64 {
 };
 struct RUMBLE_PACKET_RESOURCE;
 struct StatusPacket64 {
-  char pad0[0x20];
+  char pad0[0x10];
+  void (*draw_background_callback)(StatusPacket64 *packet);
+  char pad14[0x20 - 0x14];
   void *area;
   char pad24[0x30 - 0x24];
   char rumble0[0x14];
@@ -318,7 +323,8 @@ struct StatusPacket64 {
   u8 mission;
   char padb4[0xbc - 0xb4];
   u32 flags;
-  char padc0[0xc2 - 0xc0];
+  u8 status_flags; // 0xc0
+  char padc1[0xc2 - 0xc1];
   u8 minikit_current; // 0xc2
   u8 minikit_max;
   u8 minikit_count; // 0xc4
@@ -1950,6 +1956,241 @@ void FUN_0064fa60(StatusPacket64 *packet, f32 position, i32 alpha) {
     f32 previous_y = (f64)y - (f64)0.15f;
     FUN_006c2fd0(previous, 0.0f, previous_y, 1.0f, 0.7f, 0.7f, 0.7f, 0, 255,
                  255, 255, (u8)alpha >> 1);
+  }
+}
+
+// GLOBAL: LEGOBATMAN 0x009d5850
+extern const char *g_pcStringTable[40];
+// GLOBAL: LEGOBATMAN 0x009d58f0
+extern i32 g_pcStringsInit;
+// GLOBAL: LEGOBATMAN 0x00a95834
+extern i16 *g_unk00a95834;
+// GLOBAL: LEGOBATMAN 0x00966b88
+extern f32 g_unk00966b88;
+// GLOBAL: LEGOBATMAN 0x00966b8c
+extern f32 g_unk00966b8c;
+// GLOBAL: LEGOBATMAN 0x0099e3cc
+extern f32 g_unk0099e3cc;
+// GLOBAL: LEGOBATMAN 0x0099e3c4
+extern f32 g_unk0099e3c4;
+// GLOBAL: LEGOBATMAN 0x00ad6974
+extern i32 menu_flash;
+// GLOBAL: LEGOBATMAN 0x00ad7314
+extern f32 menu_pulsate;
+// GLOBAL: LEGOBATMAN 0x00ad7355
+extern u8 g_unk00ad7355;
+// GLOBAL: LEGOBATMAN 0x0099e3d7
+extern u8 g_unk0099e3d7;
+// GLOBAL: LEGOBATMAN 0x0099e3d8
+extern u8 g_unk0099e3d8;
+// GLOBAL: LEGOBATMAN 0x0099e3d9
+extern u8 g_unk0099e3d9;
+// GLOBAL: LEGOBATMAN 0x00ad7356
+extern u8 g_unk00ad7356;
+// GLOBAL: LEGOBATMAN 0x0099e3da
+extern u8 g_unk0099e3da;
+// GLOBAL: LEGOBATMAN 0x00ad7351
+extern u8 g_unk00ad7351;
+// GLOBAL: LEGOBATMAN 0x0099e3d2
+extern u8 g_unk0099e3d2;
+// GLOBAL: LEGOBATMAN 0x0099e3d3
+extern u8 g_unk0099e3d3;
+// GLOBAL: LEGOBATMAN 0x00ad12a4
+extern f32 g_unk00ad12a4;
+// GLOBAL: LEGOBATMAN 0x00966b60
+extern f32 g_unk00966b60;
+// GLOBAL: LEGOBATMAN 0x00966b64
+extern f32 g_unk00966b64;
+// GLOBAL: LEGOBATMAN 0x00966b68
+extern f32 g_unk00966b68;
+// GLOBAL: LEGOBATMAN 0x0096772c
+extern i32 g_unk0096772c;
+// GLOBAL: LEGOBATMAN 0x00a95ff0
+extern f32 g_unk00a95ff0;
+// GLOBAL: LEGOBATMAN 0x00966b44
+extern f32 g_unk00966b44;
+extern f32 g_unk00a96020;
+extern f32 g_unk00a97d70;
+extern i32 g_unk0085ad44;
+extern i32 g_unk00ab0950;
+extern i32 g_unk0096030c;
+extern i32 g_unk00ad1a10;
+extern u32 g_unk00ad18a8;
+void PCInitStrings(void);
+float NuFmod(float a, float b);
+void NuRndrEndScene(void);
+extern "C" void NuRndrBeginScene(i32 hint);
+extern "C" void Text3D(char *text, f32 x, f32 y, f32 z, f32 x_scale,
+                       f32 y_scale, f32 z_scale, u32 alignment, u8 red,
+                       u8 green, u8 blue);
+i32 DrawPanel3DObjectNoAlpha(f32 x, f32 y, f32 z, f32 scale_x, f32 scale_y,
+                             f32 scale_z, u16 rotate_x, u16 rotate_y,
+                             u16 rotate_z, nuhspecial_s *special,
+                             i32 rotate_order);
+
+static inline char *PCString64(i32 id) {
+  if (g_pcStringsInit == 0) {
+    PCInitStrings();
+  }
+  return (char *)g_pcStringTable[id];
+}
+
+// FUNCTION: LEGOBATMAN 0x0064fca0
+void FUN_0064fca0(void) {
+  if (g_unk0085ad44 != 0) {
+    return;
+  }
+  g_unk00ad12a4 = -1.0f;
+  memset(g_unk00ad15b0, 0, sizeof(StatusMiniKitCache64) * 10);
+  if (g_unk00ab0950 != 0) {
+    if (g_unk00ab0950 != 1 || g_unk0096030c == 0 || g_unk00a97d70 != 0.0f) {
+      return;
+    }
+    char *labels[2];
+    labels[0] = TTab[*g_unk00a95834];
+    labels[1] = PCString64(1);
+    f32 y = g_unk00966b8c - g_unk0099e3cc * 0.5;
+    for (i32 option = 0; option < 2; ++option) {
+      i32 red;
+      i32 green;
+      i32 blue;
+      if (option == g_unk00ad1a10) {
+        if (menu_flash != 0) {
+          red = g_unk00ad7355;
+          green = g_unk0099e3d7;
+          blue = g_unk0099e3d8;
+        } else {
+          red = g_unk0099e3d9;
+          green = g_unk00ad7356;
+          blue = g_unk0099e3da;
+        }
+        if (menu_pulsate > 0.0f) {
+          red = (i32)(g_unk00ad7355 * menu_pulsate +
+                      g_unk0099e3d9 * (1.0f - menu_pulsate));
+          green = (i32)(g_unk0099e3d7 * menu_pulsate +
+                        g_unk00ad7356 * (1.0f - menu_pulsate));
+          blue = (i32)(g_unk0099e3d8 * menu_pulsate +
+                       g_unk0099e3da * (1.0f - menu_pulsate));
+        }
+      } else {
+        red = g_unk00ad7351;
+        green = g_unk0099e3d2;
+        blue = g_unk0099e3d3;
+      }
+      Text3D(labels[option], g_unk00966b88, y, 1.0f, g_unk0099e3c4,
+             g_unk0099e3c4, g_unk0099e3c4, 0, red, green, blue);
+      y += g_unk0099e3cc;
+    }
+    return;
+  }
+  if (g_unk00a97d70 > 0.0f) {
+    return;
+  }
+  StatusPacket64 &packet = *(StatusPacket64 *)&g_unk00ad18a8;
+  if (packet.status_flags != 0) {
+    NuRndrEndScene();
+    NuRndrBeginScene(1);
+    if (packet.draw_background_callback != NULL) {
+      packet.draw_background_callback(&packet);
+    }
+    NuRndrEndScene();
+    NuRndrBeginScene(1);
+    if (g_unk00ad12bc != -1 && g_unk00ad12b8 != -1 &&
+        packet.stage->step == g_unk00ad12bc &&
+        packet.current == g_unk00ad12b8) {
+      f32 duration;
+      if (g_unk00ad12bc == 4) {
+        if (packet.stage->step_time >= 5.5f) {
+          goto draw_stages;
+        }
+        duration = 5.5f;
+      } else {
+        duration = packet.stage->f28;
+      }
+      u16 rotation = (u16)(NuFmod(g_unk00a95ff0, 4.0f) * 0.25f * 65536.0f);
+      u16 tilt = (u16)(NuSinApprox(rotation * 2) * 1820.0f);
+      f32 quarter = duration * 0.25f;
+      f32 three_quarters = duration * 0.75f;
+      f32 alpha;
+      if (packet.stage->step_time < quarter) {
+        alpha =
+            NuSinApprox((i32)(packet.stage->step_time / quarter * 16384.0f));
+      } else if (packet.stage->step_time < three_quarters) {
+        alpha = 1.0f;
+      } else {
+        alpha = NuSinApprox(
+            (i32)((1.0f - (packet.stage->step_time - three_quarters) /
+                              (duration - three_quarters)) *
+                  16384.0f));
+      }
+      f32 scale = g_unk00966b68 * alpha;
+      DrawPanel3DObjectNoAlpha(
+          g_unk00966b60, g_unk00966b64, 1.0f, scale, scale, scale, tilt,
+          rotation, 0,
+          (nuhspecial_s *)&((StatusWorldObjects64 *)g_unk00960894)
+              ->objects[g_unk0096772c],
+          2);
+      FUN_006c2fd0((char *)"+1", g_unk00966b60, g_unk00966b64 - 0.15f, 1.0f,
+                   0.5f, 0.5f, 0.5f, 0, 255, 0, 255, (u8)(alpha * 128.0f));
+    }
+  draw_stages:
+    for (i32 i = 0; ((StatusStage64 *)g_unk00ad1880)[i].type != -1; i++) {
+      StatusStage64 *stage = &((StatusStage64 *)g_unk00ad1880)[i];
+      if (stage->draw_callback != NULL) {
+        if (stage == packet.stage) {
+          packet.stage->draw_callback(packet.stage, &packet, 1);
+        } else {
+          stage->draw_callback(stage, &packet, 0);
+        }
+      }
+    }
+    f32 alpha;
+    if (packet.stage->type == 0xb) {
+      return;
+    }
+    if (packet.stage->type == 0xc) {
+      alpha = 0.0f;
+    } else if (packet.stage->type == 0xa) {
+      if (packet.stage->step_time < 1.0f) {
+        alpha = 1.0f - packet.stage->step_time;
+      } else {
+        alpha = 0.0f;
+      }
+    } else if (packet.stage->type == 0x13) {
+      if (packet.stage->step == 0) {
+        alpha = 1.0f;
+      } else if (packet.stage->step_time < 1.0f) {
+        alpha = 1.0f - packet.stage->step_time;
+      } else {
+        f32 fade_start = packet.stage->f28 - 1.0;
+        if (packet.stage->step_time >= fade_start) {
+          alpha = (packet.stage->step_time - fade_start) /
+                  (packet.stage->f28 - fade_start);
+        } else {
+          alpha = 0.0f;
+        }
+      }
+    } else {
+      alpha = 1.0f;
+    }
+    if (g_unk00ad127c > 0.0f) {
+      FUN_0064e720((Obj64e720 *)&packet, g_unk00ad1258,
+                   g_unk00ad12a4 >= 0.0f ? g_unk00ad12a4 : alpha);
+    }
+  } else {
+    char time[256];
+    f32 remaining = g_unk00966b44 - g_unk00a96020;
+    if (remaining < 0.0f) {
+      remaining = 0.0f;
+    }
+    Text_MakeTime(remaining, 0, 0, 0, time);
+    Text3D(
+        time,
+        NuSinApprox((u16)(NuFmod(g_unk00a96020, 0.432f) / 0.432f * 65536.0f)) *
+            0.01f,
+        NuSinApprox((u16)(NuFmod(g_unk00a96020, 0.5f) * 2.0f * 65536.0f)) *
+            0.01f,
+        1.0f, 1.0f, 1.0f, 1.0f, 0, 255, 191, 0);
   }
 }
 
