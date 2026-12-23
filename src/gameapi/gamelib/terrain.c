@@ -345,7 +345,8 @@ void NewScanRot(NUVEC *position, i32 terrain_mask);
 void ScanTerrainHandel(i32 terrain_mask, i16 *handle);
 i32 HitPoly(f32 primary_start, f32 primary_end, f32 secondary_start,
             f32 secondary_end, TERRAIN_SHAPE *surface);
-void SkinPlatform(TERRAIN_GROUP *group, u8 *stream, PLATSKININFO *info);
+void SkinPlatform(TERRAIN_GROUP *group, TERRAIN_SKIN_STREAM *output,
+                  PLATSKININFO *info);
 void TerrainSkinPrepareGroup(i32 group_index, u8 *output, PLATSKININFO *info);
 f32 NewCast(NUVEC *position, f32 height_above, f32 roof_range);
 
@@ -2027,34 +2028,21 @@ NUVEC *TerrainSkin(NUVEC *result, PLATSKININFO *info, NUVEC *position,
 
 extern i32 SkinFlipTab[8];
 
-// STUB: LEGOBATMAN 0x00566b60
-void SkinPlatform(TERRAIN_GROUP *group, u8 *stream, PLATSKININFO *info) {
-  TERRAIN_SKIN_STREAM *output = (TERRAIN_SKIN_STREAM *)stream;
+// FUNCTION: LEGOBATMAN 0x00566b60
+void SkinPlatform(TERRAIN_GROUP *group, TERRAIN_SKIN_STREAM *output,
+                  PLATSKININFO *info) {
   TERRAIN_SKIN_STREAM *input;
   TERRAIN_SKIN_STREAM *cursor;
   TERRAIN_SHAPE *source;
   TERRAIN_SHAPE *polygon;
-  NUVEC *p;
   NUVEC transformed;
-  NUVEC4 a;
-  NUVEC4 b;
-  NUVEC cross0;
-  NUVEC cross1;
   i32 count;
   i32 vertex;
-  f32 z;
-  f32 min_x;
-  f32 min_y;
-  f32 min_z;
-  f32 max_x;
-  f32 max_y;
-  f32 max_z;
-  f32 pmin_x;
-  f32 pmin_y;
-  f32 pmin_z;
-  f32 pmax_x;
-  f32 pmax_y;
-  f32 pmax_z;
+  NUVEC4 edges[4];
+  NUVEC min;
+  NUVEC max;
+  NUVEC pmin;
+  NUVEC pmax;
   if (CurTerr == NULL) {
     return;
   }
@@ -2066,8 +2054,8 @@ void SkinPlatform(TERRAIN_GROUP *group, u8 *stream, PLATSKININFO *info) {
   while (input->kind >= 0) {
     cursor->kind = input->kind;
     cursor->count = input->count;
-    min_x = min_y = min_z = 123456789.0f;
-    max_x = max_y = max_z = -123456789.0f;
+    min.x = min.y = min.z = 123456789.0f;
+    max.x = max.y = max.z = -123456789.0f;
     count = input->count;
     source = input->polygons;
     polygon = cursor->polygons;
@@ -2077,112 +2065,103 @@ void SkinPlatform(TERRAIN_GROUP *group, u8 *stream, PLATSKININFO *info) {
       } else {
         vertex = 3;
       }
-      pmin_x = pmin_y = pmin_z = 123456789.0f;
+      pmin.x = pmin.y = pmin.z = 123456789.0f;
       *polygon = *source;
-      pmax_x = pmax_y = pmax_z = -123456789.0f;
-      for (p = &polygon->vectors[vertex]; vertex >= 0; --vertex, --p) {
-        *p = *TerrainSkin(
+      pmax.x = pmax.y = pmax.z = -123456789.0f;
+      for (; vertex >= 0; --vertex) {
+        polygon->vectors[vertex] = *TerrainSkin(
             &transformed, info,
             &source->vectors[SkinFlipTab[vertex + info->mirrored * 4]], -1.0f,
             info->flags);
-        p->x = p->x - info->matrix->m30;
-        p->y = p->y - info->matrix->m31;
-        p->z = p->z - info->matrix->m32;
-        z = p->z;
-        if (p->x < min_x) {
-          min_x = p->x;
+        polygon->vectors[vertex].x -= info->matrix->m30;
+        polygon->vectors[vertex].y -= info->matrix->m31;
+        polygon->vectors[vertex].z -= info->matrix->m32;
+        if (polygon->vectors[vertex].x < min.x) {
+          min.x = polygon->vectors[vertex].x;
         }
-        if (p->x > max_x) {
-          max_x = p->x;
+        if (polygon->vectors[vertex].x > max.x) {
+          max.x = polygon->vectors[vertex].x;
         }
-        if (p->y < min_y) {
-          min_y = p->y;
+        if (polygon->vectors[vertex].y < min.y) {
+          min.y = polygon->vectors[vertex].y;
         }
-        if (p->y > max_y) {
-          max_y = p->y;
+        if (polygon->vectors[vertex].y > max.y) {
+          max.y = polygon->vectors[vertex].y;
         }
-        if (z < min_z) {
-          min_z = z;
+        if (polygon->vectors[vertex].z < min.z) {
+          min.z = polygon->vectors[vertex].z;
         }
-        if (z > max_z) {
-          max_z = z;
+        if (polygon->vectors[vertex].z > max.z) {
+          max.z = polygon->vectors[vertex].z;
         }
-        if (p->x < pmin_x) {
-          pmin_x = p->x;
+        if (polygon->vectors[vertex].x < pmin.x) {
+          pmin.x = polygon->vectors[vertex].x;
         }
-        if (p->x > pmax_x) {
-          pmax_x = p->x;
+        if (polygon->vectors[vertex].x > pmax.x) {
+          pmax.x = polygon->vectors[vertex].x;
         }
-        if (p->y < pmin_y) {
-          pmin_y = p->y;
+        if (polygon->vectors[vertex].y < pmin.y) {
+          pmin.y = polygon->vectors[vertex].y;
         }
-        if (p->y > pmax_y) {
-          pmax_y = p->y;
+        if (polygon->vectors[vertex].y > pmax.y) {
+          pmax.y = polygon->vectors[vertex].y;
         }
-        if (z < pmin_z) {
-          pmin_z = z;
+        if (polygon->vectors[vertex].z < pmin.z) {
+          pmin.z = polygon->vectors[vertex].z;
         }
-        if (z > pmax_z) {
-          pmax_z = z;
+        if (polygon->vectors[vertex].z > pmax.z) {
+          pmax.z = polygon->vectors[vertex].z;
         }
       }
-      polygon->min_x = pmin_x - 0.05f;
-      polygon->min_y = pmin_y - 0.05f;
-      polygon->min_z = pmin_z - 0.05f;
-      polygon->max_x = pmax_x + 0.05f;
-      polygon->max_y = pmax_y + 0.05f;
-      polygon->max_z = pmax_z + 0.05f;
+      polygon->min_x = pmin.x - (f64)0.05f;
+      polygon->min_y = pmin.y - (f64)0.05f;
+      polygon->min_z = pmin.z - (f64)0.05f;
+      polygon->max_x = pmax.x + (f64)0.05f;
+      polygon->max_y = pmax.y + (f64)0.05f;
+      polygon->max_z = pmax.z + (f64)0.05f;
       if (source->normals[1].y < 65535.0) {
-        a.x = polygon->vectors[1].x - polygon->vectors[3].x;
-        a.y = polygon->vectors[1].y - polygon->vectors[3].y;
-        a.z = polygon->vectors[1].z - polygon->vectors[3].z;
-        b.x = polygon->vectors[2].x - polygon->vectors[3].x;
-        b.y = polygon->vectors[2].y - polygon->vectors[3].y;
-        b.z = polygon->vectors[2].z - polygon->vectors[3].z;
+        edges[0].x = polygon->vectors[1].x - polygon->vectors[3].x;
+        edges[0].y = polygon->vectors[1].y - polygon->vectors[3].y;
+        edges[0].z = polygon->vectors[1].z - polygon->vectors[3].z;
+        edges[1].x = polygon->vectors[2].x - polygon->vectors[3].x;
+        edges[1].y = polygon->vectors[2].y - polygon->vectors[3].y;
+        edges[1].z = polygon->vectors[2].z - polygon->vectors[3].z;
+        polygon->normals[1] =
+            TerCrossProduct((NUVEC *)&edges[0], (NUVEC *)&edges[1]);
         {
-          f32 length;
-          f32 inverse;
-          cross1.x = a.y * b.z - a.z * b.y;
-          cross1.y = a.z * b.x - a.x * b.z;
-          cross1.z = a.x * b.y - a.y * b.x;
-          polygon->normals[1] = cross1;
-          length = NuFsqrt(polygon->normals[1].x * polygon->normals[1].x +
-                           polygon->normals[1].y * polygon->normals[1].y +
-                           polygon->normals[1].z * polygon->normals[1].z);
-          inverse = NuFdiv(1.0f, length);
-          polygon->normals[1].x = polygon->normals[1].x * inverse;
-          polygon->normals[1].y = polygon->normals[1].y * inverse;
-          polygon->normals[1].z = polygon->normals[1].z * inverse;
+          f32 length = NuFsqrt(polygon->normals[1].x * polygon->normals[1].x +
+                               polygon->normals[1].y * polygon->normals[1].y +
+                               polygon->normals[1].z * polygon->normals[1].z);
+          f32 inverse = NuFdiv(1.0f, length);
+          polygon->normals[1].x *= inverse;
+          polygon->normals[1].y *= inverse;
+          polygon->normals[1].z *= inverse;
         }
       }
-      a.x = polygon->vectors[2].x - polygon->vectors[0].x;
-      a.y = polygon->vectors[2].y - polygon->vectors[0].y;
-      a.z = polygon->vectors[2].z - polygon->vectors[0].z;
-      b.x = polygon->vectors[1].x - polygon->vectors[0].x;
-      b.y = polygon->vectors[1].y - polygon->vectors[0].y;
-      b.z = polygon->vectors[1].z - polygon->vectors[0].z;
+      edges[0].x = polygon->vectors[2].x - polygon->vectors[0].x;
+      edges[0].y = polygon->vectors[2].y - polygon->vectors[0].y;
+      edges[0].z = polygon->vectors[2].z - polygon->vectors[0].z;
+      edges[1].x = polygon->vectors[1].x - polygon->vectors[0].x;
+      edges[1].y = polygon->vectors[1].y - polygon->vectors[0].y;
+      edges[1].z = polygon->vectors[1].z - polygon->vectors[0].z;
+      polygon->normals[0] =
+          TerCrossProduct((NUVEC *)&edges[0], (NUVEC *)&edges[1]);
       {
-        f32 length;
-        f32 inverse;
-        cross0.x = a.y * b.z - a.z * b.y;
-        cross0.y = a.z * b.x - a.x * b.z;
-        cross0.z = a.x * b.y - a.y * b.x;
-        polygon->normals[0] = cross0;
-        length = NuFsqrt(polygon->normals[0].x * polygon->normals[0].x +
-                         polygon->normals[0].y * polygon->normals[0].y +
-                         polygon->normals[0].z * polygon->normals[0].z);
-        inverse = NuFdiv(1.0f, length);
-        polygon->normals[0].x = polygon->normals[0].x * inverse;
-        polygon->normals[0].y = polygon->normals[0].y * inverse;
-        polygon->normals[0].z = polygon->normals[0].z * inverse;
+        f32 length = NuFsqrt(polygon->normals[0].x * polygon->normals[0].x +
+                             polygon->normals[0].y * polygon->normals[0].y +
+                             polygon->normals[0].z * polygon->normals[0].z);
+        f32 inverse = NuFdiv(1.0f, length);
+        polygon->normals[0].x *= inverse;
+        polygon->normals[0].y *= inverse;
+        polygon->normals[0].z *= inverse;
       }
       ++source;
       ++polygon;
     }
-    cursor->min_x = min_x - 0.05f;
-    cursor->max_x = max_x + 0.05f;
-    cursor->min_z = min_z - 0.05f;
-    cursor->max_z = max_z + 0.05f;
+    cursor->min_x = min.x - (f64)0.05f;
+    cursor->max_x = max.x + (f64)0.05f;
+    cursor->min_z = min.z - (f64)0.05f;
+    cursor->max_z = max.z + (f64)0.05f;
     input = (TERRAIN_SKIN_STREAM *)source;
     cursor = (TERRAIN_SKIN_STREAM *)polygon;
   }
@@ -2248,8 +2227,10 @@ void TerrainSkinAllocate(TERRAIN_GROUP *group) {
     group->data = infos[-1 - group->scene_index].terrain_data;
     infos[-1 - group->scene_index].cache_slot = (i16)selected;
     records[selected].skin_index = -1 - group->scene_index;
-    SkinPlatform(group, PlatSkinMem + PlatSkinMaxSize * selected,
-                 &infos[-(group->scene_index + 1)]);
+    SkinPlatform(
+        group,
+        (TERRAIN_SKIN_STREAM *)(PlatSkinMem + PlatSkinMaxSize * selected),
+        &infos[-(group->scene_index + 1)]);
   }
   SkinMemInfo[selected].last_use = TerrainUpadteCnt;
 }
