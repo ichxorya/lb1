@@ -223,9 +223,9 @@ struct Unk_00492d80_s {
 void Unk_00492d80_s::Set(f32 v) { value = v; }
 
 // FUNCTION: LEGOBATMAN 0x00492d90
-void Unk00492d90::SetFromSin(f32 s) {
+inline void Unk00492d90::SetFromSin(f32 s) {
   // The original's NuASin returns i16 here; the header copy returns i32.
-  i16 a = 0x4000 - ((i16 (*)(f32))NuASin)(s);
+  i16 a = 0x4000 - ((i16(*)(f32))NuASin)(s);
   angle = (f32)a * 0.0054931640625;
   one = 1.0f;
 }
@@ -240,7 +240,7 @@ struct Unk00492cb0 {
 };
 
 // FUNCTION: LEGOBATMAN 0x00492cb0
-void Unk00492cb0::SetPos(const f32 *v) {
+inline void Unk00492cb0::SetPos(const f32 *v) {
   Vec3Tmp_492cb0 t;
   t.x = v[0];
   t.y = v[1];
@@ -258,7 +258,7 @@ struct Unk00492d00 {
 };
 
 // FUNCTION: LEGOBATMAN 0x00492d00
-void Unk00492d00::SetPos(const f32 *v) {
+inline void Unk00492d00::SetPos(const f32 *v) {
   Vec3Tmp_492cb0 t;
   t.x = v[0];
   t.y = v[1];
@@ -288,7 +288,7 @@ struct Unk_00492e10_s {
 Unk_00492e10_s *Unk_00492e10_s::Get() { return this; }
 
 // FUNCTION: LEGOBATMAN 0x00492e40
-bool Hub_AnyCustomiserSlotState2() {
+i32 Hub_AnyCustomiserSlotState2() {
   return Customiser_GetSlotState_00610300(0) == 2 ||
          Customiser_GetSlotState_00610300(1) == 2;
 }
@@ -309,7 +309,6 @@ i32 Unk_00492ea0(void) { return 1; }
 
 // FUNCTION: LEGOBATMAN 0x00492ec0
 void FUN_00492ec0(i32 a, i32 b) {
-  f32 zero = 0.0f;
   if (a == 0) {
     g_unk009cf57c = 0;
     g_unk009cf578 = 0;
@@ -325,9 +324,9 @@ void FUN_00492ec0(i32 a, i32 b) {
       return;
     }
   } else {
-    m_noFocusCameraTime = zero;
+    m_noFocusCameraTime = 0.0f;
   }
-  GameCam_Blend(g_unk0095f624, 1.2f, zero, 1);
+  GameCam_Blend(g_unk0095f624, 1.2f, 0.0f, 1);
   g_unk009cf574 = b;
   g_unk009cf570 = a;
 }
@@ -643,10 +642,6 @@ static void FUN_00493470(WORLDINFO_s *world) {
     }
   }
 }
-
-// Keeps FUN_00493470 alive and static until its caller (0x0049ed00) is in this
-// file.
-void Unk_InlineUser_00493470(WORLDINFO_s *world) { FUN_00493470(world); }
 
 // FUNCTION: LEGOBATMAN 0x004935c0
 void FUN_004935c0() {
@@ -4951,7 +4946,7 @@ void FUN_0049e860(i32 mode) {
     NuVec4Copy(&src.x, &out.x);
     NuVecNorm((nuvec_s *)&src, (nuvec_s *)&src);
     src.w = 1.0f;
-    i32 a = (i16)(0x4000 - ((i16 (*)(f32))NuASin)(src.x));
+    i32 a = (i16)(0x4000 - ((i16(*)(f32))NuASin)(src.x));
     i32 yaw = (src.z < 0.0f ? 1 : -1) * a + (i >= 2 ? 0 : 0x8000);
     slots[i].obj->u246 = yaw;
     slots[i].obj->facing_angle = yaw;
@@ -4974,6 +4969,770 @@ void FUN_0049e860(i32 mode) {
     pos.z += off.z;
     slots[i].obj->position = *(nuvec_s *)&pos;
   }
+}
+
+struct HubAreaAnchor {
+  u8 pad0[0x1c];
+  nuvec_s position; // 0x1c
+};
+struct HubAreaAnchorRef {
+  HubAreaAnchor *anchor;
+};
+// HubAreaInfo_Get's entries, 0x40 bytes each.
+struct HubUpdateArea {
+  char *area; // 0x00
+  u8 pad4[0x20 - 4];
+  HubResetAreaData *areadata; // 0x20
+  HubResetGizRef *gizmo;      // 0x24
+  nuhspecial_s special;       // 0x28
+  HubGizmoEntry *buildit;     // 0x34
+  HubAreaAnchorRef *anchor;   // 0x38
+  u8 pad3c[0x40 - 0x3c];
+};
+// HubEpisodeInfo_Get's entries, 0x3c bytes each.
+struct HubUpdateEpisode {
+  i16 episode; // 0x00
+  u16 output;  // 0x02
+  u8 pad4[0x14 - 4];
+  u8 b14; // 0x14
+  u8 pad15[0x18 - 0x15];
+  struct AreaList00648de0 *areas; // 0x18
+  HubResetGizRef *gizmo;          // 0x1c
+  nuhspecial_s special;           // 0x20
+  u8 pad2c[0x3c - 0x2c];
+};
+struct HubLight {
+  u8 pad0[4];
+  u8 on; // 0x04
+  u8 pad5[0x30 - 5];
+  f32 f30;
+  f32 f34;
+  u8 pad38[0x48 - 0x38];
+  nuvec_s colour; // 0x48
+};
+struct HubUpdateView9114 {
+  u8 pad0[0x28];
+  f32 f28;
+};
+struct HubCustomiserSlot {
+  i32 words[15];
+};
+struct HubAreaFlagsEntry {
+  u8 pad0[0x7c];
+  u32 flags; // 0x7c
+  u8 pad80[0xbc - 0x80];
+};
+struct HubPlayerPad {
+  u8 pad0[4];
+  i32 held; // 0x04
+  u8 pad8[0x28 - 8];
+  f32 stick; // 0x28
+};
+
+struct MISSIONSYS;
+struct DOOR_s;
+struct GIZBUILDIT;
+struct CustomiserOwnerView;
+struct ShopArg;
+struct GIZMOSYS_s;
+
+// GLOBAL: LEGOBATMAN 0x00859ed0
+extern const nuvec_s g_unk00859ed0;
+// GLOBAL: LEGOBATMAN 0x00859ee0
+extern const nuvec_s g_unk00859ee0;
+// GLOBAL: LEGOBATMAN 0x0093ea2c
+extern i32 HubTrueJediTypeAlpha;
+// GLOBAL: LEGOBATMAN 0x0093ea6c
+extern f32 g_unk0093ea6c;
+// GLOBAL: LEGOBATMAN 0x0093f928
+static f32 g_unk0093f928 = 1.0f;
+// GLOBAL: LEGOBATMAN 0x0095fd2c
+extern nuvec_s g_unk0095fd2c;
+// GLOBAL: LEGOBATMAN 0x00960684
+extern i32 g_unk00960684[2];
+// GLOBAL: LEGOBATMAN 0x00963898
+extern i32 last_hub_area;
+// GLOBAL: LEGOBATMAN 0x009c5a00
+extern i32 g_unk009c5a00;
+// GLOBAL: LEGOBATMAN 0x009c90b0
+extern f32 g_unk009c90b0;
+// GLOBAL: LEGOBATMAN 0x009c9114
+extern HubUpdateView9114 *g_unk009c9114;
+// GLOBAL: LEGOBATMAN 0x009c9118
+extern i32 g_unk009c9118;
+// GLOBAL: LEGOBATMAN 0x009c912c
+extern f32 g_unk009c912c;
+// GLOBAL: LEGOBATMAN 0x009c917c
+extern f32 g_unk009c917c;
+// GLOBAL: LEGOBATMAN 0x009c96ec
+extern i32 g_unk009c96ec;
+// GLOBAL: LEGOBATMAN 0x009c9fc0
+extern HubSpecialView *g_unk009c9fc0;
+// GLOBAL: LEGOBATMAN 0x009cae74
+extern i32 g_unk009cae74;
+// GLOBAL: LEGOBATMAN 0x009cae78
+extern i32 g_unk009cae78;
+// GLOBAL: LEGOBATMAN 0x009cca6c
+extern f32 g_unk009cca6c;
+// GLOBAL: LEGOBATMAN 0x009cca7c
+extern f32 g_unk009cca7c;
+// GLOBAL: LEGOBATMAN 0x009ccaa8
+extern f32 g_unk009ccaa8;
+// GLOBAL: LEGOBATMAN 0x009ccac8
+extern f32 g_unk009ccac8;
+// GLOBAL: LEGOBATMAN 0x009ccbe4
+extern f32 g_unk009ccbe4;
+// GLOBAL: LEGOBATMAN 0x009ccc28
+extern f32 g_unk009ccc28;
+// GLOBAL: LEGOBATMAN 0x009ccd14
+extern i32 g_unk009ccd14;
+// GLOBAL: LEGOBATMAN 0x00ab0904
+extern i32 COMPLETIONPOINTS;
+// GLOBAL: LEGOBATMAN 0x00ab3984
+extern GameObject_s *player2;
+// GLOBAL: LEGOBATMAN 0x00aca82c
+extern u8 g_unk00aca82c;
+// GLOBAL: LEGOBATMAN 0x00aca82e
+extern u8 g_unk00aca82e;
+// GLOBAL: LEGOBATMAN 0x00aca82f
+extern u8 g_unk00aca82f;
+// GLOBAL: LEGOBATMAN 0x00aca830
+extern u8 g_unk00aca830;
+// GLOBAL: LEGOBATMAN 0x00aca840
+extern f32 g_unk00aca840;
+// GLOBAL: LEGOBATMAN 0x00aca848
+extern f32 g_unk00aca848;
+// GLOBAL: LEGOBATMAN 0x00aca84c
+extern f32 g_unk00aca84c;
+// GLOBAL: LEGOBATMAN 0x00aca850
+extern f32 g_unk00aca850;
+// GLOBAL: LEGOBATMAN 0x00aca890
+extern f32 g_unk00aca890;
+// GLOBAL: LEGOBATMAN 0x00acad64
+extern i32 g_unk00acad64;
+// GLOBAL: LEGOBATMAN 0x00acb6a8
+extern i32 g_unk00acb6a8;
+// GLOBAL: LEGOBATMAN 0x00acb6b0
+extern i32 g_unk00acb6b0;
+// GLOBAL: LEGOBATMAN 0x00acb6d8
+extern i32 g_unk00acb6d8;
+// GLOBAL: LEGOBATMAN 0x00acb6dc
+extern i32 g_unk00acb6dc;
+// GLOBAL: LEGOBATMAN 0x00acd7f8
+extern MISSIONSYS *MissionSys;
+// GLOBAL: LEGOBATMAN 0x00ad11c4
+extern i32 g_unk00ad11c4;
+
+extern "C" nuvec_s *NuSpecialGetDrawPos(nuhspecial_s *sp);
+void NuVecMtxRotate(nuvec_s *out, nuvec_s *v, numtx_s *m);
+void NuVecRotateY(nuvec_s *v, nuvec_s *v0, i32 a);
+void NuVecAdd(nuvec_s *out, nuvec_s *a, nuvec_s *b);
+float NuVecXZDistSqr(nuvec_s *a, nuvec_s *b, nuvec_s *d);
+i32 FUN_0060cf50(i32 id);
+void FUN_006158f0(WORLDINFO_s *world, DOOR_s *door, GameObject_s *object,
+                  i32 mode);
+i32 NewPlayerCharacter(char *object, i32 id, i32 old_id, i32 unused);
+i32 ParticlesPerSecond(f32 particles_per_second, f32 frame_time);
+void FUN_00636890(nuvec_s *pos, i32 d, i32 type, i32 b, i32 e);
+i32 MenuAutosaveBusyCheck(void);
+void FUN_00426510(void);
+u32 Hub_CanStartMenu(u32 mask, u32 *out);
+struct HUBEPISODEINFO *HubEpisodeInfo_FindNearestMapToPlayers(u32 players);
+struct HUBEPISODEINFO *HubEpisodeInfo_FindFromEpisodeIndex(i32 index);
+i32 FUN_004e5ae0(ShopArg *a);
+i32 FUN_004ef7a0(i32 a);
+void FUN_004ec9e0(ShopArg *a);
+WORLDINFO_s *WorldInfo_CurrentlyActive(void);
+i32 CustomiserEntryLoaded(CustomiserOwnerView *o);
+i32 CustomiserCharactersLoaded();
+i32 FUN_00612dd0(void);
+void PcInput_SetCtrlStringPlayer(signed char v);
+u8 *Unk_0060ff90(i32 idx, i32 saved);
+void FUN_006130b0(CustomiserOwnerView *o);
+i32 Missions_PartyAvailable(MISSIONSYS *ms);
+int Episode_CountOpenAreas(struct AreaList00648de0 *list, int *num_done);
+i32 HubAreaInfo_IsAreaOpen(WORLDINFO_s *world, HUBAREAINFO *info);
+extern "C" void PlaySfxAndSetPitch(char *name, NUVEC *position, f32 pitch);
+GIZBUILDIT *FUN_005cac90(WORLDINFO_s *world, GameObject_s *player, i32 mode);
+
+#define HUB_SAVE_AREA(area, field)                                             \
+  (*(u8 *)(g_unk009c59cc + (area) * 12 + 0x77d8 + (field)))
+#define HUB_IS_PLAYER(object) ((object) != 0 && ((object)->flags1fc & 0x80))
+
+// Per-frame update of the hub (Batcave / Arkham) level.
+// STUB: LEGOBATMAN 0x0049ed00
+void Hub_Update(WORLDINFO_s *world) {
+  u32 start_mask = 0;
+  i32 menu = GetMenuID();
+  HubUpdateArea *areas = (HubUpdateArea *)HubAreaInfo_Get();
+  HubUpdateEpisode *episodes = (HubUpdateEpisode *)HubEpisodeInfo_Get();
+  i32 i;
+  i32 active;
+  f32 target;
+  u32 can;
+  nuvec_s position;
+  int num_done;
+
+  if ((void *)world->current_level == g_unk009ca7a4) {
+    if (NuSpecialExistsFn(&g_unk009ca438[0]) && g_unk009c9754 != 0) {
+      numtx_s *mtx = NuSpecialGetDrawMtx(&g_unk009ca438[0]);
+      nuvec_s direction = g_unk0095fd2c;
+      NuVecMtxRotate(&direction, &direction, mtx);
+      nuvec_s *origin = NuSpecialGetDrawPos(&g_unk009ca438[0]);
+      ((Unk00492d90 *)g_unk009c9754)->SetFromSin(0.82f);
+      HubLight *light = (HubLight *)g_unk009c9754;
+      light->f30 = 5.0f;
+      light->f34 = 10.0f;
+      ((Unk00492cb0 *)light)->SetPos(&origin->x);
+      light->colour = g_unk00859ee0;
+      ((Unk00492d00 *)light)->SetPos(&direction.x);
+      light->on = 1;
+    }
+    if (NuSpecialExistsFn(&g_unk009ca438[1]) && g_unk009c9758 != 0) {
+      numtx_s *mtx = NuSpecialGetDrawMtx(&g_unk009ca438[1]);
+      nuvec_s direction = g_unk0095fd2c;
+      NuVecMtxRotate(&direction, &direction, mtx);
+      nuvec_s *origin = NuSpecialGetDrawPos(&g_unk009ca438[1]);
+      ((Unk00492d90 *)g_unk009c9758)->SetFromSin(0.82f);
+      HubLight *light = (HubLight *)g_unk009c9758;
+      light->f30 = 5.0f;
+      light->f34 = 10.0f;
+      ((Unk00492cb0 *)light)->SetPos(&origin->x);
+      light->colour = g_unk00859ee0;
+      ((Unk00492d00 *)light)->SetPos(&direction.x);
+      light->on = 1;
+    }
+  }
+  if ((void *)world->current_level == g_unk009ca7b4) {
+    i32 id = GetMenuID();
+    i32 in_hub_menu = 0;
+    if (id == 0xd || id == 0xc || id == 0xe || id == 0xf || id == 0x11 ||
+        id == 0x12 || id == 0x13 || id == 0x10 || id == 8) {
+      in_hub_menu = 1;
+    }
+    if (in_hub_menu) {
+      g_unk0093f928 -= FRAMETIME;
+    } else {
+      g_unk0093f928 += FRAMETIME;
+    }
+    if (NuSpecialExistsFn(&g_unk009ca438[0]) && g_unk009c9754 != 0) {
+      numtx_s *mtx = NuSpecialGetDrawMtx(&g_unk009ca438[0]);
+      nuvec_s direction = g_unk0095fd2c;
+      nuvec_s colour = g_unk00859ed0;
+      NuVecMtxRotate(&direction, &direction, mtx);
+      nuvec_s *origin = NuSpecialGetDrawPos(&g_unk009ca438[0]);
+      colour.x = g_unk0093f928 * 0.7f;
+      colour.y = g_unk0093f928 * 0.0f;
+      colour.z = g_unk0093f928 * 0.0f;
+      ((Unk00492d90 *)g_unk009c9754)->SetFromSin(0.93f);
+      HubLight *light = (HubLight *)g_unk009c9754;
+      light->f30 = 20.0f;
+      light->f34 = 40.0f;
+      ((Unk00492cb0 *)light)->SetPos(&origin->x);
+      light->colour = colour;
+      ((Unk00492d00 *)light)->SetPos(&direction.x);
+      if (g_unk0093f928 > 0.0f) {
+        light->on = 1;
+        if (g_unk0093f928 > 1.0f) {
+          g_unk0093f928 = 1.0f;
+        }
+      } else {
+        light->on = 0;
+        if (g_unk0093f928 < 0.0f) {
+          g_unk0093f928 = 0.0f;
+        }
+      }
+    }
+    if (NuSpecialExistsFn(&g_unk009ca438[1]) && g_unk009c9758 != 0) {
+      numtx_s *mtx = NuSpecialGetDrawMtx(&g_unk009ca438[1]);
+      nuvec_s direction = g_unk0095fd2c;
+      nuvec_s colour = g_unk00859ed0;
+      NuVecMtxRotate(&direction, &direction, mtx);
+      nuvec_s *origin = NuSpecialGetDrawPos(&g_unk009ca438[1]);
+      colour.x = g_unk0093f928 * 0.7f;
+      colour.y = g_unk0093f928 * 0.0f;
+      colour.z = g_unk0093f928 * 0.0f;
+      ((Unk00492d90 *)g_unk009c9758)->SetFromSin(0.93f);
+      HubLight *light = (HubLight *)g_unk009c9758;
+      light->f30 = 20.0f;
+      light->f34 = 40.0f;
+      ((Unk00492cb0 *)light)->SetPos(&origin->x);
+      light->colour = colour;
+      ((Unk00492d00 *)light)->SetPos(&direction.x);
+      if (g_unk0093f928 > 0.0f) {
+        light->on = 1;
+        if (g_unk0093f928 > 1.0f) {
+          g_unk0093f928 = 1.0f;
+        }
+      } else {
+        light->on = 0;
+        if (g_unk0093f928 < 0.0f) {
+          g_unk0093f928 = 0.0f;
+        }
+      }
+    }
+  }
+  if (g_unk009c9114 != 0) {
+    g_unk009c9114->f28 = -1.0f;
+    if (g_unk00acb6c8 != 0 && g_unk00acb6c8->inner != 0) {
+      if (GetMenuID() == 0x10 || FUN_0060cf50(0x10)) {
+        g_unk009c9114->f28 = (f32)g_unk00acb6c8->inner->episode;
+      }
+    }
+  }
+  if (g_unk009c9720 != 0) {
+    g_unk009c9724 += FRAMETIME;
+    i32 mode = g_unk009c9720 == 1 ? 2 : 1;
+    FUN_00492ec0(mode, g_unk009c9724 > 0.7f);
+    if (g_unk009c9724 > 2.0f) {
+      FUN_006158f0((WORLDINFO_s *)WORLD, (DOOR_s *)g_unk009c9728, 0, 1);
+      FUN_00492ec0(g_unk009c9720 == 1 ? 1 : 2, 1);
+      i32 *pair = g_unk009c9720 == 1 ? g_unk00960684 : g_unk0096068c;
+      NewPlayerCharacter((char *)Player[0], pair[0], Player[0]->type15b0, 0);
+      NewPlayerCharacter((char *)Player[1], pair[1], Player[0]->type15b0, 0);
+      PlayerID[0] = Player[0]->type15b0;
+      PlayerID[1] = Player[1]->type15b0;
+      g_unk009c9720 = 0;
+    }
+  } else if (g_unk009cf570 != 0) {
+    g_unk009c9724 += FRAMETIME;
+    if (g_unk009c9724 > 3.0f) {
+      FUN_00492ec0(0, 0);
+    }
+  }
+  if (g_unk009c5a00 != 0 &&
+      *(u16 *)(g_unk009c59cc + 0x7bd4) >= COMPLETIONPOINTS &&
+      ParticlesPerSecond(3.0f, FRAMETIME) > 0) {
+    i32 who = 0;
+    if (player2 != 0 && qrand() < 0x8000) {
+      who = 1;
+    }
+    f32 chance = qrand() * (1.0f / 65535.0f);
+    i32 value;
+    if (chance < 0.05f) {
+      value = 10000;
+    } else if (chance < 0.15f) {
+      value = 1000;
+    } else if (chance < 0.575f) {
+      value = 100;
+    } else {
+      value = 10;
+    }
+    position.x = 0.0f;
+    position.y = qrand() * (1.0f / 65535.0f) + 0.21f;
+    position.z = qrand() * (1.0f / 65535.0f) + 0.5f;
+    NuVecRotateY(&position, &position, qrand());
+    NuVecAdd(&position, &position, &Player[who]->upper_position);
+    FUN_00636890(&position, 0, value, 0, 0);
+  }
+  if (g_unk009c975c == 0) {
+    HubBuildits_Update();
+    g_unk009c975c += 1;
+  }
+  if (MenuAutosaveBusyCheck()) {
+    g_unk009cca6c = 0.0f;
+    g_unk009ccaa8 = 0.0f;
+    g_unk009ccac8 = 0.0f;
+    g_unk009c96e8 = 1.0f;
+  } else if (menu == 0xc || menu == 0xd || menu == 0xe || menu == 0xf) {
+    g_unk009c96e8 = 1.0f;
+  }
+  HubTrueJediTypeAlpha =
+      (i32)(NuSinApprox((u16)(i32)((f64)(NuFmod(g_unk00a95ff8, 0.5f) * 2.0f) *
+                                   65536.0)) *
+                16.0 +
+            80.0);
+  if (menu == 8) {
+    g_unk009c9110 = 1.0f;
+  } else if (g_unk009c9110 > 0.0f) {
+    g_unk009c9110 -= FRAMETIME * 0.333f;
+    if (g_unk009c9110 < 0.0f) {
+      g_unk009c9110 = 0.0f;
+    }
+  }
+  g_unk009c96dc = SeekLinearF(g_unk009c96dc, g_unk009c96e0, FRAMETIME * 20.0f);
+  if (g_unk009c96dc == g_unk009c96e0) {
+    g_unk009c96e0 = qrand() * (1.0f / 65535.0f) * 2.0f - 1.0f;
+  }
+  if (g_unk009c96e8 > 0.0f) {
+    g_unk009c96e8 -= FRAMETIME;
+  }
+  FUN_00426510();
+
+  can = Hub_CanStartMenu(0x8000000, 0);
+  g_unk00acb6d8 = 0;
+  if (g_unk00aca82d) {
+    if (!can) {
+      g_unk00aca82d = 0;
+    }
+  } else if (g_unk00aca844 > 0.0f) {
+    g_unk00aca844 -= FRAMETIME;
+  } else if (GetMenuID() == -1 && can) {
+    Unk_004988f0((Hub4988f0Obj *)HubEpisodeInfo_FindNearestMapToPlayers(can));
+  }
+
+  if (g_unk00acb6c0 != 0) {
+    start_mask |= 0x1000000;
+  }
+  if (g_unk009ccd14 != 0) {
+    if (FUN_004e5ae0((ShopArg *)world)) {
+      g_unk009cca7c = 1.0f;
+    }
+    can = 0;
+  } else if (g_unk00acb6c0 != 0) {
+    can = 1;
+  } else {
+    can = Hub_CanStartMenu(0xf1000000, &start_mask);
+  }
+  if (g_unk00aca82c) {
+    if (!can) {
+      g_unk00aca82c = 0;
+    }
+  } else if (g_unk00aca840 > 0.0f) {
+    if (!MenuAutosaveBusyCheck()) {
+      g_unk00aca840 -= FRAMETIME;
+    }
+  } else if (GetMenuID() == -1 && can &&
+             (FUN_004ef7a0(-1) || (start_mask & 0x1000000))) {
+    char *active_world = (char *)WorldInfo_CurrentlyActive();
+    g_unk009ccd14 = 1;
+    if (active_world != 0 && *(void **)(active_world + 0x53c4) != 0) {
+      memcpy(*(void **)(active_world + 0x53c4), g_unk009c59cc, 0x7e18);
+    }
+    FUN_0060cfb0();
+    Hint_CancelCurrent();
+    NewMenuBatte(0xd, -1, -1);
+    g_unk009ccbe4 = 0.0f;
+    g_unk009ccc28 = 1.0f;
+    g_unk009cae78 = 0;
+    g_unk009cae74 = 0;
+  }
+  FUN_004ec9e0((ShopArg *)world);
+
+  if (CustomiserEntryLoaded((CustomiserOwnerView *)world) &&
+      CustomiserCharactersLoaded()) {
+    can = Hub_CanStartMenu(0x10, 0);
+  } else {
+    can = 0;
+  }
+  if (g_unk00aca830) {
+    if (!can) {
+      g_unk00aca830 = 0;
+    }
+  } else if (g_unk00aca850 > 0.0f) {
+    if (!MenuAutosaveBusyCheck()) {
+      g_unk00aca850 -= FRAMETIME;
+    }
+  } else if ((GetMenuID() == -1 && can && !Hub_AnyCustomiserSlotState2()) ||
+             FUN_00612dd0()) {
+    if (Player[0]->flags1fc & 0x80) {
+      PcInput_SetCtrlStringPlayer(0);
+    } else {
+      PcInput_SetCtrlStringPlayer(1);
+    }
+    *(HubCustomiserSlot *)Unk_0060ff90(0, 1) =
+        *(HubCustomiserSlot *)(g_unk009c59cc + 0x7be8);
+    *(HubCustomiserSlot *)Unk_0060ff90(1, 1) =
+        *(HubCustomiserSlot *)(g_unk009c59cc + 0x7c24);
+    FUN_0060cfb0();
+    NewMenuBatte(0xc, -1, -1);
+    Hint_CancelCurrent();
+    g_unk00acad64 = 0;
+  }
+  FUN_006130b0((CustomiserOwnerView *)world);
+
+  if (Missions_PartyAvailable(0)) {
+    can = Hub_CanStartMenu(0x4000000, 0);
+  } else {
+    can = 0;
+  }
+  if (g_unk00aca82f) {
+    if (!can) {
+      g_unk00aca82f = 0;
+    }
+  } else if (g_unk00aca84c > 0.0f) {
+    if (!MenuAutosaveBusyCheck()) {
+      g_unk00aca84c -= FRAMETIME;
+    }
+  } else if (GetMenuID() == -1 && can) {
+    FUN_0060cfb0();
+    NewMenuBatte(8, -1, -1);
+    Hint_CancelCurrent();
+  }
+
+  active = -1;
+  if (g_unk00a97d70 != 0.0f) {
+    g_unk00acb6a8 = -1;
+    g_unk00acb6ac = 0.0f;
+  } else {
+    i = 0;
+    if (episodes != 0) {
+      i32 episode;
+      for (; (episode = episodes[i].episode) != -1; i++) {
+        if (episodes[i].gizmo != 0 &&
+            GizmoGetOutput(world->gizmoSys2b0c, (GIZMO_s *)episodes[i].gizmo,
+                           episodes[i].output, 0)) {
+          active = episode;
+          if (episode == 0x64) {
+            Episode_CountOpenAreas(0, -1);
+            if (EpCompleteCount == 0) {
+              active = -1;
+            }
+          }
+          break;
+        }
+      }
+      if (g_unk00aca890 > 0.0f) {
+        active = -1;
+      } else {
+        for (i = 0; i < 8; i++) {
+          if (Player[i] != 0 &&
+              (Player[i]->b9db == 0x3c || Player[i]->b9db == 0x3b ||
+               *(i32 *)((char *)Player[i] + 0x1158) != 0)) {
+            active = -1;
+            break;
+          }
+        }
+      }
+      for (i = 0; (episode = episodes[i].episode) != -1; i++) {
+        HubUpdateEpisode *entry = &episodes[i];
+        if (entry->gizmo != 0 && entry->gizmo->obj != 0) {
+          if (episode != active && active != -1) {
+            entry->gizmo->obj->flags |= 0x4000;
+          } else if (entry->b14 != 0 || Episode_CountOpenAreas(episode, -1)) {
+            entry->gizmo->obj->flags &= ~0x4000;
+          }
+        }
+      }
+      if (Missions_PartyAvailable(MissionSys)) {
+        HubUpdateEpisode *entry =
+            (HubUpdateEpisode *)HubEpisodeInfo_FindFromEpisodeIndex(0x65);
+        if (entry != 0) {
+          entry->b14 = 1;
+          NuSpecialSetVisibility(&entry->special, 1);
+        }
+      }
+      FUN_00493470(world);
+      if (g_unk00acb6ac == 0.0f) {
+        g_unk00acb6a8 = active;
+      }
+      target = g_unk00acb6a8 != -1 && g_unk00acb6a8 == active ? 1.0f : 0.0f;
+      g_unk00acb6ac = SeekLinearF(g_unk00acb6ac, target, FRAMETIME * 2.0f);
+    }
+  }
+
+  active = -1;
+  if (areas != 0) {
+    for (i = 0; i < g_unk00ad11c4; i++) {
+      HubUpdateEpisode *entry =
+          (HubUpdateEpisode *)HubEpisodeInfo_FindFromEpisodeIndex(i);
+      if (entry != 0) {
+        Episode_CountOpenAreas(entry->areas, &num_done);
+      }
+    }
+    for (i = 0; areas[i].area != 0; i++) {
+      if (areas[i].areadata != 0 && areas[i].gizmo != 0 &&
+          GizmoGetOutput(world->gizmoSys2b0c, (GIZMO_s *)areas[i].gizmo, 1,
+                         0)) {
+        active = areas[i].areadata->area;
+        break;
+      }
+    }
+    i = 0;
+    if (active != -1) {
+      for (; areas[i].area != 0; i++) {
+        if (areas[i].gizmo != 0 && areas[i].areadata != 0 &&
+            areas[i].areadata->area != active) {
+          areas[i].gizmo->obj->flags |= 0x4000;
+        }
+      }
+    } else {
+      for (; areas[i].area != 0; i++) {
+        if (areas[i].gizmo != 0 &&
+            HubAreaInfo_IsAreaOpen(world, (HUBAREAINFO *)&areas[i])) {
+          areas[i].gizmo->obj->flags &= ~0x4000;
+          if (NuSpecialExistsFn(&areas[i].special)) {
+            NuSpecialSetVisibility(&areas[i].special, 1);
+          }
+        }
+      }
+    }
+  }
+
+  menu = GetMenuID();
+  if (g_unk00a97d70 == 0.0f && menu == -1) {
+    i32 area = -1;
+    if (!(g_unk00acb6a8 != -1 && g_unk00acb6ac > 0.0f) && active != -1) {
+      area = active;
+    }
+    if (g_unk00acb6a4 == 0.0f) {
+      g_unk00acb6b0 = area;
+      last_hub_area = area;
+    }
+    target = g_unk00acb6b0 != -1 && g_unk00acb6b0 == area ? 1.0f : 0.0f;
+    g_unk00acb6a4 = SeekLinearF(g_unk00acb6a4, target, FRAMETIME * 2.0f);
+  } else {
+    g_unk00acb6ac = 0.0f;
+    g_unk00acb6a8 = -1;
+    g_unk00acb6a4 = 0.0f;
+    g_unk00acb6b0 = -1;
+    g_unk009c917c = 0.0f;
+    g_unk009c9118 = -1;
+    g_unk009c90b0 = 0.0f;
+    g_unk009c910c = -1;
+  }
+
+  active = -1;
+  i = 0;
+  if (areas != 0 && g_unk00a97d70 == 0.0f) {
+    for (; areas[i].area != 0; i++) {
+      if (areas[i].areadata != 0 &&
+          HUB_SAVE_AREA(areas[i].areadata->area, 2) != 0 &&
+          areas[i].anchor != 0 &&
+          GizmoGetOutput(world->gizmoSys2b0c, (GIZMO_s *)areas[i].anchor, 1,
+                         0)) {
+        HubAreaAnchor *anchor = areas[i].anchor->anchor;
+        if ((HUB_IS_PLAYER(Player[0]) && Player[0]->b24d != 0 &&
+             NuVecXZDistSqr(&Player[0]->position, &anchor->position, 0) <
+                 0.09f) ||
+            (HUB_IS_PLAYER(Player[1]) && Player[1]->b24d != 0 &&
+             NuVecXZDistSqr(&Player[1]->position, &anchor->position, 0) <
+                 0.09f)) {
+          active = areas[i].areadata->area;
+          break;
+        }
+      }
+    }
+  }
+  if (g_unk009c9130 != 0) {
+    if (GizmoGetOutput(world->gizmoSys2b0c, (GIZMO_s *)g_unk009c9130, 1, 0)) {
+      active = g_unk009c96ec;
+    } else {
+      active = -1;
+    }
+  }
+  if (g_unk00aca82e) {
+    if (active == -1) {
+      g_unk00aca82e = 0;
+    }
+  } else if (g_unk00aca848 > 0.0f) {
+    g_unk00aca848 -= FRAMETIME;
+  }
+  if (g_unk00a97d70 != 0.0f) {
+    g_unk009c90b0 = 0.0f;
+    g_unk009c910c = -1;
+    g_unk009c912c = 0.0f;
+  } else if (!g_unk00aca82e) {
+    i32 area = -1;
+    if (!(g_unk00acb6a8 != -1 && g_unk00acb6ac > 0.0f) &&
+        !(g_unk00acb6b0 != -1 && g_unk00acb6a4 > 0.0f) && active != -1 &&
+        (HUB_IS_PLAYER(Player[0]) || HUB_IS_PLAYER(Player[1]))) {
+      area = g_unk009c9130 != 0 ? g_unk009c96ec : active;
+    }
+    if (g_unk009c90b0 == 0.0f) {
+      if (g_unk009c910c != area) {
+        g_unk009c912c = 0.0f;
+      }
+      g_unk009c910c = area;
+      areas = (HubUpdateArea *)HubAreaInfo_FindFromAreaIndex(area);
+    }
+    if (g_unk009c910c != -1 && g_unk009c910c == area) {
+      u32 flags = ((HubAreaFlagsEntry *)ADataList)[g_unk009c910c].flags;
+      i32 open = 0;
+      if (flags & 0x10) {
+        if (g_unk00acb6dc != 0 || HUB_SAVE_AREA(g_unk009c910c, 5) > 0)
+          open = 1;
+      } else if (flags & 0x100) {
+        if (flags & 0x4000) {
+          if (*(u8 *)(g_unk009c59cc + 0x7bdc) > 0)
+            open = 1;
+        } else if (flags & 0x8000) {
+          if (*(u8 *)(g_unk009c59cc + 0x7bdd) > 0)
+            open = 1;
+        }
+      }
+      if (open && ((HUB_IS_PLAYER(Player[0]) &&
+                    ((HubPlayerPad *)Player[0]->p112c)->held == 0 &&
+                    ((HubPlayerPad *)Player[0]->p112c)->stick == 0.0f) ||
+                   (HUB_IS_PLAYER(Player[1]) &&
+                    ((HubPlayerPad *)Player[1]->p112c)->held == 0 &&
+                    ((HubPlayerPad *)Player[1]->p112c)->stick == 0.0f))) {
+        g_unk009c912c += FRAMETIME;
+      } else {
+        g_unk009c912c = 0.0f;
+      }
+      target = 1.0f;
+    } else {
+      g_unk009c912c = 0.0f;
+      target = 0.0f;
+    }
+    if (GetMenuID() == 0xe || GetMenuID() == 0xf) {
+      target = 1.0f;
+    }
+    g_unk009c90b0 = SeekLinearF(g_unk009c90b0, target, FRAMETIME * 2.0f);
+    if (g_unk009c912c >= g_unk0093ea6c) {
+      FUN_0060cfb0();
+      Hint_CancelCurrent();
+      NewMenuBatte(0xe, -1, -1);
+      PlaySfxAndSetPitch("JForcePush", 0, 1.5f);
+    }
+  }
+  Hub_UpdateMiniKits(world);
+
+  HubSpecialView *near_buildit =
+      (HubSpecialView *)FUN_005cac90((WORLDINFO_s *)WORLD, Player[0], 2);
+  if (g_unk00a97d70 != 0.0f) {
+    g_unk009c9118 = -1;
+    g_unk009c917c = 0.0f;
+  } else {
+    i32 buildit = -1;
+    if (areas != 0) {
+      for (i = 0; areas[i].area != 0 && buildit == -1; i++) {
+        if (areas[i].buildit != 0 &&
+            !GizmoGetOutput(world->gizmoSys2b0c, (GIZMO_s *)areas[i].buildit, 0,
+                            0) &&
+            HUB_IS_PLAYER(Player[0]) && Player[0]->b9db != 0x2d) {
+          if ((*((u8 *)areas[i].buildit->view + 0x7e) & 4) ||
+              (near_buildit != 0 && near_buildit == areas[i].buildit->view)) {
+            buildit = i;
+          }
+        }
+      }
+    }
+    if (g_unk009ca180 != 0) {
+      if (buildit == -1 && !GizmoGetOutput(world->gizmoSys2b0c,
+                                           (GIZMO_s *)g_unk009ca180, 0, 0)) {
+        if (HUB_IS_PLAYER(Player[0]) && Player[0]->b9db != 0x2d) {
+          if ((*((u8 *)g_unk009c9fc0 + 0x7e) & 4) ||
+              (near_buildit != 0 && near_buildit == g_unk009c9fc0)) {
+            buildit = 999;
+          }
+        }
+        if (*(u8 *)(g_unk009c59cc + 0x7bd6) < 160.0) {
+          GizmoSetVisibility(world->gizmoSys2b0c, (GIZMO_s *)g_unk009ca180, 0,
+                             0);
+          Hub_SetSpecialsVisible((HubSpecialView *)*g_unk009ca180,
+                                 (i32)(*(u8 *)(g_unk009c59cc + 0x7bd6) * 0.5));
+        } else if (!(*((u8 *)*g_unk009ca180 + 0x7e) & 1)) {
+          GizmoActivate(world->gizmoSys2b0c, (GIZMO_s *)g_unk009ca180, 1, 0);
+        }
+      } else if (GizmoGetOutput(world->gizmoSys2b0c, (GIZMO_s *)g_unk009ca180,
+                                0, 0)) {
+        *(u8 *)(g_unk009c59cc + 0x7bd8) |= 0x80;
+      }
+    }
+    if (g_unk009c917c == 0.0f) {
+      g_unk009c9118 = buildit;
+    }
+    target = g_unk009c9118 != -1 && g_unk009c9118 == buildit ? 1.0f : 0.0f;
+    g_unk009c917c = SeekLinearF(g_unk009c917c, target, FRAMETIME * 2.0f);
+  }
+  FUN_0049e860((i32)world);
+  if (g_unk00acb6a8 != -1 || g_unk00acb6b0 != -1 || g_unk009c910c != -1 ||
+      g_unk009c9118 != -1 || ((menu = GetMenuID()) != -1 && menu != 0xd)) {
+    Hint_CancelCurrent();
+  }
+  fun_00476210();
 }
 
 // STUB: LEGOBATMAN 0x004a1e10
