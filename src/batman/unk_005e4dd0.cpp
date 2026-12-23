@@ -351,25 +351,27 @@ struct Unk5e5570Obj {
   f32 radius;
 };
 
-// operator-'s result: a 16-aligned vector, so the temporary can share dir's
-// slot
-struct __declspec(align(16)) NUVEC3A : nuvec_s {};
 struct __declspec(align(16)) NUVEC4 {
   f32 x, y, z, w;
 
+  NUVEC4() {}
   f32 Length() const;
-  NUVEC3A operator-(const NUVEC4 &o) const;
+  NUVEC4 operator-(const NUVEC4 &o) const;
 };
 
-struct Unk4b8340Vec {
-  f32 x, y, z;
-};
-Unk4b8340Vec *FUN_004b8380(Unk4b8340Vec *out, f32 s, Unk4b8340Vec *v);
+// Header inline (its out-of-line copy is 0x004b8380).
+inline NUVEC4 operator*(f32 s, const NUVEC4 &v) {
+  NUVEC4 r;
+  r.x = v.x * s;
+  r.y = v.y * s;
+  r.z = v.z * s;
+  return r;
+}
 
 // GLOBAL: LEGOBATMAN 0x00851130
 extern const f64 g_unk00851130;
 
-// STUB: LEGOBATMAN 0x005e5570
+// FUNCTION: LEGOBATMAN 0x005e5570
 i32 FUN_005e5570(Unk5e5570Obj *player, TUBE *tube, f32 *out, i32 force) {
   if (tube == 0 || player == 0) {
     return 0;
@@ -399,20 +401,18 @@ i32 FUN_005e5570(Unk5e5570Obj *player, TUBE *tube, f32 *out, i32 force) {
     return 1;
   }
   NUVEC4 pos;
+  NUVEC4 p;
   NUVEC4 delta;
   NUVEC4 dir;
   pos.x = tube->position.x;
   pos.y = tube->position.y;
   pos.z = tube->position.z;
-  {
-    NUVEC4 p;
-    p.x = player->x80;
-    p.y = player->y80;
-    p.z = player->z80;
-    delta.x = p.x - pos.x;
-    delta.y = p.y - pos.y;
-    delta.z = p.z - pos.z;
-  }
+  p.x = player->x80;
+  p.y = player->y80;
+  p.z = player->z80;
+  delta.x = p.x - pos.x;
+  delta.y = p.y - pos.y;
+  delta.z = p.z - pos.z;
   dir.x = NuSinApprox((i32)(tube->f28 * (f64)182.04445f));
   dir.y = 0.0f;
   dir.z = NuSinApprox(0x4000 - (i32)(tube->f28 * (f64)-182.04445f));
@@ -421,10 +421,7 @@ i32 FUN_005e5570(Unk5e5570Obj *player, TUBE *tube, f32 *out, i32 force) {
   if (dot < 0.0f || tube->height < dot) {
     return 0;
   }
-  f32 dist =
-      ((NUVEC4 &)(delta - *(NUVEC4 *)FUN_004b8380((Unk4b8340Vec *)&pos, dot,
-                                                  (Unk4b8340Vec *)&dir)))
-          .Length();
+  f32 dist = (delta - dot * dir).Length();
   if (dist > tube->radius) {
     return 0;
   }

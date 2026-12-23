@@ -430,3 +430,8 @@ the diff shows. Right: what the source was. All seen on the address given.
   (0x0064c5d0).
 - [confirmed] **`sub reg,N` before a jump table, not `add reg,-N`**: the switch operand is an inline
   getter with two returns (0x00674010).
+- [confirmed] **A frame 16 bytes too big: a by-value result should share the slot of a local whose
+  address was passed** (2026-12-23): the callee is a header inline, so its body has to be visible in
+  the file, not `extern` (0x005e5570).
+- [confirmed] **Control word and int temporaries in the dead parameter's slot**: declare the parameter
+  with its real type, not `void *` plus a cast local (0x0065bed0).

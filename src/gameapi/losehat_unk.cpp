@@ -131,7 +131,6 @@ void FUN_00684ad0(nuvec_s *out, nuvec_s *v, i32 a);
 void NuVecRotateX(nuvec_s *v, nuvec_s *v0, i32 a);
 void FUN_0065bb40(void *);
 void FUN_005f7cc0(void *);
-i32 FUN_0065bed0(void *part);
 void FUN_005f7bb0(void *);
 void FUN_005f8a10(void *);
 
@@ -307,11 +306,10 @@ void FUN_0065bb40(void *vp) {
   }
 }
 
-// STUB: LEGOBATMAN 0x0065bed0
+// FUNCTION: LEGOBATMAN 0x0065bed0
 // Part draw callback: lights the part, draws its special, and draws the
 // level object marker rotating beside it.
-i32 FUN_0065bed0(void *vp) {
-  HatPartDraw *p = (HatPartDraw *)vp;
+i32 FUN_0065bed0(HatPartDraw *p) {
   numtx_s m;
   f32 sign;
   i32 r = FUN_005f7d00(p);
