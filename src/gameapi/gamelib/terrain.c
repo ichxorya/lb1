@@ -6407,6 +6407,42 @@ i32 TerrShapeSideStep(NUVEC *position, NUVEC *movement, u8 *hit_flags) {
   return 0;
 }
 
+// FUNCTION: LEGOBATMAN 0x00572860
+void CubeImpact(NUMTX *current, NUMTX *previous, NUVEC *normal, f32 scale,
+                NUVEC *impact) {
+  NUVEC corners[8] = {
+      {-1.0f, -1.0f, -1.0f}, {1.0f, -1.0f, -1.0f}, {1.0f, 1.0f, -1.0f},
+      {-1.0f, 1.0f, -1.0f},  {-1.0f, -1.0f, 1.0f}, {1.0f, -1.0f, 1.0f},
+      {1.0f, 1.0f, 1.0f},    {-1.0f, 1.0f, 1.0f},
+  };
+  NUVEC4 transformed[10];
+  f32 closest = 10000.0f;
+  i32 selected = 0;
+  i32 index;
+  for (index = 0; index < 8; ++index) {
+    f32 current_distance;
+    f32 old_distance;
+    transformed[index].x = corners[index].x;
+    transformed[index].y = corners[index].y;
+    transformed[index].z = corners[index].z;
+    transformed[index].w = 0.0f;
+    NuVec4MtxTransformVU0(&transformed[8], &transformed[index], previous);
+    NuVec4MtxTransformVU0(&transformed[index], &transformed[index], current);
+    current_distance = normal->x * transformed[index].x +
+                       normal->y * transformed[index].y +
+                       normal->z * transformed[index].z;
+    old_distance = normal->x * transformed[8].x + normal->y * transformed[8].y +
+                   normal->z * transformed[8].z;
+    if (current_distance > old_distance && current_distance < closest) {
+      closest = current_distance;
+      selected = index;
+    }
+  }
+  impact->x = scale * transformed[selected].x + current->m30;
+  impact->y = scale * transformed[selected].y + current->m31;
+  impact->z = scale * transformed[selected].z + current->m32;
+}
+
 // FUNCTION: LEGOBATMAN 0x00572b10
 i32 NewTerrainOnAPlatform(void *id) {
   if (CurTerr == NULL)
@@ -6537,6 +6573,54 @@ i32 NewRayCastScaleYMask(NUVEC *position, NUVEC *movement, f32 radius,
     TerrainImpactNorm();
     ShadNorm = TerI->movement_normal;
     movement->y *= TerI->object_scale;
+  }
+  NuScratchRelease();
+  return TerI->hit_type;
+}
+
+// FUNCTION: LEGOBATMAN 0x00573310
+i32 NewRayCastMask(NUVEC *position, NUVEC *movement, f32 radius,
+                   u32 terrain_mask, i32 scan_flags) {
+  plathitid = -1;
+  TerrPolyObj = -1;
+  TerrPoly = NULL;
+  TerrWallInfo = 0;
+  castnum = -1;
+  if (CurTerr == NULL)
+    return 0;
+  TerI = NuScratchAlloc32(sizeof(TerrainQuery_s));
+  TerI->object_scale = 1.0f;
+  TerI->object_scale_sq = 1.0f;
+  TerrOverRideScan = NULL;
+  TerI->inverse_object_scale = 1.0f;
+  TerI->inverse_object_scale_sq = 1.0f;
+  TerI->collision_radius = radius;
+  if (radius == 0.0f)
+    TerI->inverse_collision_radius = 0.0f;
+  else
+    TerI->inverse_collision_radius = NuFdiv(1.0f, radius);
+  TerI->collision_radius_sq = radius * radius;
+  TerI->start_position.x = TerI->position.x = position->x;
+  TerI->start_position.y = TerI->position.y = position->y;
+  TerI->start_position.z = TerI->position.z = position->z;
+  TerI->movement = *movement;
+  TerI->start_movement = *movement;
+  TerI->object_index = -1;
+  TerI->hit_flags = NULL;
+  TerI->scan_result = 1;
+  TerI->separation_epsilon = 0.01f;
+  TerI->compare_epsilon = 0.00001f;
+  if (scan_flags != 0)
+    scan_flags = 0x40;
+  else
+    scan_flags = 0;
+  ScanTerrain(1, terrain_mask, scan_flags);
+  DerotateMovementVector();
+  HitTerrain();
+  if (TerI->hit_type != 0) {
+    RayImpact(movement);
+    TerrainImpactNorm();
+    ShadNorm = TerI->movement_normal;
   }
   NuScratchRelease();
   return TerI->hit_type;
