@@ -65,9 +65,8 @@ void Unk_InlineUser_nuvec4_unk(f32 *v, f32 a, i32 i) {
 }
 
 // d3dx9math.h
-extern "C" numtx_s *__stdcall D3DXMatrixMultiply(numtx_s *out,
-                                                 const numtx_s *m1,
-                                                 const numtx_s *m2);
+extern "C" numtx_s *__stdcall
+D3DXMatrixMultiply(numtx_s *out, const numtx_s *m1, const numtx_s *m2);
 
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc nu2api/numaths.c

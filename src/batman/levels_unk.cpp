@@ -918,7 +918,7 @@ static inline void Unk0050b6a0Set(f32 *v, f32 x, f32 y, f32 z, f32 w) {
 // The original subtracts in 16 bits: its NuASin returns a u16 angle.
 static __forceinline i16 Unk0050b6a0Angle(f32 sine) {
   i16 a = 0x4000;
-  a -= ((u16(*)(f32))NuASin)(sine);
+  a -= ((u16 (*)(f32))NuASin)(sine);
   return a;
 }
 

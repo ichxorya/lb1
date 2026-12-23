@@ -3927,7 +3927,7 @@ void *FUN_006ce9a0(char *path, VARIPTR *buffer, VARIPTR *end,
   buffer->addr = (buffer->addr + 15) & ~15;
   size = NuFileLoadBuffer(filename, buffer->void_ptr, capacity);
   // The original tests all of eax: this TU saw an int return.
-  if (!((i32(*)(void))IsUnk0094c0bbSet)() && size == 0) {
+  if (!((i32 (*)(void))IsUnk0094c0bbSet)() && size == 0) {
     NuStrSubstituteString(filename, filename, "_lr", "");
     size = NuFileLoadBuffer(filename, buffer->void_ptr, capacity);
   }

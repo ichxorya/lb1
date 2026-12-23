@@ -1192,18 +1192,17 @@ i32 NuFParGetWord(NUFPAR *parser);
 i32 NuFParInterpretWord(NUFPAR *parser);
 void NuFParDestroy(NUFPAR *parser);
 void NuFileGetAppDirectory(char *dest);
-extern "C" __declspec(dllimport) long __stdcall RegOpenKeyExA(void *key,
-                                                              const char *sub,
-                                                              unsigned long opt,
-                                                              unsigned long sam,
-                                                              void **out);
-extern "C" __declspec(dllimport) long __stdcall RegQueryValueExA(
-    void *key, const char *name, unsigned long *reserved, unsigned long *type,
-    unsigned char *data, unsigned long *size);
+extern "C" __declspec(dllimport) long __stdcall
+RegOpenKeyExA(void *key, const char *sub, unsigned long opt, unsigned long sam,
+              void **out);
+extern "C" __declspec(dllimport) long __stdcall
+RegQueryValueExA(void *key, const char *name, unsigned long *reserved,
+                 unsigned long *type, unsigned char *data, unsigned long *size);
 extern "C" __declspec(dllimport) long __stdcall RegCloseKey(void *key);
-extern "C" __declspec(dllimport) long __stdcall RegSetValueExA(
-    void *key, const char *name, unsigned long reserved, unsigned long type,
-    const unsigned char *data, unsigned long size);
+extern "C" __declspec(dllimport) long __stdcall
+RegSetValueExA(void *key, const char *name, unsigned long reserved,
+               unsigned long type, const unsigned char *data,
+               unsigned long size);
 
 // GLOBAL: LEGOBATMAN 0x0094ba60
 extern char g_pcConfigKeywords[];

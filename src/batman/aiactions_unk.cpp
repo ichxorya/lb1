@@ -9850,7 +9850,7 @@ i32 Action_CreateSplineCreatures(AISYS_s *sys, AISCRIPTPROCESS_s *process,
       if (g_unk00ad68ec != NULL && g_unk00ad68fc != NULL) {
         u16 type = g_unk00ad68ec(value + 5);
         if (type != 0xff) {
-          i16 id = ((i32(*)(u8))g_unk00ad68fc)(type);
+          i16 id = ((i32 (*)(u8))g_unk00ad68fc)(type);
           if (id != -1 && model_count < 10)
             models[model_count++] = id;
         }

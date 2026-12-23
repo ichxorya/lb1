@@ -473,9 +473,8 @@ extern "C" void *NuHwParameter33;
 
 extern i32 g_unk0094d3b0;
 extern char g_unk009d1490[];
-extern "C"
-    __declspec(dllimport) HRESULT __stdcall SHGetFolderPathA(HWND, int, HANDLE,
-                                                             DWORD, LPSTR);
+extern "C" __declspec(dllimport) HRESULT __stdcall
+SHGetFolderPathA(HWND, int, HANDLE, DWORD, LPSTR);
 
 extern void NudxFw_D3DBeginCriticalSection(void);
 extern void NudxFw_D3DEndCriticalSection(void);
@@ -572,9 +571,8 @@ extern char PcFileDirectory[256];
 // GLOBAL: LEGOBATMAN 0x009d1598
 extern char PcFilePath[256];
 
-extern "C"
-    __declspec(dllimport) int __stdcall SHCreateDirectoryExA(HWND, LPCSTR,
-                                                             void *);
+extern "C" __declspec(dllimport) int __stdcall
+SHCreateDirectoryExA(HWND, LPCSTR, void *);
 extern char g_unk0094c048;
 
 // FUNCTION: LEGOBATMAN 0x00527670

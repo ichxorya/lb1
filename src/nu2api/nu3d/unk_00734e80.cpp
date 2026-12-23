@@ -2473,7 +2473,7 @@ extern "C" void *NuAnimData2Load(char *path, VARIPTR *buffer,
                               (i32)(buffer_end->addr - buffer->addr));
   if (size == 0) {
     // The empty diagnostic stub leaves the caller's EAX, reused as the size.
-    size = ((i32(*)(char *))Unk_006fceb0)(path);
+    size = ((i32 (*)(char *))Unk_006fceb0)(path);
   }
   AnimHeader007375e0 *header = (AnimHeader007375e0 *)buffer->void_ptr;
   buffer->addr += size;

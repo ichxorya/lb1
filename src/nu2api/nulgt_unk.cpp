@@ -557,7 +557,7 @@ extern Unk71fe90Obj **g_unk029f446c;
 extern u32 g_unk029f44b4;
 extern Unk71fe90Obj **g_unk029f44b8;
 void Unk_006fceb0(void);
-#define Unk006fceb0Ret() ((i32(*)(void))Unk_006fceb0)()
+#define Unk006fceb0Ret() ((i32 (*)(void))Unk_006fceb0)()
 
 // FUNCTION: LEGOBATMAN 0x0071fe90
 void NuDisplayListDestroyMtl(Unk71fe90Obj *obj) {
@@ -1052,7 +1052,7 @@ void FUN_00720900(NUDISPLAY_LIST_VIEW *sc) {
     }
     for (i = 0; i < scene->node_count; i++) {
       NUDISPLAYSORTNODE *target =
-          (NUDISPLAYSORTNODE *)&((char(*)[0x24])scene->nodes)[i];
+          (NUDISPLAYSORTNODE *)&((char (*)[0x24])scene->nodes)[i];
       NUDISPLAYSORTNODE *prev = NULL;
       NUDISPLAYSORTNODE *cur = g_unk029f452c;
       while (cur != target) {

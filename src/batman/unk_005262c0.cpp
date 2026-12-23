@@ -177,9 +177,8 @@ struct PC_FILTERKEYS { // size 0x18
   u32 iBounceMSec;
 };
 
-__declspec(dllimport) i32 __stdcall SystemParametersInfoA(u32 action, u32 param,
-                                                          void *data,
-                                                          u32 flags);
+__declspec(dllimport) i32 __stdcall
+SystemParametersInfoA(u32 action, u32 param, void *data, u32 flags);
 
 // GLOBAL: LEGOBATMAN 0x0094d3cc
 PC_STICKYKEYS PcStickyKeys;

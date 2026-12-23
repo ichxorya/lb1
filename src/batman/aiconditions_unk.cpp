@@ -1991,7 +1991,7 @@ void SecurityDoorType_SetTable(SECURITYDOORTYPE_s *);
 void FUN_00447d00() {
   RegisterAIScriptActions(g_unk0093bb98);
   FUN_006a1940(g_unk0093b148);
-  FUN_006a6130((u8(*)(char *))FindStoryCharByName);
+  FUN_006a6130((u8 (*)(char *))FindStoryCharByName);
   FUN_006a6140((void *)SpecialRouteCharacterTypeID);
   FUN_006a6150((void *)FUN_00446fd0);
   FUN_006a6160((void *)FUN_00447020);

@@ -2638,8 +2638,8 @@ void PartCollide(PART_s *part, i32 threeDimensional) {
             NewRumble(*((Object00436170 *)part->owner)->pad, 0.5f, 0);
             NewRumble(*object->pad, 0.5f, 0);
           } else {
-            ((i32(*)(GameObject_s *, GameObject_s *, i32, i32, i32,
-                     i32))ObjHitObj)(
+            ((i32 (*)(GameObject_s *, GameObject_s *, i32, i32, i32,
+                      i32))ObjHitObj)(
                 (part->flags & 0x10000) != 0 ? 0 : (GameObject_s *)part->owner,
                 (GameObject_s *)object, part->damage, part->forceFlags, 0, 1);
           }

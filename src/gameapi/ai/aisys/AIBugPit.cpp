@@ -8213,8 +8213,8 @@ void AIMoveToDestination(AISYS *system, AIPACKET *packet, APIOBJECT *object,
       if (connection != destination_connection) {
         packet->flags |= 0x20000000;
       }
-      if (((i32(*)(AIPACKET *, APIOBJECT *, i32))g_unk00ad6954)(packet, object,
-                                                                checks) != 0) {
+      if (((i32 (*)(AIPACKET *, APIOBJECT *, i32))g_unk00ad6954)(packet, object,
+                                                                 checks) != 0) {
         packet->flags |= 0x80000;
         packet->flags |= 0x40000000;
         return;

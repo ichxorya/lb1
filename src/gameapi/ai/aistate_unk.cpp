@@ -386,13 +386,13 @@ void FUN_006a61c0(void *v) { g_ad6910 = v; }
 f32 (*g_ad692c)(struct APIOBJECT *);
 
 // FUNCTION: LEGOBATMAN 0x006a61d0
-void FUN_006a61d0(void *v) { g_ad692c = (f32(*)(struct APIOBJECT *))v; }
+void FUN_006a61d0(void *v) { g_ad692c = (f32 (*)(struct APIOBJECT *))v; }
 
 static i32 (*g_ad6940)(struct AISYS_s *, nuhspecial_s *);
 
 // FUNCTION: LEGOBATMAN 0x006a61e0
 void FUN_006a61e0(void *v) {
-  g_ad6940 = (i32(*)(struct AISYS_s *, nuhspecial_s *))v;
+  g_ad6940 = (i32 (*)(struct AISYS_s *, nuhspecial_s *))v;
 }
 
 // FUNCTION: LEGOBATMAN 0x006a61f0

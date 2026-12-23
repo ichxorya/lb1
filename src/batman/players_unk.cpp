@@ -603,7 +603,7 @@ void FUN_0043de90(GameObject_s *go, i32 animation, i32 excluded, i32 mode,
     }
     EvalModelAnim(obj->model, obj->packet, &obj->world, joints, 0, 0, 0,
                   layers);
-    count = ((i32(*)(KnModel *, i16 *, u32))obj->cd->gc->make_layer_list)(
+    count = ((i32 (*)(KnModel *, i16 *, u32))obj->cd->gc->make_layer_list)(
         obj->model, render_indices, layers);
     for (k = 0; k < count; k++) {
       i16 layer = render_indices[k];

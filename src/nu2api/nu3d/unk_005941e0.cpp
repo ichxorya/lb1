@@ -34,10 +34,10 @@ __declspec(dllimport) i32 __stdcall BinkCopyToBuffer(FMVBINK_s *bink,
                                                      void *dest, i32 pitch,
                                                      u32 height, u32 x, u32 y,
                                                      u32 flags);
-__declspec(dllimport)
-i32 __stdcall BinkCopyToBufferRect(FMVBINK_s *bink, void *dest, i32 pitch,
-                                   u32 height, u32 x, u32 y, u32 src_x,
-                                   u32 src_y, u32 src_w, u32 src_h, u32 flags);
+__declspec(dllimport) i32 __stdcall
+BinkCopyToBufferRect(FMVBINK_s *bink, void *dest, i32 pitch, u32 height, u32 x,
+                     u32 y, u32 src_x, u32 src_y, u32 src_w, u32 src_h,
+                     u32 flags);
 }
 
 // Raw view of the BINK handle.
@@ -83,8 +83,8 @@ void *Unk00534c60();        // the DirectSound object
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #endif
 extern "C" {
-__declspec(dllimport)
-FMVBINK_s *__stdcall BinkOpen(char const *name, u32 flags);
+__declspec(dllimport) FMVBINK_s *__stdcall BinkOpen(char const *name,
+                                                    u32 flags);
 __declspec(dllimport) i32 __stdcall BinkSetSoundSystem(void *open, u32 param);
 __declspec(dllimport) void *__stdcall BinkOpenDirectSound(u32 param);
 __declspec(dllimport) void __stdcall BinkSetSoundTrack(u32 total, u32 *tracks);

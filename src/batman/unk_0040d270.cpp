@@ -832,7 +832,7 @@ struct BatarangRicochet40eb80 {
 
 // Returns an i16 in the original, as jumping_unk.cpp's Jumping_AcosFromSin.
 static __inline i16 BatarangACos(f32 ratio) {
-  return 0x4000 - ((i16(*)(f32))NuASin)(ratio);
+  return 0x4000 - ((i16 (*)(f32))NuASin)(ratio);
 }
 
 // FUNCTION: LEGOBATMAN 0x0040eb80

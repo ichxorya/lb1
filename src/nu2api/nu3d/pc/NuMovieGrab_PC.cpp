@@ -86,12 +86,10 @@ extern i32(__stdcall *g_unk02a17948)(i32, i32, void *, void *, i32, i32);
 i32 FUN_006e8f40(i32 n, i32 *handles);
 
 void Unk_006e40d0(void);
-extern "C"
-    __declspec(dllimport) unsigned long __stdcall WaitForMultipleObjectsEx(
-        unsigned long, void *const *, int, unsigned long, int);
-extern "C"
-    __declspec(dllimport) int __stdcall GetExitCodeThread(void *,
-                                                          unsigned long *);
+extern "C" __declspec(dllimport) unsigned long __stdcall
+WaitForMultipleObjectsEx(unsigned long, void *const *, int, unsigned long, int);
+extern "C" __declspec(dllimport) int __stdcall
+GetExitCodeThread(void *, unsigned long *);
 extern "C" __declspec(dllimport) int __stdcall CloseHandle(void *);
 
 // Waits for the worker threads and closes their handles; 0 on failure.

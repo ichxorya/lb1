@@ -330,7 +330,7 @@ struct JObj {
 
 // The original's NuASin returns i16 here; the header copy returns i32.
 // FUNCTION: LEGOBATMAN 0x004b7cf0
-i16 Jumping_AcosFromSin(f32 s) { return 0x4000 - ((i16(*)(f32))NuASin)(s); }
+i16 Jumping_AcosFromSin(f32 s) { return 0x4000 - ((i16 (*)(f32))NuASin)(s); }
 
 // Header statics: this TU's copies (bodies in nuinline_unk.h/nutrig_unk.h).
 // FUNCTION: LEGOBATMAN 0x004b7f00
