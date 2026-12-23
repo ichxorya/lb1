@@ -1895,7 +1895,7 @@ void FUN_006a9670(AIPACKET *packet, AIPATH *path) {
 
 void FUN_006a10b0(char *name, i32 from, i32 to);
 
-// STUB: LEGOBATMAN 0x006a9740
+// FUNCTION: LEGOBATMAN 0x006a9740
 f32 AIPathNodeDistanceToPathNode(AIPATH *path, i32 start_node,
                                  i32 destination_node, i32 route_index,
                                  u32 excluded_route_mask) {
@@ -1908,13 +1908,7 @@ f32 AIPathNodeDistanceToPathNode(AIPATH *path, i32 start_node,
   AIPATHROUTE *route = NULL;
   f32 *cached_distance = NULL;
   f32 distance = 0.0f;
-  i32 connection_index;
   i32 node_index;
-  f32 nearest;
-  i32 index;
-  f32 first;
-  f32 second;
-  f32 candidate;
 
   if (path->route_matrix == NULL) {
     return FLT_MAX;
@@ -1948,6 +1942,7 @@ f32 AIPathNodeDistanceToPathNode(AIPATH *path, i32 start_node,
   }
 
   while (node != destination) {
+    i32 connection_index = 0xff;
     if (route != NULL) {
       if (((u64)destination->route_membership_mask & ((u64)1 << route_index)) !=
           0) {
@@ -1958,24 +1953,23 @@ f32 AIPathNodeDistanceToPathNode(AIPATH *path, i32 start_node,
                                 [route->node_routes[destination_node]];
         } else {
           FUN_006a10b0(route->name, node_index, destination_node);
-          if (cached_distance != NULL) {
-            *cached_distance = FLT_MAX;
-          }
-          return FLT_MAX;
         }
       } else {
-        nearest = FLT_MAX;
+        f32 nearest = FLT_MAX;
+        i32 index;
         for (index = 0; index < route->exit_node_count; ++index) {
-          first = route->exit_nodes[index] == start_node
-                      ? 0.0f
-                      : AIPathNodeDistanceToPathNode(path, start_node,
-                                                     route->exit_nodes[index],
-                                                     route_index, 0);
-          second = route->exit_nodes[index] == destination_node
-                       ? 0.0f
-                       : AIPathNodeDistanceToPathNode(
-                             path, route->exit_nodes[index], destination_node,
-                             AIPACKET_NO_ROUTE, (u32)((u64)1 << route_index));
+          f32 first = route->exit_nodes[index] == start_node
+                          ? 0.0f
+                          : AIPathNodeDistanceToPathNode(
+                                path, start_node, route->exit_nodes[index],
+                                route_index, 0);
+          f32 second =
+              route->exit_nodes[index] == destination_node
+                  ? 0.0f
+                  : AIPathNodeDistanceToPathNode(
+                        path, route->exit_nodes[index], destination_node,
+                        AIPACKET_NO_ROUTE, (u32)((u64)1 << route_index));
+          f32 candidate;
           if (first != FLT_MAX && second != FLT_MAX) {
             candidate = second + first;
           } else {
@@ -1985,14 +1979,14 @@ f32 AIPathNodeDistanceToPathNode(AIPATH *path, i32 start_node,
             nearest = candidate;
           }
         }
-        if (nearest == FLT_MAX) {
-          if (cached_distance != NULL) {
-            *cached_distance = FLT_MAX;
-          }
-          return FLT_MAX;
+        if (nearest != FLT_MAX) {
+          distance += nearest;
+          break;
         }
-        distance += nearest;
-        break;
+        if (cached_distance != NULL) {
+          *cached_distance = FLT_MAX;
+        }
+        return FLT_MAX;
       }
     } else {
       connection_index = path->route_matrix[node_index][destination_node];
@@ -2017,9 +2011,10 @@ f32 AIPathNodeDistanceToPathNode(AIPATH *path, i32 start_node,
       break;
     }
     previous_connection = connection;
+    // The casts keep the C++ conditional from being a u8 lvalue (C has none).
     node_index = node_index == connection->node_indices[0]
-                     ? connection->node_indices[1]
-                     : connection->node_indices[0];
+                     ? (i32)connection->node_indices[1]
+                     : (i32)connection->node_indices[0];
     distance += connection->distance;
     node = &nodes[node_index];
   }
