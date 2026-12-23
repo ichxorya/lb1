@@ -869,6 +869,75 @@ void NuRndrGradClear(i32 clear_flags, i32 top_colour, i32 bottom_colour,
   NuRndrClear(clear_flags, bottom_colour, alpha);
 }
 
+struct RndrVtx2d {
+  f32 x, y, z, rhw; // 0x00
+  u32 colour;       // 0x10
+  f32 uv[2];        // 0x14
+};
+
+// GLOBAL: LEGOBATMAN 0x009d0fb4
+extern void *g_unk009d0fb4;
+
+extern "C" void PCDeviceSetVertexDeclaration(void *decl);
+extern "C" void PCDeviceDrawPrimitiveUPPc(i32 type, u32 count,
+                                          const void *vertices, u32 stride);
+
+// name is a pairing hint (saga-pc-guess): verify
+// from saga-pc nu2api/nu3d_pc_includes.cpp
+// FUNCTION: LEGOBATMAN 0x006ed2d0
+void NuRndrRect2dUV(f32 x, f32 y, f32 z, f32 width, f32 height, f32 u0, f32 v0,
+                    f32 u1, f32 v1, u32 colour) {
+  RndrVtx2d vertices[6];
+  f32 right;
+  f32 bottom;
+  vertices[0].x = x;
+  vertices[0].y = y;
+  vertices[0].z = z;
+  vertices[0].rhw = 1.0f;
+  vertices[0].colour = colour;
+  vertices[0].uv[0] = u0;
+  vertices[0].uv[1] = v0;
+  right = x + width;
+  vertices[1].x = right;
+  vertices[1].y = y;
+  vertices[1].z = z;
+  vertices[1].rhw = 1.0f;
+  vertices[1].colour = colour;
+  vertices[1].uv[0] = u1;
+  vertices[1].uv[1] = v0;
+  vertices[2].x = x;
+  bottom = y + height;
+  vertices[2].y = bottom;
+  vertices[2].z = z;
+  vertices[2].rhw = 1.0f;
+  vertices[2].colour = colour;
+  vertices[2].uv[0] = u0;
+  vertices[2].uv[1] = v1;
+  vertices[3].x = right;
+  vertices[3].y = y;
+  vertices[3].z = z;
+  vertices[3].rhw = 1.0f;
+  vertices[3].colour = colour;
+  vertices[3].uv[0] = u1;
+  vertices[3].uv[1] = v0;
+  vertices[4].x = right;
+  vertices[4].y = bottom;
+  vertices[4].z = z;
+  vertices[4].rhw = 1.0f;
+  vertices[4].colour = colour;
+  vertices[4].uv[0] = u1;
+  vertices[4].uv[1] = v1;
+  vertices[5].x = x;
+  vertices[5].y = bottom;
+  vertices[5].z = z;
+  vertices[5].rhw = 1.0f;
+  vertices[5].colour = colour;
+  vertices[5].uv[0] = u0;
+  vertices[5].uv[1] = v1;
+  PCDeviceSetVertexDeclaration(g_unk009d0fb4);
+  PCDeviceDrawPrimitiveUPPc(4, 2, vertices, sizeof(RndrVtx2d));
+}
+
 extern i32 PS2_REZ_W;
 extern i32 PS2_REZ_H;
 extern f32 g_vpCurrentMinZ;
@@ -2142,51 +2211,47 @@ i32 clipTestBox(NUVEC *minimum, NUVEC *maximum, NUPLANE *planes,
                 i32 plane_count);
 
 // from saga-pc nu2api/nu3d_pc_includes.cpp
-// STUB: LEGOBATMAN 0x006ef5e0
+// FUNCTION: LEGOBATMAN 0x006ef5e0
 void FUN_006ef5e0(PortalScene *scene, NUGSCNROOM *room,
                   NUPORTAL_FRUSTUM *frustum) {
   PortalDisplayList *display = scene->display_list;
+  i16 i;
   if (display != NULL && (display->render_flags & 0x4000) != 0) {
-    for (i16 i = 0; i < room->instance_count; ++i) {
-      u32 index = room->instance_indices[i];
-      u32 byte_index = index >> 3;
-      u32 bit = index & 7;
-      if (((NuPortalVisibilityBits[byte_index] >> bit) & 1) != 0) {
-        continue;
-      }
-      display = scene->display_list;
-      if (((display->portal_visibility_overrides[byte_index] >> bit) & 1) !=
-          0) {
-        NuPortalVisibilityBits[byte_index] |= (u8)(1 << bit);
-      } else {
-        u8 flags = display->visibility_flags[index];
-        if ((flags & 1) != 0) {
-          if ((flags & 8) != 0) {
-            NuPortalVisibilityBits[byte_index] |= (u8)(1 << bit);
+    for (i = 0; i < room->instance_count; ++i) {
+      u32 index = (u32)(i32)room->instance_indices[i];
+      if (((NuPortalVisibilityBits[index >> 3] >> (index & 7)) & 1) == 0) {
+        if (((scene->display_list->portal_visibility_overrides[index >> 3] >>
+              (index & 7)) &
+             1) != 0) {
+          NuPortalVisibilityBits[index >> 3] |= (u8)(1 << (index & 7));
+        } else if ((scene->display_list->visibility_flags[index] & 1) != 0) {
+          if ((scene->display_list->visibility_flags[index] & 8) != 0) {
+            NuPortalVisibilityBits[index >> 3] |= (u8)(1 << (index & 7));
           } else if (FUN_00718ba0(scene->portal_boxes[index].center,
                                   scene->portal_boxes[index].extent,
                                   (Unk718ba0Obj *)frustum) != 0) {
-            NuPortalVisibilityBits[byte_index] |= (u8)(1 << bit);
+            NuPortalVisibilityBits[index >> 3] |= (u8)(1 << (index & 7));
           }
         }
       }
     }
   } else {
-    for (i16 j = 0; j < room->instance_count; ++j) {
-      u32 index = room->instance_indices[j];
+    for (i = 0; i < room->instance_count; ++i) {
+      u32 index = (u32)(i32)room->instance_indices[i];
       u32 byte_index = index >> 3;
       u32 bit = index & 7;
-      if (((NuPortalVisibilityBits[byte_index] >> bit) & 1) != 0) {
+      u8 bits = NuPortalVisibilityBits[byte_index];
+      if (((bits >> bit) & 1) != 0) {
         continue;
       }
       display = scene->display_list;
       if (((display->portal_visibility_overrides[byte_index] >> bit) & 1) !=
           0) {
-        NuPortalVisibilityBits[byte_index] |= (u8)(1 << bit);
+        NuPortalVisibilityBits[byte_index] = bits | (u8)(1 << bit);
         continue;
       }
       if ((display->visibility_flags[index] & 8) != 0) {
-        NuPortalVisibilityBits[byte_index] |= (u8)(1 << bit);
+        NuPortalVisibilityBits[byte_index] = bits | (u8)(1 << bit);
         continue;
       }
       switch (clipTestSphere(&scene->portal_spheres[index], frustum)) {

@@ -2171,11 +2171,11 @@ void NuPSFileInitDevices(int device_id, int reboot_iop, int eject);
 // GLOBAL: LEGOBATMAN 0x00ad7640
 int file_criticalsection;
 // GLOBAL: LEGOBATMAN 0x00b00854
-static NuFileUnk0ae3f80 *unpack_file_info;
+static volatile NuFileUnk0ae3f80 *unpack_file_info;
 // GLOBAL: LEGOBATMAN 0x00af90b4
-static NUDATOPENFILEINFO *unpack_file_odi;
+static volatile NUDATOPENFILEINFO *unpack_file_odi;
 // GLOBAL: LEGOBATMAN 0x00ad7638
-static __int64 unpack_file_pos;
+static volatile __int64 unpack_file_pos;
 // GLOBAL: LEGOBATMAN 0x00aecb84
 static int decode_buffer_left;
 // Buffer sizes unknown (saga's 0x40000 would overlap neighbouring globals).
@@ -2212,9 +2212,7 @@ int ExplodeCompressedSize(char *buf);
 int ExplodeBufferNoHeader(char *in_buf, char *out_buf, int compressed_size,
                           int orig_size);
 
-// STUB: LEGOBATMAN 0x006d8ed0
-// The original reloads unpack_file_info for each half of the 64-bit pos and
-// adds in registers; ours does a read-modify-write.
+// FUNCTION: LEGOBATMAN 0x006d8ed0
 static void NuDatFileDecodeNext(void) {
   char char_buf[12];
 
@@ -2284,8 +2282,7 @@ int NuDatFileRead(int file, void *buf, int size) {
   return 0;
 }
 
-// STUB: LEGOBATMAN 0x006dca60
-// Store scheduling: ours writes unpack_file_pos (-1) before the two NULLs.
+// FUNCTION: LEGOBATMAN 0x006dca60
 int NuFileInitEx(int device_id, int reboot_iop, int eject) {
   NuPSFileInitDevices(device_id, reboot_iop, eject);
   memset(g_nuFileUnk0afa0a8, 0, 0x190);

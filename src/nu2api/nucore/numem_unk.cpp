@@ -347,28 +347,52 @@ extern "C" void NuMemFreeFn(void *addr, const char *file, int line) {
     free(head);
 }
 
-static __forceinline MEMBLK_HEAD *NuMemNextBlock(MEMBLK_HEAD *p) {
-  p = p->succ;
-  if (p == (MEMBLK_HEAD *)0xfefefefe)
-    NuMemDebugUnk006e1b90();
-  if (p != 0 && p->succ == (MEMBLK_HEAD *)0xfefefefe)
-    NuMemDebugUnk006e1b90();
-  return p;
+// FUNCTION: LEGOBATMAN 0x006e2260
+extern "C" void *NuMemCheckUnk006e2260(void) {
+  MEMBLK_HEAD *record;
+  MEMBLK_TAIL *tail;
+  char *data;
+  char *file;
+  i32 different;
+
+  record = alloc_list;
+  while (record != 0) {
+    data = (char *)(record + 1);
+    tail = (MEMBLK_TAIL *)(data + record->size);
+    file = data + record->size + sizeof(MEMBLK_TAIL);
+    different = memcmp(record->mark, blk_hdr, sizeof(record->mark));
+    if (different != 0) {
+      NuMemDebugUnk006e1bb0(record, file, record->line);
+      return record;
+    }
+    different = memcmp(tail, blk_end, sizeof(*tail));
+    if (different != 0) {
+      NuMemDebugUnk006e1bb0(tail, file, record->line);
+      return tail;
+    }
+    record = record->succ;
+  }
+  return 0;
 }
 
-// STUB: LEGOBATMAN 0x006e23d0
-// The first corruption check's jump and the push of size differ.
+// FUNCTION: LEGOBATMAN 0x006e23d0
 extern "C" void NuMemDumpFn(int min_size) {
-  MEMBLK_HEAD *p;
+  MEMBLK_HEAD *record = alloc_list;
+  MEMBLK_HEAD *next;
 
-  p = alloc_list;
-  if (p != 0) {
-    do {
-      int size = p->size;
-      if (size >= min_size)
-        NuMemDebugUnk006e1bb0((char *)p + size + 0x2c, p->line, p->cnt, size);
-      p = NuMemNextBlock(p);
-    } while (p != 0);
+  while (record != 0) {
+    char *file = (char *)(record + 1) + record->size + sizeof(MEMBLK_TAIL);
+    if ((i32)record->size >= min_size) {
+      NuMemDebugUnk006e1bb0(file, record->line, record->cnt, record->size);
+    }
+    next = record->succ;
+    if (record->succ == (MEMBLK_HEAD *)0xfefefefe) {
+      NuMemDebugUnk006e1b90();
+    }
+    if (next != 0 && next->succ == (MEMBLK_HEAD *)0xfefefefe) {
+      NuMemDebugUnk006e1b90();
+    }
+    record = next;
   }
   NuMemDebugUnk006e1bb0(totalloc);
 }

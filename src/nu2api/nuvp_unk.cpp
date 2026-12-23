@@ -558,19 +558,40 @@ void FUN_0071b710(i32 x, i32 y, i32 w, i32 h, f32 u0, f32 v0, f32 u1, f32 v1,
   FUN_006ef210();
 }
 
-// STUB: LEGOBATMAN 0x0071b8c0
-void FUN_0071b8c0(i32 *pos, f32 *uv, i32 count, u32 colour, void *material) {
-  FUN_006f5b20(13, 7, material);
-  for (i32 i = 0; i != count; i++) {
+// FUNCTION: LEGOBATMAN 0x0071b800
+void FUN_0071b800(i32 *pos, f32 *uv, i32 count, u32 colour, void *material) {
+  i32 i;
+  i32 component;
+  FUN_006f5b20(14, 7, material);
+  for (i = 0, component = 0; i < count; ++i, component += 2) {
     FUN_006fda90(colour);
     if (uv != NULL) {
-      f32 v = uv[i * 2 + 1];
-      PrimVtx_s *o = g_unk029dcd34->vertex_ptr;
-      o->u = uv[i * 2];
-      o->v = v;
+      f32 v = uv[component + 1];
+      PrimVtx_s *vertex = g_unk029dcd34->vertex_ptr;
+      vertex->u = uv[component];
+      vertex->v = v;
     }
-    NuPrim2DAddXYZ((f32)(pos[i * 2] * 0.0625), (f32)(pos[i * 2 + 1] * 0.0625),
-                   0.0f);
+    NuPrim2DAddXYZ((f64)pos[component] * 0.0625,
+                   (f64)pos[component + 1] * 0.0625, 0.0f);
+  }
+  FUN_006ef210();
+}
+
+// FUNCTION: LEGOBATMAN 0x0071b8c0
+void FUN_0071b8c0(i32 *pos, f32 *uv, i32 count, u32 colour, void *material) {
+  i32 i;
+  i32 component;
+  FUN_006f5b20(13, 7, material);
+  for (i = 0, component = 0; i < count; ++i, component += 2) {
+    FUN_006fda90(colour);
+    if (uv != NULL) {
+      f32 v = uv[component + 1];
+      PrimVtx_s *vertex = g_unk029dcd34->vertex_ptr;
+      vertex->u = uv[component];
+      vertex->v = v;
+    }
+    NuPrim2DAddXYZ((f64)pos[component] * 0.0625,
+                   (f64)pos[component + 1] * 0.0625, 0.0f);
   }
   FUN_006ef210();
 }
