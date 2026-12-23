@@ -425,38 +425,18 @@ struct Unk6ac930 {
   f32 offset;
 };
 
-struct AIBugEntry_c240 {
-  unsigned char count;
-  char pad1[3];
-  int **list;
-};
-
-struct AIBugTable_c240 {
-  char pad0[0xc];
-  AIBugEntry_c240 *entries;
-};
-
-struct AIBugCtx_c240 {
-  char pad0[0x21c];
-  AIBugTable_c240 *table;
-};
-
-struct AIBugNode_c240 {
-  char pad0[0x7a];
-  unsigned char count;
-  char pad1[0x8c - 0x7b];
-  short (*links)[2];
-};
-
-// STUB: LEGOBATMAN 0x006ac240
-i32 AIBugSearchLinks(AIBugCtx_c240 *system, AIBugNode_c240 *path, int *target) {
+// FUNCTION: LEGOBATMAN 0x006ac240
+i32 AIBugSearchLinks(AISYS *system, AIPATH *path, AIPATH *target) {
+  AIPATHNODELINK *links = path->special_routes;
   i32 index;
   i32 route_index;
-  AIBugEntry_c240 *route;
-  for (index = 0; index < path->count; ++index) {
-    route = &system->table->entries[path->links[index][1]];
-    for (route_index = 0; route_index < route->count; ++index) {
-      if (route->list[route_index] == target) {
+  AIPATHSPECIALROUTE *route;
+  for (index = 0; index < path->special_route_count; ++index) {
+    route = &system->path_sys->special_routes[links[index].special_route_index];
+    // The inner loop advances the outer index and recurses with unchanged
+    // arguments, as in the original.
+    for (route_index = 0; route_index < route->path_count; ++index) {
+      if (route->paths[route_index] == target) {
         return 1;
       }
       if (AIBugSearchLinks(system, path, target)) {
@@ -2619,6 +2599,27 @@ i32 Unk6b10f0::Clip(BugPitVec4 *point, nuvec_s *dir, f32 *tmin, f32 *tmax) {
   return *tmax >= *tmin;
 }
 
+struct Unk6b11e0 {
+  f32 x, y, z; // 0x00
+  f32 nearest; // 0x0c
+  f32 start_x; // 0x10
+  f32 start_z; // 0x14
+  u8 pad18[2]; // 0x18
+  u16 flags;   // 0x1a
+  Unk6b11e0(i32 unused, const nuvec_s *v);
+};
+
+// FUNCTION: LEGOBATMAN 0x006b11e0
+Unk6b11e0::Unk6b11e0(i32 unused, const nuvec_s *v) {
+  x = v->x;
+  y = v->y;
+  z = v->z;
+  flags = 0;
+  start_x = x;
+  start_z = z;
+  nearest = FLT_MAX;
+}
+
 struct Unk6b15b0 {
   f32 f[12];
   int a;
@@ -3667,7 +3668,8 @@ extern char g_unk0099dce0[];
 // GLOBAL: LEGOBATMAN 0x00ad4520
 extern i32 aiscript_const_curr;
 
-static struct nufpar_s *PBOpenParser(void *pak, char *filename, char *path) {
+static struct nufpar_s *PBOpenParser(void *pak, char *filename, char *path,
+                                     VARIPTR *buffer, VARIPTR *end) {
   char script_name[64];
   char filepath[128];
   char *extension;
@@ -3707,7 +3709,7 @@ static struct nufpar_s *PBOpenParser(void *pak, char *filename, char *path) {
   return 0;
 }
 
-static void PBLoadBody(VARIPTR *buff, VARIPTR *endbuff, struct nufpar_s *parser,
+static void PBLoadBody(VARIPTR *buff, struct nufpar_s *parser, VARIPTR *endbuff,
                        AISCRIPT_s *script) {
   char *cur;
   if (script == 0) {
@@ -3774,11 +3776,11 @@ AIScriptBufferAllocOrWarn(VARIPTR *buf, VARIPTR *buf_end, u32 size) {
   return ret;
 }
 
-// STUB: LEGOBATMAN 0x006b3020
+// FUNCTION: LEGOBATMAN 0x006b3020
 void AIScriptOpenPakFileParse(AISCRIPT_s **script_ref, void *pak,
                               char *filename, char *path, VARIPTR *buffer,
                               VARIPTR *end) {
-  struct nufpar_s *parser = PBOpenParser(pak, filename, path);
+  struct nufpar_s *parser = PBOpenParser(pak, filename, path, buffer, end);
   char script_name[64];
   char *extension;
   AISCRIPT_s *script;
@@ -3796,7 +3798,7 @@ void AIScriptOpenPakFileParse(AISCRIPT_s **script_ref, void *pak,
         (*script_ref)->name = PBCopyString(script_name, buffer, end);
       }
     }
-    PBLoadBody(buffer, end, parser, *script_ref);
+    PBLoadBody(buffer, parser, end, *script_ref);
     NuFParDestroy(parser);
   } else if (g_unk00ad4524 == 1) {
     Unk_006a10b0(filename);
@@ -7227,17 +7229,17 @@ struct GTOCREATURE_s {
   u8 pad4c[0xa8 - 0x4c];
 };
 
-// STUB: LEGOBATMAN 0x006bb2a0
+// FUNCTION: LEGOBATMAN 0x006bb2a0
 i32 Action_GoToOrigin(AISYS_s *sys, AISCRIPTPROCESS_s *processor,
                       AIPACKET_s *packet, char **params, i32 param_count,
                       i32 first_time, f32 elapsed) {
   nuvec_s difference;
+  GTOCREATURE_s *creature;
+  nuvec_s *origin;
   f32 min_time = 0.0f;
   f32 max_time = 0.0f;
   i32 index;
   char *value;
-  GTOCREATURE_s *creature;
-  nuvec_s *origin;
   f32 distance_squared;
   f32 range;
 
@@ -7263,19 +7265,19 @@ i32 Action_GoToOrigin(AISYS_s *sys, AISCRIPTPROCESS_s *processor,
         }
         value = NuStrIStr(params[index], "waittime");
         if (value != NULL) {
-          GTO_TIMER(processor) = AIParamToFloatEx(
-              packet, processor, value + NuStrLen("waittime") + 1);
+          value += NuStrLen("waittime") + 1;
+          GTO_TIMER(processor) = AIParamToFloatEx(packet, processor, value);
         } else if ((value = NuStrIStr(params[index], "mintime")) != NULL) {
-          min_time = AIParamToFloatEx(packet, processor,
-                                      value + NuStrLen("mintime") + 1);
+          value += NuStrLen("mintime") + 1;
+          min_time = AIParamToFloatEx(packet, processor, value);
         } else if ((value = NuStrIStr(params[index], "maxtime")) != NULL) {
-          max_time = AIParamToFloatEx(packet, processor,
-                                      value + NuStrLen("maxtime") + 1);
+          value += NuStrLen("maxtime") + 1;
+          max_time = AIParamToFloatEx(packet, processor, value);
         } else if (NuStrICmp(params[index], "xz_rangecheck") == 0) {
           processor->action_data_2 = 1;
         } else if ((value = NuStrIStr(params[index], "goalrange")) != NULL) {
-          packet->movement_param = AIParamToFloatEx(
-              packet, processor, value + NuStrLen("goalrange") + 1);
+          value += NuStrLen("goalrange") + 1;
+          packet->movement_param = AIParamToFloatEx(packet, processor, value);
         } else {
           packet->movement_param =
               AIParamToFloatEx(packet, processor, params[index]);

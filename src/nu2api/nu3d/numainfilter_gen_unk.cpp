@@ -1808,11 +1808,19 @@ extern "C" f32 PostGaussianWeight(f32 x, f32 y, f32 sigma) {
   return numerator / denominator;
 }
 
-// STUB: LEGOBATMAN 0x00701070
+/* The SDK's inline NuFabs (nufloat.h): a masked copy of the float bits. */
+static f32 Nu3dIncludesFabs(f32 f) {
+  f32 rv;
+
+  *(i32 *)&rv = *(i32 *)&f & 0x7fffffff;
+  return rv;
+}
+
+// FUNCTION: LEGOBATMAN 0x00701070
 // from saga-pc nu2api/nu3d_includes.cpp (PostGaussianKernel)
 // The 13 diamond taps (|x| + |y| <= 2) of a unit-sigma Gaussian, z weights
 // normalised to scale.
-extern "C" void PostGaussianKernel(i32 width, i32 height, f32 *taps,
+extern "C" void PostGaussianKernel(i32 width, i32 height, NUVEC4 *taps,
                                    f32 scale) {
   f32 texel_width = 1.0f / (f32)width;
   f32 texel_height = 1.0f / (f32)height;
@@ -1820,34 +1828,24 @@ extern "C" void PostGaussianKernel(i32 width, i32 height, f32 *taps,
   i32 count = 0;
   i32 i;
   i32 j;
+  __declspec(align(16)) NUVEC4 white = {1.0f, 1.0f, 1.0f, 1.0f};
 
   for (i = -2; i <= 2; i++) {
-    f32 x = (f32)i;
     for (j = -2; j <= 2; j++) {
-      f32 value;
-      f32 abs_x;
-      f32 abs_y;
-      f32 y;
-      value = x;
-      *(i32 *)&abs_x = *(i32 *)&value & 0x7fffffff;
-      y = (f32)j;
-      value = y;
-      *(i32 *)&abs_y = *(i32 *)&value & 0x7fffffff;
-      if (abs_y + abs_x > 2.0) {
+      if (Nu3dIncludesFabs((f32)i) + Nu3dIncludesFabs((f32)j) > 2.0) {
         continue;
       }
-      ScaleVec tap(0.0f); // the original frame is 16-byte aligned
-      taps[count * 4] = x * texel_width;
-      taps[count * 4 + 1] = y * texel_height;
-      taps[count * 4 + 2] = PostGaussianWeight(x, y, 1.0f);
-      taps[count * 4 + 3] = tap.w;
-      total += taps[count * 4 + 2];
+      taps[count].x = (f32)i * texel_width;
+      taps[count].y = (f32)j * texel_height;
+      taps[count].z = white.x * PostGaussianWeight((f32)i, (f32)j, 1.0f);
+      taps[count].w = 0.0f;
+      total += taps[count].z;
       count++;
     }
   }
   for (i = 0; i < count; i++) {
-    f32 normalised = taps[i * 4 + 2] / total;
-    taps[i * 4 + 2] = normalised * scale;
+    f32 normalised = taps[i].z / total;
+    taps[i].z = normalised * scale;
   }
 }
 

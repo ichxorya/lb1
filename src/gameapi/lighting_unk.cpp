@@ -1718,9 +1718,9 @@ i32 NuSpecialDrawAt(nuhspecial_s *sp, NUMTX *mtx);
 
 struct SnakeSegment_s {
   NUVEC position;
-  i32 unk0c;
-  i32 yaw;   // 0x10
-  i32 pitch; // 0x14
+  f32 ground_height; // 0x0c
+  i32 yaw;           // 0x10
+  i32 pitch;         // 0x14
 };
 
 struct SnakeBody_s {
@@ -1731,12 +1731,83 @@ struct SnakeBody_s {
 };
 
 struct SnakeObject_s {
-  u8 pad0[0x530];
+  u8 pad0[0x19c];
+  NUVEC lower_position; // 0x19c
+  u8 pad1a8[0x246 - 0x1a8];
+  u16 movement_angle; // 0x246
+  u8 pad248[0x530 - 0x248];
   u8 lighting_packet[0x152c - 0x530]; // 0x530
   f32 collision_scale;                // 0x152c
   u8 pad1530[0x15f0 - 0x1530];
   SnakeBody_s *snake_body; // 0x15f0
 };
+
+struct GameObject_s;
+void NuVecRotateY(nuvec_s *v, nuvec_s *v0, i32 angle);
+u16 SeekRot(u16 current, u16 target, f32 rate);
+f32 GameShadow(GameObject_s *object, nuvec_s *position, f32 probe_height,
+               i32 terrain_mask);
+
+// GLOBAL: LEGOBATMAN 0x00966524
+extern f32 g_unk00966524;
+// GLOBAL: LEGOBATMAN 0x00966528
+extern f32 g_unk00966528;
+// GLOBAL: LEGOBATMAN 0x0096652c
+extern f32 g_unk0096652c;
+// GLOBAL: LEGOBATMAN 0x009ca98c
+extern f32 g_unk009ca98c;
+
+// from saga-pc legoapi/snake.cpp UpdateSnakeBody
+// FUNCTION: LEGOBATMAN 0x00641b00
+void UpdateSnakeBody(SnakeObject_s *object) {
+  NUVEC position;
+  NUVEC offset;
+  i32 index;
+  f32 ground;
+  f32 shadow;
+  f32 length;
+  if (object == NULL || object->snake_body == NULL) {
+    return;
+  }
+  object->collision_scale = object->snake_body->scale;
+  position = object->lower_position;
+  position.y += object->snake_body->scale * g_unk00966528;
+  for (index = 0; index < object->snake_body->segment_count; ++index) {
+    object->snake_body->segments[index].position = position;
+    object->snake_body->segments[index].yaw =
+        SeekRot((u16)object->snake_body->segments[index].yaw,
+                index != 0 ? object->snake_body->segments[index - 1].yaw
+                           : object->movement_angle,
+                g_unk0096652c);
+    object->snake_body->segments[index].pitch = 0;
+    offset.x = 0.0f;
+    offset.y = 0.0f;
+    offset.z = -(object->snake_body->scale * g_unk00966524);
+    NuVecRotateY(&offset, &offset, object->snake_body->segments[index].yaw);
+    NuVecAdd(&position, &object->snake_body->segments[index].position, &offset);
+    shadow = GameShadow(NULL, &position, g_unk009ca98c, 0x1f);
+    ground = shadow == 2000000.0f
+                 ? object->snake_body->segments[index].position.y
+                 : shadow;
+    if (object->snake_body->segments[index].ground_height == 1000000000.0f) {
+      object->snake_body->segments[index].ground_height = ground;
+    } else {
+      object->snake_body->segments[index].ground_height = SeekValF(
+          object->snake_body->segments[index].ground_height, ground, 10.0f);
+    }
+    if (object->snake_body->segments[index].ground_height != 2000000.0f) {
+      position.y = object->snake_body->segments[index].ground_height;
+      length = NuVecDist(
+          &position, &object->snake_body->segments[index].position, &offset);
+      NuVecScale(&offset, &offset,
+                 object->snake_body->scale * g_unk00966524 / length);
+      NuVecAdd(&position, &object->snake_body->segments[index].position,
+               &offset);
+      object->snake_body->segments[index].pitch =
+          (i16)NuASin(-offset.y / (object->snake_body->scale * g_unk00966524));
+    }
+  }
+}
 
 static __forceinline void SnakeMtxSetRotationXY(NUMTX *m, i32 pitch, i32 yaw) {
   i32 ang[3];
