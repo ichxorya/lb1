@@ -1196,98 +1196,99 @@ struct AISYSV {
   APIOBJECT *player_2; // 0x169c
 };
 
-// STUB: LEGOBATMAN 0x006a7440
+// FUNCTION: LEGOBATMAN 0x006a7440
 void FUN_006a7440(AISYSV *system, APIOBJECT *player_1, APIOBJECT *player_2) {
-  i32 index;
-  i32 locator_index;
-  i32 group_index;
+  AIGROUP *group;
+  AIANTINODE *antinode;
   AILOCATORV *locator;
-  NUVEC forward = {0.0f, 0.0f, 1.0f};
+  AIPATHNODE *start;
+  AIPATHNODE *end;
+  i32 index;
+  numtx_s *draw_matrix;
   NUVEC rotated;
-  if (system != NULL) {
-    system->player_1 = player_1;
-    system->player_2 = player_2;
-    for (index = 0; index < system->antinode_count + 64; ++index) {
-      AIANTINODE *antinode;
-      if (index < system->antinode_count) {
-        antinode = &system->antinodes[index];
+  NUVEC forward = {0.0f, 0.0f, 1.0f};
+  NUVEC delta;
+  NUVEC direction;
+  NUVEC offset;
+  f32 radius;
+  f32 direction_x;
+  i32 path_angle;
+  if (system == NULL) {
+    return;
+  }
+  system->player_1 = player_1;
+  system->player_2 = player_2;
+  for (index = 0; index < system->antinode_count + 64; ++index) {
+    i32 antinode_count = system->antinode_count;
+    antinode = index < antinode_count
+                   ? &system->antinodes[index]
+                   : &dynamic_antinodes[index - antinode_count];
+    if (antinode->has_special == 0) {
+      continue;
+    }
+    if (g_ad6940 != NULL &&
+        NuSpecialGetVisibilityFn(&antinode->special_handle) == 0) {
+      g_ad6940((AISYS_s *)system, &antinode->special_handle);
+    }
+    if (NuSpecialGetVisibilityFn(&antinode->special_handle) == 0) {
+      continue;
+    }
+    draw_matrix = NuSpecialGetDrawMtx(&antinode->special_handle);
+    NuVecMtxTransform(&antinode->position, &antinode->special_position,
+                      draw_matrix);
+    antinode->min_y = antinode->min_y_offset + antinode->position.y;
+    antinode->max_y = antinode->max_y_offset + antinode->position.y;
+    if (antinode->type != 0) {
+      NuVecMtxRotate(&rotated, &forward, draw_matrix);
+      antinode->rotation = NuAtan2D(rotated.x, rotated.z);
+      antinode->rotation =
+          NuAngAdd(antinode->rotation, antinode->rotation_offset);
+    }
+  }
+  locator = system->locators;
+  for (index = 0; index < system->locator_count; ++index, ++locator) {
+    if (locator->path_info.path != NULL &&
+        ((locator->path_info.path
+              ->nodes[locator->path_info.connection->node_indices[0]]
+              .runtime_flags &
+          0x02) != 0 ||
+         (locator->path_info.path
+              ->nodes[locator->path_info.connection->node_indices[1]]
+              .runtime_flags &
+          0x02) != 0)) {
+      start = &locator->path_info.path
+                   ->nodes[locator->path_info.connection->node_indices[0]];
+      end = &locator->path_info.path
+                 ->nodes[locator->path_info.connection->node_indices[1]];
+      NuVecSub(&delta, &end->position, &start->position);
+      NuVecNorm(&direction, &delta);
+      if (locator->path_info.distance > 1.0f) {
+        radius = end->radius;
+      } else if (locator->path_info.distance < 0.0f) {
+        radius = start->radius;
       } else {
-        antinode = &dynamic_antinodes[index - system->antinode_count];
+        radius = (1.0f - locator->path_info.distance) * start->radius +
+                 end->radius * locator->path_info.distance;
       }
-      numtx_s *draw_matrix;
-      if (antinode->has_special == 0) {
-        continue;
-      }
-      if (g_ad6940 != NULL &&
-          NuSpecialGetVisibilityFn(&antinode->special_handle) == 0) {
-        g_ad6940((AISYS_s *)system, &antinode->special_handle);
-      }
-      if (NuSpecialGetVisibilityFn(&antinode->special_handle) == 0) {
-        continue;
-      }
-      draw_matrix = NuSpecialGetDrawMtx(&antinode->special_handle);
-      NuVecMtxTransform(&antinode->position, &antinode->special_position,
-                        draw_matrix);
-      antinode->min_y = antinode->min_y_offset + antinode->position.y;
-      antinode->max_y = antinode->max_y_offset + antinode->position.y;
-      if (antinode->type != 0) {
-        NuVecMtxRotate(&rotated, &forward, draw_matrix);
-        antinode->rotation = NuAtan2D(rotated.x, rotated.z);
-        antinode->rotation =
-            NuAngAdd(antinode->rotation, antinode->rotation_offset);
-      }
+      direction_x = direction.x;
+      direction.x = direction.z * radius;
+      direction.z = -direction_x * radius;
+      locator->position = start->position;
+      NuVecScale(&offset, &delta, locator->path_info.distance);
+      NuVecAdd(&locator->position, &locator->position, &offset);
+      NuVecScale(&offset, &direction, locator->path_info.width);
+      NuVecAdd(&locator->position, &locator->position, &offset);
+      path_angle = (i32)(NuAtan2(delta.x, delta.z) * (f64)10430.378f);
+      locator->rotation = NuAngAdd(path_angle, locator->rotation_offset);
     }
-    locator = system->locators;
-    for (locator_index = 0; locator_index < system->locator_count;
-         ++locator_index, ++locator) {
-      AIPathInfoW *info = &locator->path_info;
-      AIPATH *path = info->path;
-      AIPATHCNX *connection;
-      if (path != NULL &&
-          ((path->nodes[(connection = info->connection)->node_indices[0]]
-                .runtime_flags &
-            0x02) != 0 ||
-           (path->nodes[connection->node_indices[1]].runtime_flags & 0x02) !=
-               0)) {
-        AIPATHNODE *start = &path->nodes[connection->node_indices[0]];
-        AIPATHNODE *end = &path->nodes[connection->node_indices[1]];
-        NUVEC *start_position = &start->position;
-        NUVEC delta;
-        NUVEC direction;
-        NUVEC offset;
-        f32 radius;
-        f32 direction_x;
-        i32 path_angle;
-        NuVecSub(&delta, &end->position, start_position);
-        NuVecNorm(&direction, &delta);
-        if (locator->path_info.distance > 1.0f) {
-          radius = end->radius;
-        } else if (locator->path_info.distance < 0.0f) {
-          radius = start->radius;
-        } else {
-          radius = (1.0f - locator->path_info.distance) * start->radius +
-                   end->radius * locator->path_info.distance;
-        }
-        direction_x = direction.x;
-        direction.x = direction.z * radius;
-        direction.z = -direction_x * radius;
-        locator->position = *start_position;
-        NuVecScale(&offset, &delta, locator->path_info.distance);
-        NuVecAdd(&locator->position, &locator->position, &offset);
-        NuVecScale(&offset, &direction, locator->path_info.width);
-        NuVecAdd(&locator->position, &locator->position, &offset);
-        path_angle = (i32)(NuAtan2(delta.x, delta.z) * (f64)10430.378f);
-        locator->rotation = NuAngAdd(path_angle, locator->rotation_offset);
-      }
-    }
-    for (group_index = 0; group_index < 16; ++group_index) {
-      AIGROUP *group = &system->groups[group_index];
-      if ((group->flags & AIGROUP_IN_USE) != 0) {
-        if (group->member_is_alive != 0) {
-          group->flags &= ~AIGROUP_ALL_DEAD;
-        } else {
-          group->flags |= AIGROUP_ALL_DEAD;
-        }
+  }
+  for (index = 0; index < 16; ++index) {
+    group = &system->groups[index];
+    if ((group->flags & AIGROUP_IN_USE) != 0) {
+      if (group->member_is_alive != 0) {
+        group->flags &= ~AIGROUP_ALL_DEAD;
+      } else {
+        group->flags |= AIGROUP_ALL_DEAD;
       }
     }
   }
