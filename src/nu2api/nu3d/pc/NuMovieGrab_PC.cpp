@@ -636,42 +636,46 @@ struct MovieSortElem {
   int c;
 };
 
-// STUB: LEGOBATMAN 0x006e9f50
-int MovieQuickSort(MovieSortElem *arr, int unused, int lo, int hi) {
-  int origLo = lo;
-  int origHi = hi;
-  int mid = lo + (hi - lo) / 2;
-  MovieSortElem t = arr[lo];
-  arr[lo] = arr[mid];
-  arr[mid] = t;
-  MovieSortElem pivot = arr[lo];
-  if (lo < hi)
-    do {
-      while (arr[hi].key < pivot.key && lo < hi) {
-        hi--;
-      }
-      if (lo != hi) {
-        t = arr[lo];
-        arr[lo] = arr[hi];
-        arr[hi] = t;
-        lo++;
-      }
-      while (arr[lo].key > pivot.key && lo < hi) {
-        lo++;
-      }
-      if (lo != hi) {
-        t = arr[hi];
-        arr[hi] = arr[lo];
-        arr[lo] = t;
-        hi--;
-      }
-      arr[lo] = pivot;
-    } while (lo < hi);
-  if (origLo < lo) {
-    MovieQuickSort(arr, unused, origLo, lo - 1);
+// FUNCTION: LEGOBATMAN 0x006e9f50
+int MovieQuickSort(MovieSortElem *items, int output, int left, int right) {
+  MovieSortElem pivot;
+  MovieSortElem swap;
+  int first = left;
+  int last = right;
+  int middle = first + (last - first) / 2;
+  swap = items[left];
+  items[left] = items[middle];
+  items[middle] = swap;
+  pivot = items[left];
+  while (left < right) {
+    while (items[right].key < pivot.key && left < right) {
+      right--;
+    }
+    if (left != right) {
+      swap = items[left];
+      items[left] = items[right];
+      items[right] = swap;
+      left++;
+    }
+    while (items[left].key > pivot.key && left < right) {
+      left++;
+    }
+    if (left != right) {
+      swap = items[right];
+      items[right] = items[left];
+      items[left] = swap;
+      right--;
+    }
+    items[left] = pivot;
   }
-  if (origHi > lo) {
-    MovieQuickSort(arr, unused, lo + 1, origHi);
+  middle = left;
+  left = first;
+  right = last;
+  if (left < middle) {
+    MovieQuickSort(items, output, left, middle - 1);
+  }
+  if (right > middle) {
+    MovieQuickSort(items, output, middle + 1, right);
   }
   return 1;
 }
