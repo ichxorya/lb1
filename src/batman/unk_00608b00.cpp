@@ -1982,7 +1982,7 @@ extern i32 g_unk00aca780;
 // GLOBAL: LEGOBATMAN 0x00aca784
 extern i32 g_unk00aca784;
 // GLOBAL: LEGOBATMAN 0x0096307c
-extern f32 g_unk0096307c;
+static f32 g_unk0096307c = -0.006f; // corner inset
 // GLOBAL: LEGOBATMAN 0x00963078
 extern f32 g_unk00963078;
 // GLOBAL: LEGOBATMAN 0x009ca98c
@@ -1996,7 +1996,7 @@ f32 GameShadow(GameObject_s *object, nuvec_s *position, f32 probe_height,
                i32 terrain_mask);
 numtx_s *NuSpecialGetMtx(nuhspecial_s *sp);
 
-// STUB: LEGOBATMAN 0x0060c770
+// FUNCTION: LEGOBATMAN 0x0060c770
 void FUN_0060c770(Unk60c770World *opaque, void *progress) {
   Unk60c770World *world = opaque;
   NUMTX evaluated;

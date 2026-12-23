@@ -394,7 +394,7 @@ struct Unk4dbe70Save {
   } area_save[1];
 };
 
-// STUB: LEGOBATMAN 0x004dbe70
+// FUNCTION: LEGOBATMAN 0x004dbe70
 void FUN_004dbe70(void) {
   f32 target;
   i32 freeplay;
@@ -510,10 +510,13 @@ void FUN_004dbe70(void) {
               if ((u32)g_unk00ab086c >= maximum) {
                 BuildUpScale = 2.5f;
                 g_unk00ab0854 = 1;
-                AddFancyMessage(TTab[(WORLD->f130->flags & 0x4000) != 0
-                                         ? (i32)g_unk009cd6ec
-                                         : (i32)g_unk009cd6f0],
-                                0.0f, 0.0f, 1.0f, 1.0f, 1, 0);
+                if ((WORLD->f130->flags & 0x4000) != 0) {
+                  AddFancyMessage(TTab[g_unk009cd6ec], 0.0f, 0.0f, 1.0f, 1.0f,
+                                  1, 0);
+                } else {
+                  AddFancyMessage(TTab[g_unk009cd6f0], 0.0f, 0.0f, 1.0f, 1.0f,
+                                  1, 0);
+                }
               }
             }
             BuildUpScale =

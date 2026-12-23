@@ -450,3 +450,7 @@ the diff shows. Right: what the source was. All seen on the address given.
   the success path nested (0x005f9000).
 - [confirmed] **`mov cx,[m]; mov dx,cx` before two stores**: store one field in the `if`/`else`, then
   copy it to the second field after it (0x0062f070).
+- [confirmed] **A `?:` argument evaluated too early** can be two whole calls in an `if`/`else`
+  (0x004dbe70).
+- [confirmed] **The last store of a struct copy one load too early**: a float used only in this file is
+  `static` with the exe's initial value (0x0060c770).
