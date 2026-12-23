@@ -1997,11 +1997,6 @@ static void FUN_00707e60(Unk707da0Mtx *in, char *out) {
 }
 
 // Stand-in callers (originals are in other TUs): keep the statics emitted.
-void Unk_00707cb0_Caller(Unk707da0Mtx *m, NUVEC *a, NUVEC *b,
-                         Unk707da0Mtx *out) {
-  BuildLookMtx_00707cb0(m, a, b, out);
-}
-
 void Unk_00707da0_Caller(Unk707da0Mtx *in, char *out) {
   FUN_00707da0(in, out);
   FUN_00707e60(in, out);
@@ -2029,7 +2024,7 @@ static void FUN_00707f20(char *light, char *out) {
 void Unk_00707f20_Caller(char *light, char *out) { FUN_00707f20(light, out); }
 
 // FUNCTION: LEGOBATMAN 0x00707fb0
-static void PostShadowProjectBounds(i32 count, const NUVEC4 *vertices,
+static void PostShadowProjectBounds(const NUVEC4 *vertices, i32 count,
                                     NUVEC *offset, f32 scale, f32 *xmin_out,
                                     f32 *xmax_out, f32 *ymin_out,
                                     f32 *ymax_out) {
@@ -2057,13 +2052,6 @@ static void PostShadowProjectBounds(i32 count, const NUVEC4 *vertices,
   *xmax_out = xmax;
   *ymin_out = ymin;
   *ymax_out = ymax;
-}
-
-// Stand-in caller (original caller 0x0072b170 is in numtl_unk.cpp): keeps the
-// static's register convention alive.
-void Unk_PostShadowProjectBounds_Caller(i32 n, const NUVEC4 *v, NUVEC *o,
-                                        f32 *a, f32 *b, f32 *c, f32 *d) {
-  PostShadowProjectBounds(n, v, o, 1.0f, a, b, c, d);
 }
 
 struct Unk_007080b0_item {
@@ -3309,4 +3297,284 @@ Cam00705500 *NuDynamicLightAlloc(void) {
   } while (i != 20);
   Unk_006fceb0();
   return 0;
+}
+
+// GLOBAL: LEGOBATMAN 0x00adf718
+extern i32 g_unk00adf718;
+// GLOBAL: LEGOBATMAN 0x009a782c
+extern f32 g_unk009a782c;
+// GLOBAL: LEGOBATMAN 0x009a7828
+extern f32 g_unk009a7828;
+// GLOBAL: LEGOBATMAN 0x00898390
+extern NUMTX g_unk00898390;
+
+struct Vec4Copy007287d0 {
+  f32 x, y, z, w;
+};
+void FUN_007287d0(Vec4Copy007287d0 *dst, Vec4Copy007287d0 *src, i32 n);
+void NuMtxGetPerspectiveD3D(NUMTX *mtx, f32 *fovy, f32 *aspect, f32 *znear,
+                            f32 *zfar);
+f32 NuVecDot(NUVEC *a, NUVEC *b);
+void NuMtxSetTranslation(NUMTX *m, NUVEC *v);
+void NuMtxSetFrustumBlend(NUMTX *m, f32 left, f32 right, f32 bottom, f32 top,
+                          f32 znear, f32 zfar);
+
+// Copied float by float, unlike NUVEC4.
+struct __declspec(align(16)) ShadowVec4 {
+  union {
+    struct {
+      f32 x, y, z, w;
+    };
+    NUVEC xyz;
+  };
+  ShadowVec4() {}
+  ShadowVec4(f32 vx, f32 vy, f32 vz, f32 vw) {
+    x = vx;
+    y = vy;
+    z = vz;
+    w = vw;
+  }
+  ShadowVec4(const NUVEC &v) {
+    x = v.x;
+    y = v.y;
+    z = v.z;
+    w = 1.0f;
+  }
+  void Set(f32 vx, f32 vy, f32 vz, f32 vw) {
+    x = vx;
+    y = vy;
+    z = vz;
+    w = vw;
+  }
+  ShadowVec4 &operator=(const ShadowVec4 &o) {
+    x = o.x;
+    y = o.y;
+    z = o.z;
+    w = o.w;
+    return *this;
+  }
+  ShadowVec4 operator+(const ShadowVec4 &o) const {
+    ShadowVec4 result;
+    result.x = x + o.x;
+    result.y = y + o.y;
+    result.z = z + o.z;
+    return result;
+  }
+  ShadowVec4 operator-(const ShadowVec4 &o) const {
+    ShadowVec4 result;
+    result.x = x - o.x;
+    result.y = y - o.y;
+    result.z = z - o.z;
+    return result;
+  }
+};
+
+struct Out00737320;
+struct Src00737320;
+struct Item00737320;
+struct ShadowLightView { // Src00737320
+  u8 pad00[0x20];
+  NUVEC direction; // 0x20
+  u8 pad2c[0x60 - 0x2c];
+  NUMTX view;       // 0x60
+  NUMTX projection; // 0xa0
+};
+struct ShadowSetView { // Item00737320
+  NUMTX view;
+  NUMTX projection; // 0x40
+  u8 pad80[0xd0 - 0x80];
+  f32 near_scale; // 0xd0
+  u8 padd4[0xe0 - 0xd4];
+  Vec4Copy007287d0 corners[8]; // 0xe0
+  NUVEC box_min;               // 0x160
+  f32 pad16c;
+  NUVEC box_max; // 0x170
+};
+struct ShadowOutView { // Out00737320
+  u8 pad00[0x10];
+  NUMTX matrix; // 0x10
+};
+
+static inline ShadowVec4 ShadowVecMin(const ShadowVec4 &a,
+                                      const ShadowVec4 &b) {
+  return ShadowVec4(a.x < b.x ? a.x : b.x, a.y < b.y ? a.y : b.y,
+                    a.z < b.z ? a.z : b.z, 1.0f);
+}
+
+static inline ShadowVec4 ShadowVecMax(const ShadowVec4 &a,
+                                      const ShadowVec4 &b) {
+  return ShadowVec4(a.x > b.x ? a.x : b.x, a.y > b.y ? a.y : b.y,
+                    a.z > b.z ? a.z : b.z, 1.0f);
+}
+
+static inline NUMTX ShadowMtxMul(const NUMTX &a, const NUMTX &b) {
+  NUMTX result;
+  NuMtxMulH(&result, &a, &b);
+  return result;
+}
+
+static inline NUMTX ShadowMtxInvH(const NUMTX &m) {
+  NUMTX result;
+  NuMtxInvH(&result, &m);
+  return result;
+}
+
+static inline NUVEC ShadowVecTransformH(const NUVEC &v, const NUMTX &m) {
+  NUVEC result;
+  NuVecMtxTransformH(&result, (NUVEC *)&v, (NUMTX *)&m);
+  return result;
+}
+
+static inline NUMTX ShadowMtxInv(const NUMTX &m) {
+  NUMTX result;
+  NuMtxInv((Unk707da0Mtx *)&result, (Unk707da0Mtx *)&m);
+  return result;
+}
+
+static inline NUVEC ShadowVecNeg(NUVEC &v) {
+  NUVEC result;
+  NuVecNeg(&result, &v);
+  return result;
+}
+
+static inline ShadowVec4 ShadowVecScale(const NUVEC &v, f64 s) {
+  ShadowVec4 result;
+  result.x = v.x * s;
+  result.y = v.y * s;
+  result.z = v.z * s;
+  return result;
+}
+
+// Fits the shadow projection of one item to the light: a basis along the light
+// that faces the camera, the bounds of the item's corners in it, and with
+// g_unk00adf718 set the bounds of the scene box as well.
+// FUNCTION: LEGOBATMAN 0x0072b170
+void FUN_0072b170(Out00737320 *out_, Src00737320 *light_, Item00737320 *set_) {
+  ShadowOutView *out = (ShadowOutView *)out_;
+  ShadowLightView *light = (ShadowLightView *)light_;
+  ShadowSetView *set = (ShadowSetView *)set_;
+  NUMTX *projection = &light->projection;
+  NUMTX combined = ShadowMtxMul(set->view, set->projection);
+  NUMTX combined_inverse = ShadowMtxInvH(combined);
+  NUMTX original_inverse = ShadowMtxInv(set->view);
+  NUMTX captured_inverse = ShadowMtxInvH(light->view);
+  NUMTX look;
+  NUMTX basis;
+  BuildLookMtx_00707cb0((Unk707da0Mtx *)&look, (NUVEC *)&original_inverse.m20,
+                        (NUVEC *)&captured_inverse.m20, (Unk707da0Mtx *)&basis);
+  ShadowVec4 corners[10];
+  FUN_007287d0((Vec4Copy007287d0 *)corners, set->corners, 8);
+  corners[8] = corners[0] + ShadowVecScale(light->direction, 200.0);
+  corners[9] = corners[0] - ShadowVecScale(light->direction, 200.0);
+
+  NUVEC minimum;
+  minimum.x = 3.402823466e38f;
+  minimum.y = 3.402823466e38f;
+  minimum.z = 3.402823466e38f;
+  NUVEC maximum;
+  maximum.x = -3.402823466e38f;
+  maximum.y = -3.402823466e38f;
+  maximum.z = -3.402823466e38f;
+  ShadowVec4 projected[10];
+  for (i32 i = 0; i < 10; i++) {
+    ShadowVec4 point = ShadowVecTransformH(corners[i].xyz, basis);
+    projected[i] = point;
+    minimum = ShadowVecMin(point, minimum).xyz;
+    maximum = ShadowVecMax(point, maximum).xyz;
+  }
+  if (g_unk00adf718) {
+    NUVEC &lo = set->box_min;
+    NUVEC &hi = set->box_max;
+    NUVEC box[8];
+    box[0] = lo;
+    box[1] = hi;
+    box[2].x = lo.x;
+    box[2].y = hi.y;
+    box[2].z = hi.z;
+    box[3].x = hi.x;
+    box[3].y = lo.y;
+    box[3].z = lo.z;
+    box[4].x = lo.x;
+    box[4].y = hi.y;
+    box[4].z = lo.z;
+    box[5].x = hi.x;
+    box[5].y = lo.y;
+    box[5].z = hi.z;
+    box[6].x = lo.x;
+    box[6].y = lo.y;
+    box[6].z = hi.z;
+    box[7].x = hi.x;
+    box[7].y = hi.y;
+    box[7].z = lo.z;
+    NUVEC box_minimum;
+    box_minimum.x = 3.402823466e38f;
+    box_minimum.y = 3.402823466e38f;
+    box_minimum.z = 3.402823466e38f;
+    NUVEC box_maximum;
+    box_maximum.x = -3.402823466e38f;
+    box_maximum.y = -3.402823466e38f;
+    box_maximum.z = -3.402823466e38f;
+    for (i32 k = 0; k < 8; k++) {
+      box[k] = ShadowVecTransformH(box[k], basis);
+      box_minimum = ShadowVecMin(box_minimum, box[k]).xyz;
+      box_maximum = ShadowVecMax(box_maximum, box[k]).xyz;
+    }
+    minimum = ShadowVecMax(box_minimum, minimum).xyz;
+    maximum = ShadowVecMin(box_maximum, maximum).xyz;
+    minimum.z = box_minimum.z;
+    maximum.z = box_maximum.z;
+  }
+
+  f32 fovy;
+  f32 aspect;
+  f32 near_plane;
+  f32 far_plane;
+  NuMtxGetPerspectiveD3D(projection, &fovy, &aspect, &near_plane, &far_plane);
+  far_plane = maximum.z - minimum.z;
+  f32 dot =
+      NuVecDot((NUVEC *)&captured_inverse.m20, (NUVEC *)&original_inverse.m20);
+  u32 bits = *(u32 *)&dot & 0x7fffffff;
+  f32 absolute = *(f32 *)&bits;
+  f32 range = NuFsqrt(near_plane * far_plane) + near_plane;
+  f32 distance = set->near_scale * range / (f32)(1.0f - absolute);
+  NUVEC camera_position;
+  camera_position.x = captured_inverse.m30;
+  camera_position.y = captured_inverse.m31;
+  camera_position.z = captured_inverse.m32;
+  NUVEC position = ShadowVecTransformH(camera_position, basis);
+  NUVEC shift;
+  shift.x = position.x;
+  f32 centre_y = (maximum.y + minimum.y) * 0.5;
+  shift.y = centre_y;
+  f32 centre_z = minimum.z - distance;
+  shift.z = centre_z;
+  NUVEC offset = ShadowVecNeg(shift);
+  f32 xmin;
+  f32 xmax;
+  f32 ymin;
+  f32 ymax;
+  PostShadowProjectBounds((NUVEC4 *)projected, 10, &offset, distance, &xmin,
+                          &xmax, &ymin, &ymax);
+  NUMTX translation;
+  NuMtxSetTranslation(&translation, &offset);
+  f32 far_distance = maximum.z - minimum.z + distance;
+  NUMTX frustum;
+  NuMtxSetFrustumBlend(&frustum, xmin, xmax, ymin, ymax, distance,
+                       far_distance);
+  if (g_unk00adf718) {
+    NUVEC centre;
+    centre.x = (maximum.x + minimum.x) * 0.5;
+    centre.y = centre_y;
+    centre.z = centre_z;
+    NUVEC centre_offset = ShadowVecNeg(centre);
+    NuMtxSetTranslation(&translation, &centre_offset);
+    f32 width = maximum.x - minimum.x;
+    f32 height = maximum.y - minimum.y;
+    NuMtxSetFrustumBlend(&frustum, -width * g_unk009a7828 * 0.5,
+                         width * g_unk009a7828 * 0.5,
+                         -height * g_unk009a782c * 0.5,
+                         height * g_unk009a782c * 0.5, distance, far_distance);
+  }
+  out->matrix = ShadowMtxMul(
+      ShadowMtxMul(ShadowMtxMul(basis, translation), frustum), g_unk00898390);
 }

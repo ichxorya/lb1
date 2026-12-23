@@ -2052,7 +2052,7 @@ extern "C" i32 NuOcclusionManagerIsOccludedOBB(const NUVEC *minimum,
 
 struct FrustumSub00736e20 {
   u32 pad[0x2d0 / 4];
-  void FUN_0072b080(void *a, u32 b);
+  void FUN_0072b080(void *mem, VARIPTR end);
 };
 // Light-like object: mode 0/1 use the sub-object array at +0x180, mode 2 the
 // matrices and planes that overlap it.
@@ -2226,10 +2226,8 @@ void Frustum00736e20::FUN_00736e20() {
   f1264 = f3c;
   f1268 = f34;
   *g_unk029f3d18 = (u32 *)(((u32)*g_unk029f3d18 + 15) & ~15);
-  {
-    u32 g2 = g_unk029ee87c;
-    subs[0].FUN_0072b080(g_unk029f3d18, g2);
-  }
+  VARIPTR end = *(VARIPTR *)&g_unk029ee87c;
+  subs[0].FUN_0072b080(g_unk029f3d18, end);
   NuMtxMulH(&t, &m0e0, &m120);
   NuMtxTranspose(tp, tp);
   count = 6;
@@ -2301,7 +2299,7 @@ void Frustum00736e20::FUN_00737020() {
     if (on != 0) {
       *g_unk029f3d18 = (u32 *)(((u32)*g_unk029f3d18 + 15) & ~15);
       u32 **g = g_unk029f3d18;
-      u32 g2 = g_unk029ee87c;
+      VARIPTR g2 = *(VARIPTR *)&g_unk029ee87c;
       i32 i = 0;
       if (i1260 != 0) {
         FrustumSub00736e20 *s = &subs[0];
@@ -2330,7 +2328,7 @@ void Frustum00736e20::FUN_00737020() {
   if (on != 0) {
     *g_unk029f3d18 = (u32 *)(((u32)*g_unk029f3d18 + 15) & ~15);
     u32 **g = g_unk029f3d18;
-    u32 g2 = g_unk029ee87c;
+    VARIPTR g2 = *(VARIPTR *)&g_unk029ee87c;
     i32 i = 0;
     if (i1260 != 0) {
       FrustumSub00736e20 *s = &subs[0];
@@ -3945,7 +3943,7 @@ extern f32 g_unk009a2338;
 // GLOBAL: LEGOBATMAN 0x009a233c
 extern f32 g_unk009a233c;
 
-// STUB: LEGOBATMAN 0x00736250
+// FUNCTION: LEGOBATMAN 0x00736250
 int ClipLight738e60::FUN_00736250(ClipV4 *a, ClipV4 *b) {
   ClipV4 corner[8];
   NUMTX view;
@@ -4084,7 +4082,8 @@ int ClipLight738e60::FUN_00736250(ClipV4 *a, ClipV4 *b) {
     FUN_00688cf0(it + 0x40, mn.x, mx.x, mn.y, mx.y, mn.z, mx.z);
     NuMtxMulH((numtx_s *)(it + 0x80), (numtx_s *)it, (numtx_s *)(it + 0x40));
     *g_unk029f3d18 = (u32 *)(((u32)*g_unk029f3d18 + 15) & ~15);
-    ((FrustumSub00736e20 *)it)->FUN_0072b080(g_unk029f3d18, g_unk029ee87c);
+    VARIPTR end = *(VARIPTR *)&g_unk029ee87c;
+    ((FrustumSub00736e20 *)it)->FUN_0072b080(g_unk029f3d18, end);
     *(f32 *)(it + 0xc0) = g_unk009a2338;
     *(f32 *)(it + 0xc4) = g_unk009a233c;
   } else if (refit) {
