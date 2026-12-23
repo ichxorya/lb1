@@ -5,6 +5,7 @@
 #include "../nucore/nustring.h"
 #include "../numath/nuinline_unk.h"
 #include "../numath/nutrig_unk.h"
+#include "../numath/nuvec4.h"
 #include "nu3d_types.h"
 
 // FUNCTION: LEGOBATMAN 0x00696180
@@ -188,14 +189,6 @@ static void SetSamplerAnisotropy(i32 index, i32 **textures, i16 *stage,
   PCDeviceSetSamplerState(*stage, 10, level);
 }
 
-// Keeps SetSamplerAnisotropy alive and static until its caller (0x006964a0) is
-// in this file.
-void Unk_InlineUser_00696340(char *o, i16 *stage) {
-  SetSamplerAnisotropy(0, (i32 **)(o + 0x164), stage, *(f32 *)(o + 0x18c));
-  SetSamplerAnisotropy(1, (i32 **)(o + 0x164), stage, *(f32 *)(o + 0x190));
-  SetSamplerAnisotropy(2, (i32 **)(o + 0x164), stage, *(f32 *)(o + 0x194));
-}
-
 // from saga-pc nu2api/nushaderobject.cpp
 // FUNCTION: LEGOBATMAN 0x006963c0
 void NuShaderObjectDestroy(NuShaderObject *shader) {
@@ -244,6 +237,891 @@ void PC_SHADER_PARAMETER_LOCAL::SetFloat3(const f32 *values) {
     PCDeviceSetPixelShaderConstantsF(register_index, values, 1);
   }
 }
+
+// Shader part of the material, only the fields the constants come from (names
+// after saga-pc's NUSHADERMTLDESC; parameter_* carry the offset).
+struct Unk006964a0Desc {
+  u32 flags;             // 0x0
+  i32 tex[4];            // 0x4
+  u32 layer_colours[4];  // 0x14
+  f32 layer_alphas[4];   // 0x24
+  i32 lightmap_tids[2];  // 0x34
+  f32 texture_lerp;      // 0x3c
+  u32 reflection_colour; // 0x40
+  u8 pad44[3];
+  u8 flip_sign;           // 0x47
+  i32 specular_map_tid;   // 0x48
+  i32 normal_map_tid;     // 0x4c
+  i32 envmap_cubic_tid;   // 0x50
+  i32 shine_map_tid;      // 0x54
+  i32 vtf_height_map_tid; // 0x58
+  i32 vtf_normal_map_tid; // 0x5c
+  f32 parameter_060;      // 0x60
+  f32 parameter_064;      // 0x64
+  u32 diffuse_colour;     // 0x68
+  u32 specular_colour;    // 0x6c
+  u32 tint_colour;        // 0x70
+  u32 shadow_colour;      // 0x74
+  f32 parameter_078;      // 0x78
+  f32 parameter_07c;      // 0x7c
+  f32 parameter_080;      // 0x80
+  f32 parameter_084;      // 0x84
+  f32 shininess;          // 0x88
+  f32 parameter_08c;      // 0x8c
+  f32 parameter_090;      // 0x90
+  f32 parameter_094;      // 0x94
+  f32 parameter_098;      // 0x98
+  f32 parameter_09c;      // 0x9c
+  f32 parameter_0a0;      // 0xa0
+  f32 parameter_0a4;      // 0xa4
+  u8 pada8[0xb0 - 0xa8];
+  i32 *anisotropy[10];  // 0xb0
+  f32 texture_bias[10]; // 0xd8
+  f32 parameter_100;    // 0x100
+  f32 parameter_104;    // 0x104
+  f32 parameter_108;    // 0x108
+  u8 pad10c[0x11c - 0x10c];
+  f32 animation_offsets[4][2]; // 0x11c
+  u8 pad13c[0x194 - 0x13c];
+  f32 parameter_194;      // 0x194
+  i32 clamp_map_tid;      // 0x198
+  u32 palette_colours[4]; // 0x19c
+  f32 parameter_1ac;      // 0x1ac
+  f32 parameter_1b0;      // 0x1b0
+  u8 pad1b4[4];
+  u32 layer_flags; // 0x1b8
+  u8 pad1bc[4];
+  f32 parameter_1c0;       // 0x1c0
+  f32 parameter_1c4;       // 0x1c4
+  f32 parameter_1c8;       // 0x1c8
+  f32 parameter_1cc;       // 0x1cc
+  f32 parameter_1d0;       // 0x1d0
+  f32 parameter_1d4;       // 0x1d4
+  f32 rotation[3];         // 0x1d8
+  i32 extra_texture;       // 0x1e4
+  i32 environment_texture; // 0x1e8
+  f32 parameter_1ec;       // 0x1ec
+  f32 parameter_1f0;       // 0x1f0
+  f32 parameter_1f4;       // 0x1f4
+  f32 parameter_1f8;       // 0x1f8
+  f32 parameter_1fc;       // 0x1fc
+  f32 parameter_200;       // 0x200
+};
+
+struct Unk006f6410Obj {
+  u8 pad0[0x40];
+  u32 attribs; // 0x40
+  u8 pad44[0x60 - 0x44];
+  f32 transform_scale; // 0x60
+  f32 effect_scale;    // 0x64
+  f32 effect_factor;   // 0x68
+  u8 pad6c[0x74 - 0x6c];
+  i16 tex74; // 0x74
+  u8 pad76[0xb4 - 0x76];
+  Unk006964a0Desc shader; // 0xb4
+};
+
+struct ShaderUniformRecord {
+  const char *vertex_name;   // 0x00
+  const char *fragment_name; // 0x04
+  u32 pad08[2];
+  u32 stage_mask;     // 0x10
+  i32 register_index; // 0x14
+  i32 binding_scope;  // 0x18
+  f32 values[16];     // 0x1c
+};
+// GLOBAL: LEGOBATMAN 0x0099af10
+extern ShaderUniformRecord ShaderUniformRecords[118];
+
+struct NUNATIVETEX {
+  u8 pad0[0x7c];
+  void *resource; // 0x7c
+};
+NUNATIVETEX *NuTextureGetDimensions(i32 tex_id);
+
+struct NuAngVecUnk {
+  i32 x, y, z;
+};
+void NuMtxSetRotateXYZUnk2(numtx_s *m, NuAngVecUnk *a);
+
+struct NUWIND {
+  u8 pad0[0x4c];
+  f32 f4c; // 0x4c
+  u8 pad50[4];
+  f32 f54; // 0x54
+  u8 pad58[4];
+  f32 f5c; // 0x5c
+  f32 f60; // 0x60
+  u8 pad64[4];
+  f32 f68; // 0x68
+};
+
+struct ShaderParamTableView;
+struct Unk0069cb00Material;
+struct PCEffectTexView;
+void FUN_0069cb00(ShaderParamTableView *shader, Unk0069cb00Material *material);
+void FUN_006ea520(i32 v);
+void PCGraphicsBindEffectTexture(PCEffectTexView *texture, u32 stage);
+extern "C" void PCDeviceSetTexture(u32 stage, void *texture);
+f32 NuVec4Unk00969f00(void);
+i32 ClampPositiveF32(f32 x);
+
+// GLOBAL: LEGOBATMAN 0x009d0920
+extern u32 g_unk009d0920;
+// GLOBAL: LEGOBATMAN 0x009d10c4
+extern i32 g_unk009d10c4;
+// GLOBAL: LEGOBATMAN 0x00adf68c
+extern i32 g_unk00adf68c;
+// GLOBAL: LEGOBATMAN 0x00adf6cc
+extern NUWIND *g_unk00adf6cc;
+// GLOBAL: LEGOBATMAN 0x00b109d0
+extern u8 g_unk00b109d0[];
+// GLOBAL: LEGOBATMAN 0x029dcc08
+extern PCEffectTexView *g_unk029dcc08;
+// GLOBAL: LEGOBATMAN 0x029f3f7c
+extern f32 g_unk029f3f7c;
+struct IDirect3DBaseTexture9;
+struct IDirect3DTexture9;
+// GLOBAL: LEGOBATMAN 0x029dcbbc
+extern IDirect3DBaseTexture9 *g_LegoEnvTexture;
+// GLOBAL: LEGOBATMAN 0x029dcbc0
+extern IDirect3DBaseTexture9 *g_PhongEnvTexture;
+// GLOBAL: LEGOBATMAN 0x00b0988c
+extern IDirect3DTexture9 *g_permTexture2d;
+// GLOBAL: LEGOBATMAN 0x02996568
+extern IDirect3DTexture9 *g_permGradTexture;
+
+// The next three are copies of 0x00695cf0, 0x00695d50 and 0x00695df0
+// (unk_006951b0.cpp), statics that take register arguments: the original file
+// held both address ranges.
+struct PCShaderColour : NUVEC4 {
+  PCShaderColour() {}
+};
+
+static PCShaderColour PCShaderUnpackColour(u32 colour) {
+  PCShaderColour result;
+  result.x = (f32)(colour & 0xff) / 255.0;
+  result.y = (f32)((colour >> 8) & 0xff) / 255.0;
+  result.z = (f32)((colour >> 16) & 0xff) / 255.0;
+  result.w = (f32)(colour >> 24) / 255.0;
+  return result;
+}
+
+static PCShaderColour PCShaderUnpackColour(u32 colour, f32 alpha) {
+  PCShaderColour result;
+  result.x = (f32)(colour & 0xff) / 255.0;
+  result.y = (f32)((colour >> 8) & 0xff) / 255.0;
+  result.z = (f32)((colour >> 16) & 0xff) / 255.0;
+  result.w = alpha;
+  return result;
+}
+
+static void PCShaderSamplerWrap(i32 u_mode, u32 stage, i32 v_mode) {
+  switch (u_mode) {
+  case 1:
+    PCDeviceSetSamplerState(stage, 1, 3);
+    break;
+  case 2:
+    PCDeviceSetSamplerState(stage, 1, 2);
+    break;
+  case 3:
+    PCDeviceSetSamplerState(stage, 1, 4);
+    break;
+  default:
+    PCDeviceSetSamplerState(stage, 1, 1);
+    break;
+  }
+  switch (v_mode) {
+  case 1:
+    PCDeviceSetSamplerState(stage, 2, 3);
+    break;
+  case 2:
+    PCDeviceSetSamplerState(stage, 2, 2);
+    break;
+  case 3:
+    PCDeviceSetSamplerState(stage, 2, 4);
+    break;
+  default:
+    PCDeviceSetSamplerState(stage, 2, 1);
+    break;
+  }
+}
+
+// Same as FUN_00695c40 (unk_006951b0.cpp), inlined.
+static __forceinline void *MaterialLayerTexture(Unk006f6410Obj *material,
+                                                u8 layer) {
+  if (layer == 0 && material->tex74 != 0) {
+    return NuTextureGetDimensions(material->tex74)->resource;
+  }
+  if (material->shader.tex[layer] != 0) {
+    return NuTextureGetDimensions(material->shader.tex[layer])->resource;
+  }
+  return NULL;
+}
+
+// D3DSAMP_MIPMAPLODBIAS, with the global offset added.
+static __forceinline void
+SetSamplerLodBias(PC_SHADER_PARAMETER_LOCAL *parameter, f32 texture_bias) {
+  f32 bias = texture_bias + g_unk029f3f7c;
+  PCDeviceSetSamplerState(parameter->register_index, 8, ClampPositiveF32(bias));
+}
+
+// Sends the material's values to every shader constant and sampler the shader
+// uses. Case numbers are the shader uniform semantics.
+// from saga-pc nu2api/nushaderobject.cpp (_PCShaderSetMaterialParameters)
+// FUNCTION: LEGOBATMAN 0x006964a0
+void FUN_006964a0(char *p, Unk006f6410Obj *material) {
+  NuShaderObject *shader = (NuShaderObject *)p;
+  Unk006964a0Desc *desc = &material->shader;
+  PC_SHADER_PARAMETER_LOCAL *parameter = shader->active_parameters;
+  NUVEC4 wind_vector;
+  while (parameter != NULL) {
+    i32 semantic = (i8)parameter->semantic;
+    switch (semantic) {
+    // ambient color
+    case 0: {
+      PCShaderColour colour = PCShaderUnpackColour(desc->diffuse_colour);
+      parameter->SetVector(&colour.x);
+      break;
+    }
+    // incandescent glow
+    case 2: {
+      PCShaderColour colour = PCShaderUnpackColour(desc->specular_colour);
+      colour.w = desc->parameter_100;
+      parameter->SetVector(&colour.x);
+      break;
+    }
+    // bitangent flip
+    case 9: {
+      f32 sign = desc->flip_sign == 0 ? 1.0f : -1.0f;
+      parameter->SetScalar(sign);
+      break;
+    }
+    // normal height factor
+    case 15: {
+      parameter->SetScalar(desc->parameter_064);
+      break;
+    }
+    // gooch
+    case 16: {
+      NUVEC4 v;
+      v.x = desc->parameter_104;
+      v.y = desc->parameter_108;
+      v.z = desc->parameter_1fc;
+      v.w = 0.0f;
+      parameter->SetVector(&v.x);
+      break;
+    }
+    // car paint
+    case 82: {
+      NUVEC4 v;
+      v.x = desc->parameter_1ac;
+      v.y = desc->parameter_1b0;
+      v.z = 0.0f;
+      v.w = 0.0f;
+      parameter->SetVector(&v.x);
+      break;
+    }
+    // car paint tints
+    case 83: {
+      PCShaderColour palette[4];
+      for (i32 i = 0; i < 4; i++) {
+        palette[i] = PCShaderUnpackColour(desc->palette_colours[i]);
+      }
+      if ((parameter->metadata & 0xf0000000U) == 0x10000000U) {
+        PCDeviceSetVertexShaderConstantsF(parameter->register_index,
+                                          &palette[0].x, 4);
+      } else {
+        PCDeviceSetPixelShaderConstantsF(parameter->register_index,
+                                         &palette[0].x, 4);
+      }
+      break;
+    }
+    // surface
+    case 10: {
+      NUVEC4 v;
+      v.x = desc->parameter_080;
+      v.y = desc->texture_lerp * (desc->parameter_084 * (f64)0.035f);
+      v.z = desc->parameter_084 * (f64)0.035f * desc->parameter_080;
+      v.w = desc->parameter_098 - 1.0;
+      parameter->SetVector(&v.x);
+      break;
+    }
+    // surface 2
+    case 11: {
+      NUVEC4 v;
+      v.x = desc->texture_lerp;
+      v.y = desc->parameter_1d4 / desc->parameter_1c0;
+      v.z = desc->parameter_1c8;
+      v.w = 0.0f;
+      parameter->SetVector(&v.x);
+      break;
+    }
+    // edge light
+    case 90: {
+      NUVEC4 v;
+      v.x = desc->parameter_1ec;
+      v.y = desc->parameter_1f0;
+      v.z = desc->parameter_1f4;
+      v.w = desc->parameter_1f8;
+      parameter->SetVector(&v.x);
+      break;
+    }
+    // fractal
+    case 91: {
+      NUVEC4 v;
+      v.x = (f64)0.1f * desc->parameter_1c0;
+      v.y = desc->parameter_1cc;
+      v.z = desc->parameter_1d0;
+      v.w = desc->parameter_1c4;
+      parameter->SetVector(&v.x);
+      break;
+    }
+    // texture animation map
+    case 96: {
+      i32 id = desc->extra_texture;
+      void *texture;
+      if (id != 0) {
+        texture = NuTextureGetDimensions(id)->resource;
+      } else {
+        texture = NULL;
+      }
+      PCDeviceSetTexture(parameter->register_index, texture);
+      PCDeviceSetSamplerState(parameter->register_index, 1, 1);
+      PCDeviceSetSamplerState(parameter->register_index, 2, 1);
+      PCDeviceSetSamplerState(parameter->register_index, 5, 1);
+      PCDeviceSetSamplerState(parameter->register_index, 6, 1);
+      PCDeviceSetSamplerState(parameter->register_index, 7, 0);
+      break;
+    }
+    // texture animation curves
+    case 97: {
+      i32 id = desc->environment_texture;
+      void *texture;
+      if (id != 0) {
+        texture = NuTextureGetDimensions(id)->resource;
+      } else {
+        texture = NULL;
+      }
+      PCDeviceSetTexture(parameter->register_index, texture);
+      PCDeviceSetSamplerState(parameter->register_index, 1, 3);
+      PCDeviceSetSamplerState(parameter->register_index, 2, 3);
+      PCDeviceSetSamplerState(parameter->register_index, 5, 1);
+      PCDeviceSetSamplerState(parameter->register_index, 6, 1);
+      PCDeviceSetSamplerState(parameter->register_index, 7, 0);
+      break;
+    }
+    // height factor
+    case 14: {
+      parameter->SetScalar(desc->parameter_060);
+      break;
+    }
+    // unknown
+    case 108: {
+      parameter->SetScalar(desc->parameter_200);
+      break;
+    }
+    // specular
+    case 12: {
+      NUVEC4 v;
+      v.x = NuVec4Unk00969f00() * desc->parameter_07c;
+      v.y = desc->parameter_078;
+      v.z = desc->parameter_090;
+      v.w = desc->parameter_094;
+      parameter->SetVector(&v.x);
+      break;
+    }
+    // environment map
+    case 13: {
+      if (desc->layer_flags & 0x8000) {
+        NUVEC4 v;
+        v.x = desc->parameter_08c;
+        v.y = desc->shininess * (f64)1.33f;
+        v.z = desc->parameter_194;
+        v.w = 0.0f;
+        parameter->SetVector(&v.x);
+      } else {
+        NUVEC4 v;
+        v.x = desc->parameter_08c;
+        v.y = desc->shininess;
+        v.z = desc->parameter_194;
+        v.w = 0.0f;
+        parameter->SetVector(&v.x);
+      }
+      break;
+    }
+    // effect attributes
+    case 79: {
+      if ((desc->layer_flags & 0x8000) && material->transform_scale == 0.0f) {
+        NUVEC4 v;
+        v.x = 1.0f;
+        v.y = material->effect_scale;
+        v.z = material->effect_factor;
+        v.w =
+            (material->effect_scale * (f64)material->effect_factor) * (f64)0.2f;
+        parameter->SetVector(&v.x);
+      } else {
+        NUVEC4 v;
+        v.x = material->transform_scale;
+        v.y = material->effect_scale;
+        v.z = material->effect_factor;
+        v.w =
+            (material->effect_scale * (f64)material->effect_factor) * (f64)0.2f;
+        parameter->SetVector(&v.x);
+      }
+      break;
+    }
+    // rotation
+    case 106: {
+      if (desc->rotation[0] == 0.0f && desc->rotation[1] == 0.0f &&
+          desc->rotation[2] == 0.0f) {
+        parameter->SetMatrixValues(0, 1, (f32 *)g_unk00b109d0);
+      } else {
+        NuAngVecUnk angles;
+        NUMTX rotation;
+        NUMTX result;
+        angles.x = (i32)(desc->rotation[0] * 182.04444885253906);
+        angles.y = (i32)(desc->rotation[1] * 182.04444885253906);
+        angles.z = (i32)(desc->rotation[2] * 182.04444885253906);
+        NuMtxSetRotateXYZUnk2(&rotation, &angles);
+        NuMtxMulH(&result, &rotation, (NUMTX *)g_unk00b109d0);
+        parameter->SetMatrixValues(0, 1, (f32 *)&result);
+      }
+      break;
+    }
+    // water table
+    case 23: {
+      FUN_0069cb00((ShaderParamTableView *)p, (Unk0069cb00Material *)material);
+      break;
+    }
+    // layer 0 sampler
+    case 36: {
+      PCDeviceSetTexture(parameter->register_index,
+                         MaterialLayerTexture(material, 0));
+      PCShaderSamplerWrap((material->attribs >> 8) & 3,
+                          parameter->register_index,
+                          (material->attribs >> 10) & 3);
+      u32 min_filter;
+      if (g_unk009d0920 & 0x400) {
+        min_filter = 3;
+      } else {
+        min_filter = 2;
+      }
+      PCDeviceSetSamplerState(parameter->register_index, 6, min_filter);
+      u32 mag_filter;
+      if (g_unk009d0920 & 0x4000000) {
+        mag_filter = 3;
+      } else {
+        mag_filter = 2;
+      }
+      PCDeviceSetSamplerState(parameter->register_index, 5, mag_filter);
+      PCDeviceSetSamplerState(parameter->register_index, 7, 2);
+      SetSamplerLodBias(parameter, desc->texture_bias[0]);
+      SetSamplerAnisotropy(0, desc->anisotropy, &parameter->register_index,
+                           desc->texture_bias[0]);
+      break;
+    }
+    // layer 1 sampler
+    case 37: {
+      PCDeviceSetTexture(parameter->register_index,
+                         MaterialLayerTexture(material, 1));
+      PCShaderSamplerWrap((material->attribs >> 8) & 3,
+                          parameter->register_index,
+                          (material->attribs >> 10) & 3);
+      u32 min_filter;
+      if (g_unk009d0920 & 0x400) {
+        min_filter = 3;
+      } else {
+        min_filter = 2;
+      }
+      PCDeviceSetSamplerState(parameter->register_index, 6, min_filter);
+      u32 mag_filter;
+      if (g_unk009d0920 & 0x4000000) {
+        mag_filter = 3;
+      } else {
+        mag_filter = 2;
+      }
+      PCDeviceSetSamplerState(parameter->register_index, 5, mag_filter);
+      PCDeviceSetSamplerState(parameter->register_index, 7, 2);
+      SetSamplerLodBias(parameter, desc->texture_bias[1]);
+      SetSamplerAnisotropy(1, desc->anisotropy, &parameter->register_index,
+                           desc->texture_bias[1]);
+      break;
+    }
+    // layer 2 sampler
+    case 38: {
+      PCDeviceSetTexture(parameter->register_index,
+                         MaterialLayerTexture(material, 2));
+      PCShaderSamplerWrap((material->attribs >> 8) & 3,
+                          parameter->register_index,
+                          (material->attribs >> 10) & 3);
+      u32 min_filter;
+      if (g_unk009d0920 & 0x400) {
+        min_filter = 3;
+      } else {
+        min_filter = 2;
+      }
+      PCDeviceSetSamplerState(parameter->register_index, 6, min_filter);
+      u32 mag_filter;
+      if (g_unk009d0920 & 0x4000000) {
+        mag_filter = 3;
+      } else {
+        mag_filter = 2;
+      }
+      PCDeviceSetSamplerState(parameter->register_index, 5, mag_filter);
+      PCDeviceSetSamplerState(parameter->register_index, 7, 2);
+      SetSamplerLodBias(parameter, desc->texture_bias[2]);
+      SetSamplerAnisotropy(2, desc->anisotropy, &parameter->register_index,
+                           desc->texture_bias[2]);
+      break;
+    }
+    // layer 3 sampler
+    case 39: {
+      PCDeviceSetTexture(parameter->register_index,
+                         MaterialLayerTexture(material, 3));
+      PCShaderSamplerWrap((material->attribs >> 8) & 3,
+                          parameter->register_index,
+                          (material->attribs >> 10) & 3);
+      u32 min_filter;
+      if (g_unk009d0920 & 0x400) {
+        min_filter = 3;
+      } else {
+        min_filter = 2;
+      }
+      PCDeviceSetSamplerState(parameter->register_index, 6, min_filter);
+      u32 mag_filter;
+      if (g_unk009d0920 & 0x4000000) {
+        mag_filter = 3;
+      } else {
+        mag_filter = 2;
+      }
+      PCDeviceSetSamplerState(parameter->register_index, 5, mag_filter);
+      PCDeviceSetSamplerState(parameter->register_index, 7, 2);
+      SetSamplerLodBias(parameter, desc->texture_bias[3]);
+      SetSamplerAnisotropy(3, desc->anisotropy, &parameter->register_index,
+                           desc->texture_bias[3]);
+      break;
+    }
+    // specular sampler
+    case 40: {
+      i32 id = desc->specular_map_tid;
+      void *texture;
+      if (id != 0) {
+        texture = NuTextureGetDimensions(id)->resource;
+      } else {
+        texture = NULL;
+      }
+      PCDeviceSetTexture(parameter->register_index, texture);
+      PCDeviceSetSamplerState(parameter->register_index, 1, 1);
+      PCDeviceSetSamplerState(parameter->register_index, 2, 1);
+      PCDeviceSetSamplerState(parameter->register_index, 5, 2);
+      PCDeviceSetSamplerState(parameter->register_index, 6, 2);
+      PCDeviceSetSamplerState(parameter->register_index, 7, 2);
+      SetSamplerLodBias(parameter, desc->texture_bias[4]);
+      SetSamplerAnisotropy(4, desc->anisotropy, &parameter->register_index,
+                           desc->texture_bias[4]);
+      break;
+    }
+    // specular 2 sampler
+    case 41: {
+      i32 id = desc->lightmap_tids[0];
+      void *texture;
+      if (id != 0) {
+        texture = NuTextureGetDimensions(id)->resource;
+      } else {
+        texture = NULL;
+      }
+      PCDeviceSetTexture(parameter->register_index, texture);
+      PCDeviceSetSamplerState(parameter->register_index, 1, 1);
+      PCDeviceSetSamplerState(parameter->register_index, 2, 1);
+      PCDeviceSetSamplerState(parameter->register_index, 5, 2);
+      PCDeviceSetSamplerState(parameter->register_index, 6, 2);
+      PCDeviceSetSamplerState(parameter->register_index, 7, 2);
+      SetSamplerLodBias(parameter, desc->texture_bias[9]);
+      SetSamplerAnisotropy(9, desc->anisotropy, &parameter->register_index,
+                           desc->texture_bias[9]);
+      break;
+    }
+    // surface sampler
+    case 42: {
+      i32 id = desc->normal_map_tid;
+      void *texture;
+      if (id != 0) {
+        texture = NuTextureGetDimensions(id)->resource;
+      } else {
+        texture = NULL;
+      }
+      PCDeviceSetTexture(parameter->register_index, texture);
+      PCDeviceSetSamplerState(parameter->register_index, 1, 1);
+      PCDeviceSetSamplerState(parameter->register_index, 2, 1);
+      PCDeviceSetSamplerState(parameter->register_index, 6, 3);
+      PCDeviceSetSamplerState(parameter->register_index, 5, 2);
+      PCDeviceSetSamplerState(parameter->register_index, 7, 2);
+      SetSamplerLodBias(parameter, desc->texture_bias[5]);
+      SetSamplerAnisotropy(5, desc->anisotropy, &parameter->register_index,
+                           desc->texture_bias[5]);
+      break;
+    }
+    // surface 2 sampler
+    case 43: {
+      i32 id = desc->lightmap_tids[1];
+      void *texture;
+      if (id != 0) {
+        texture = NuTextureGetDimensions(id)->resource;
+      } else {
+        texture = NULL;
+      }
+      PCDeviceSetTexture(parameter->register_index, texture);
+      PCDeviceSetSamplerState(parameter->register_index, 1, 1);
+      PCDeviceSetSamplerState(parameter->register_index, 2, 1);
+      PCDeviceSetSamplerState(parameter->register_index, 6, 3);
+      PCDeviceSetSamplerState(parameter->register_index, 5, 2);
+      PCDeviceSetSamplerState(parameter->register_index, 7, 2);
+      SetSamplerLodBias(parameter, desc->texture_bias[8]);
+      SetSamplerAnisotropy(8, desc->anisotropy, &parameter->register_index,
+                           desc->texture_bias[8]);
+      break;
+    }
+    // vertex fetch sampler
+    case 45: {
+      i32 id = desc->vtf_height_map_tid;
+      void *texture;
+      if (id != 0) {
+        texture = NuTextureGetDimensions(id)->resource;
+      } else {
+        texture = NULL;
+      }
+      PCDeviceSetTexture(parameter->register_index, texture);
+      PCDeviceSetSamplerState(parameter->register_index, 1, 1);
+      PCDeviceSetSamplerState(parameter->register_index, 2, 1);
+      PCDeviceSetSamplerState(parameter->register_index, 5, 1);
+      PCDeviceSetSamplerState(parameter->register_index, 6, 1);
+      PCDeviceSetSamplerState(parameter->register_index, 7, 0);
+      break;
+    }
+    // permutation sampler
+    case 92: {
+      if (g_permTexture2d != NULL) {
+        PCDeviceSetTexture(parameter->register_index, g_permTexture2d);
+        PCDeviceSetSamplerState(parameter->register_index, 1, 1);
+        PCDeviceSetSamplerState(parameter->register_index, 2, 1);
+        PCDeviceSetSamplerState(parameter->register_index, 5, 1);
+        PCDeviceSetSamplerState(parameter->register_index, 6, 1);
+        PCDeviceSetSamplerState(parameter->register_index, 7, 0);
+      }
+      break;
+    }
+    // permutation gradient sampler
+    case 93: {
+      if (g_permGradTexture != NULL) {
+        PCDeviceSetTexture(parameter->register_index, g_permGradTexture);
+        PCDeviceSetSamplerState(parameter->register_index, 1, 1);
+        PCDeviceSetSamplerState(parameter->register_index, 2, 3);
+        PCDeviceSetSamplerState(parameter->register_index, 5, 1);
+        PCDeviceSetSamplerState(parameter->register_index, 6, 1);
+        PCDeviceSetSamplerState(parameter->register_index, 7, 0);
+      }
+      break;
+    }
+    // vertex fetch normal sampler
+    case 49: {
+      i32 id = desc->vtf_normal_map_tid;
+      void *texture;
+      if (id != 0) {
+        texture = NuTextureGetDimensions(id)->resource;
+      } else {
+        texture = NULL;
+      }
+      PCDeviceSetTexture(parameter->register_index, texture);
+      PCDeviceSetSamplerState(parameter->register_index, 1, 1);
+      PCDeviceSetSamplerState(parameter->register_index, 2, 1);
+      SetSamplerLodBias(parameter, desc->texture_bias[7]);
+      break;
+    }
+    // diffuse environment cube sampler
+    case 81: {
+      i32 id = desc->clamp_map_tid;
+      void *texture;
+      if (id != 0) {
+        texture = NuTextureGetDimensions(id)->resource;
+      } else {
+        texture = NULL;
+      }
+      PCDeviceSetTexture(parameter->register_index, texture);
+      PCDeviceSetSamplerState(parameter->register_index, 1, 3);
+      PCDeviceSetSamplerState(parameter->register_index, 2, 3);
+      PCDeviceSetSamplerState(parameter->register_index, 3, 3);
+      PCDeviceSetSamplerState(parameter->register_index, 5, 2);
+      PCDeviceSetSamplerState(parameter->register_index, 6, 2);
+      PCDeviceSetSamplerState(parameter->register_index, 7, 0);
+      break;
+    }
+    // environment cube sampler
+    case 46: {
+      void *texture;
+      if (g_unk009d10c4 == 1 &&
+          ((desc->flags & 8) != 0 || (desc->flags & 0x50000) != 0)) {
+        texture = g_PhongEnvTexture;
+      } else if (g_unk009d10c4 != 1 && (desc->flags & 0x50000) != 0) {
+        texture = g_LegoEnvTexture;
+      } else {
+        texture = desc->envmap_cubic_tid > 0
+                      ? NuTextureGetDimensions(desc->envmap_cubic_tid)->resource
+                      : NULL;
+      }
+      PCDeviceSetTexture(parameter->register_index, texture);
+      PCDeviceSetSamplerState(parameter->register_index, 1, 3);
+      PCDeviceSetSamplerState(parameter->register_index, 2, 3);
+      PCDeviceSetSamplerState(parameter->register_index, 3, 3);
+      PCDeviceSetSamplerState(parameter->register_index, 5, 2);
+      PCDeviceSetSamplerState(parameter->register_index, 6, 2);
+      PCDeviceSetSamplerState(parameter->register_index, 7, 0);
+      break;
+    }
+    // shine map sampler
+    case 48: {
+      i32 id = desc->shine_map_tid;
+      void *texture;
+      if (id != 0) {
+        texture = NuTextureGetDimensions(id)->resource;
+      } else {
+        texture = NULL;
+      }
+      PCDeviceSetTexture(parameter->register_index, texture);
+      PCDeviceSetSamplerState(parameter->register_index, 1, 3);
+      PCDeviceSetSamplerState(parameter->register_index, 2, 3);
+      PCDeviceSetSamplerState(parameter->register_index, 5, 2);
+      PCDeviceSetSamplerState(parameter->register_index, 6, 2);
+      PCDeviceSetSamplerState(parameter->register_index, 7, 2);
+      break;
+    }
+    // layer 0 diffuse
+    case 51: {
+      PCShaderColour colour =
+          PCShaderUnpackColour(desc->layer_colours[0], desc->layer_alphas[0]);
+      parameter->SetVector(&colour.x);
+      break;
+    }
+    // layer 1 diffuse
+    case 52: {
+      PCShaderColour colour =
+          PCShaderUnpackColour(desc->layer_colours[1], desc->layer_alphas[1]);
+      parameter->SetVector(&colour.x);
+      break;
+    }
+    // layer 2 diffuse
+    case 53: {
+      PCShaderColour colour =
+          PCShaderUnpackColour(desc->layer_colours[2], desc->layer_alphas[2]);
+      parameter->SetVector(&colour.x);
+      break;
+    }
+    // layer 3 diffuse
+    case 54: {
+      PCShaderColour colour =
+          PCShaderUnpackColour(desc->layer_colours[3], desc->layer_alphas[3]);
+      parameter->SetVector(&colour.x);
+      break;
+    }
+    // specular colour
+    case 56: {
+      PCShaderColour colour = PCShaderUnpackColour(desc->shadow_colour);
+      parameter->SetVector(&colour.x);
+      break;
+    }
+    // specular 2 colour
+    case 57: {
+      PCShaderColour colour = PCShaderUnpackColour(desc->reflection_colour);
+      parameter->SetVector(&colour.x);
+      break;
+    }
+    // refraction colour
+    case 58: {
+      PCShaderColour colour = PCShaderUnpackColour(desc->tint_colour);
+      colour.w = desc->parameter_0a4;
+      parameter->SetVector(&colour.x);
+      break;
+    }
+    // refraction index
+    case 59: {
+      f32 value = (desc->parameter_09c - 1.0) * (f64)0.1f;
+      parameter->SetScalar(value);
+      break;
+    }
+    // back buffer sampler
+    case 60: {
+      FUN_006ea520(g_unk00adf68c);
+      PCGraphicsBindEffectTexture(g_unk029dcc08, parameter->register_index);
+      PCDeviceSetSamplerState(parameter->register_index, 1, 3);
+      PCDeviceSetSamplerState(parameter->register_index, 2, 3);
+      PCDeviceSetSamplerState(parameter->register_index, 7, 0);
+      PCDeviceSetSamplerState(parameter->register_index, 5, 2);
+      PCDeviceSetSamplerState(parameter->register_index, 6, 2);
+      break;
+    }
+    // uv offset 0
+    case 63: {
+      parameter->SetFloat2(desc->animation_offsets[0]);
+      break;
+    }
+    // uv offset 1
+    case 64: {
+      parameter->SetFloat2(desc->animation_offsets[1]);
+      break;
+    }
+    // uv offset 2
+    case 65: {
+      parameter->SetFloat2(desc->animation_offsets[2]);
+      break;
+    }
+    // uv offset 3
+    case 66: {
+      parameter->SetFloat2(desc->animation_offsets[3]);
+      break;
+    }
+    // lego
+    case 71: {
+      NUVEC4 v;
+      v.x = 0.05f;
+      v.y = material->transform_scale * (f64)0.32f;
+      v.z = 0.2f;
+      v.w = 0.8f;
+      parameter->SetFloat3(&v.x);
+      break;
+    }
+    // wind
+    case 86: {
+      NUWIND *wind = g_unk00adf6cc;
+      if (wind != NULL) {
+        f32 parameter4c = wind->f4c;
+        f32 component0 =
+            NuSinApprox((i32)(wind->f5c * 10430.3779296875)) / 10.0;
+        f32 component1 =
+            NuSinApprox((i32)(wind->f60 * 10430.3779296875)) / wind->f68;
+        wind_vector.x = wind->f54;
+        wind_vector.y = parameter4c;
+        wind_vector.z = component0;
+        wind_vector.w = component1;
+        parameter->SetFloat3(&wind_vector.x);
+      }
+      break;
+    }
+    // dapple limit
+    case 80: {
+      parameter->SetScalar(desc->parameter_0a0);
+      break;
+    }
+    }
+    if (shader->version != 4) {
+      ShaderUniformRecord *uniform = &ShaderUniformRecords[semantic];
+      if (uniform->binding_scope != 0) {
+        parameter->SetElementValues(0, uniform->values);
+      }
+    }
+    parameter = parameter->next;
+  }
+}
+
 // Bump allocator with the cursor at 0x4.
 struct Unk00697a90Buffer {
   i32 f0;

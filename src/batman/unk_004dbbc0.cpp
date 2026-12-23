@@ -674,10 +674,6 @@ static i32 FUN_004dd750(i32 source, i32 hide_target) {
   return 1;
 }
 
-i32 Unk_CoinTotalCaller(i32 source, i32 hide) {
-  return FUN_004dd750(source, hide);
-}
-
 extern i32 g_unk00943864;
 extern f32 g_unk00943868;
 extern f32 g_unk0094386c;
@@ -1481,15 +1477,6 @@ void Unk_SetPair_004dfe10(i32 a, i32 b) {
   g_unk_00ab39c8 = b;
 }
 
-// Keeps FUN_004dfc30 alive and static until its caller (0x4e0d90) is in this
-// file.
-void Unk_InlineUser_004dfc30() {
-  if (g_unk_00ab39c4 != 0) {
-    FUN_004dfc30((PanelObjView_004dfc30 *)g_unk_00ab39c4,
-                 (PanelObjView_004dfc30 *)g_unk_00ab39c8);
-  }
-}
-
 extern i32 g_unk0094c070;
 extern i32 g_unk009d0efc;
 extern f32 g_unk00943794;
@@ -1854,6 +1841,493 @@ extern i32 g_unk00acad64;
 
 // FUNCTION: LEGOBATMAN 0x004e0d80
 i32 Unk_004e0d80(void) { return g_unk00acad64; }
+
+struct GIZMOSYS_s;
+struct WorldView005c9920;
+struct GAMECAMERA_s;
+struct Unk004e0d90Player {
+  char pad0[0x5c];
+  nuvec_s position; // 0x5c
+  char pad68[0x80 - 0x68];
+  nuvec_s collision_position; // 0x80
+  char pad8c[0x1fc - 0x8c];
+  u8 flags_1fc;
+};
+struct Unk004e0d90Pad {
+  i32 *bound_pad;
+  char pad4[0x5c];
+};
+struct Unk004e0d90Level {
+  char pad0[0x64];
+  u32 flags; // 0x64
+  char pad68[0x84 - 0x68];
+  void (*draw_panel)(WorldView04de700 *world); // 0x84
+};
+struct Unk004e0d90Area {
+  char pad0[0x8c];
+  u16 challenge_trial_time; // 0x8c
+  char pad8e[0xbc - 0x8e];
+};
+struct Unk004e0d90Mission { // size 0x18
+  i16 find_character;
+  char pad2[0xe];
+  u16 time; // 0x10
+  char pad12[6];
+};
+struct Unk004e0d90ActiveMission {
+  char pad0[0x12];
+  i8 index; // 0x12
+};
+struct Unk004e0d90MissionSys {
+  Unk004e0d90Mission *missions;
+  Unk004e0d90ActiveMission *active_mission;
+  f32 time_elapsed; // 0x08
+};
+struct Unk004e0d90CharModel { // size 0x6c
+  i16 character_id;
+  char pad2[0x62];
+  u32 model_size; // 0x64
+  u32 anim_size;  // 0x68
+};
+struct Unk004e0d90CharSys {
+  char pad0[0x10];
+  i32 count; // 0x10
+  char pad14[4];
+  Unk004e0d90CharModel *models; // 0x18
+};
+struct Unk004e0d90CharData { // size 0x48
+  char pad0[8];
+  char *directory; // 0x08
+  char *file;      // 0x0c
+  char pad10[0x38];
+};
+
+// GLOBAL: LEGOBATMAN 0x00ab056c
+extern nuvec_s v000;
+// GLOBAL: LEGOBATMAN 0x00acb714
+extern i32 CUTSTOPGAME;
+// GLOBAL: LEGOBATMAN 0x0095f624
+extern GAMECAMERA_s *GameCam;
+// GLOBAL: LEGOBATMAN 0x00a97d30
+extern i32 g_unk00a97d30; // screendump
+// GLOBAL: LEGOBATMAN 0x00ab0888
+extern i32 g_unk00ab0888; // save_paused
+// GLOBAL: LEGOBATMAN 0x00ab093c
+extern i32 Paused;
+// GLOBAL: LEGOBATMAN 0x009cac30
+extern i32 g_unk009cac30;
+// GLOBAL: LEGOBATMAN 0x00ab39dc
+extern volatile i32 g_unk00ab39dc; // waiting_for_level
+// GLOBAL: LEGOBATMAN 0x00ab39d4
+extern f32 g_unk00ab39d4;
+// GLOBAL: LEGOBATMAN 0x00acafd0
+extern i32 g_unk00acafd0;
+// GLOBAL: LEGOBATMAN 0x00940f40
+extern i32 g_unk00940f40;
+// GLOBAL: LEGOBATMAN 0x009cac38
+extern i32 g_unk009cac38;
+// GLOBAL: LEGOBATMAN 0x00ab3960
+extern GameObject_s *Player[8];
+// GLOBAL: LEGOBATMAN 0x00a96388
+extern Unk004e0d90Pad g_unk00a96388[];
+// GLOBAL: LEGOBATMAN 0x0099e498
+extern char *g_unk0099e498;
+// GLOBAL: LEGOBATMAN 0x00aca8bc
+extern Unk004e0d90Level *g_unk00aca8bc; // the status level
+// GLOBAL: LEGOBATMAN 0x00960314
+extern i32 BonusWinner;
+// GLOBAL: LEGOBATMAN 0x009cae74
+extern i32 g_unk009cae74;
+// GLOBAL: LEGOBATMAN 0x00acb07c
+extern f32 g_unk00acb07c;
+// GLOBAL: LEGOBATMAN 0x009cda88
+extern i16 g_unk009cda88;
+// GLOBAL: LEGOBATMAN 0x00ab0898
+extern i32 SuperStory;
+// GLOBAL: LEGOBATMAN 0x00ad1178
+extern i32 g_unk00ad1178;
+// GLOBAL: LEGOBATMAN 0x00ab0940
+extern i32 NetPaused;
+// GLOBAL: LEGOBATMAN 0x00ab0880
+extern u32 g_unkab0880;
+// GLOBAL: LEGOBATMAN 0x00a95fd0
+extern f32 g_unk00a95fd0;
+// GLOBAL: LEGOBATMAN 0x00ab084c
+extern i32 ChallengeMode;
+// GLOBAL: LEGOBATMAN 0x00aca554
+extern Unk004e0d90Area *ADataList;
+// GLOBAL: LEGOBATMAN 0x00ab085c
+extern f32 g_unk00ab085c;
+// GLOBAL: LEGOBATMAN 0x00a96074
+extern i32 FPSDISPLAY;
+// GLOBAL: LEGOBATMAN 0x00acb838
+extern i32 g_unk00acb838;
+// GLOBAL: LEGOBATMAN 0x00acb83c
+extern i32 g_unk00acb83c;
+// GLOBAL: LEGOBATMAN 0x00acd7f8
+extern Unk004e0d90MissionSys *MissionSys;
+// GLOBAL: LEGOBATMAN 0x00ab3980
+extern GameObject_s *player;
+// GLOBAL: LEGOBATMAN 0x00ab3984
+extern GameObject_s *player2;
+// GLOBAL: LEGOBATMAN 0x00ab0950
+extern i32 g_unk00ab0950;
+// GLOBAL: LEGOBATMAN 0x00a94740
+extern Unk004e0d90CharSys *apicharsys;
+// GLOBAL: LEGOBATMAN 0x00acb81c
+extern Unk004e0d90CharData *CDataList;
+// GLOBAL: LEGOBATMAN 0x009cae2c
+extern i32 g_unk009cae2c; // ShowPlayerCoordinate
+// GLOBAL: LEGOBATMAN 0x009cabf4
+extern i32 g_unk009cabf4;
+// GLOBAL: LEGOBATMAN 0x00a95ff0
+extern f32 g_unk00a95ff0;
+// GLOBAL: LEGOBATMAN 0x00943830
+extern f32 g_unk00943830;
+// GLOBAL: LEGOBATMAN 0x0094382c
+extern f32 g_unk0094382c;
+// GLOBAL: LEGOBATMAN 0x009ccad4
+extern f32 g_unk009ccad4;
+// GLOBAL: LEGOBATMAN 0x009ccad0
+extern f32 g_unk009ccad0;
+// GLOBAL: LEGOBATMAN 0x00a96128
+extern NUMTX *g_unk00a96128; // pNuCam
+
+void FUN_005d39a0(nuvec_s *camera_position, nuvec_s *camera_right,
+                  nuvec_s *camera_direction);
+void LevelStreaming_DrawDebugText(int idx, float time);
+void LevelStreaming_DrawDebugDestination(WorldView005c9920 *world);
+i32 GamePad_InputAllowed(i32 player, i32 check_active);
+i32 FUN_006c1050(void);
+void FUN_004ab2f0(void);
+void DrawGameMessages(void);
+void FUN_0060f640(void);
+void Arcade_DrawPanel(i32 paused);
+GameObject_s *Mission_FindTarget(MISSIONSYS *ms, u64 *mask);
+float NuVecDistSqr(nuvec_s *a, nuvec_s *b, nuvec_s *d);
+extern "C" f32 NuFsqrt(f32 f);
+void CS_DrawSubtitle(void);
+void CS_DrawSubtitles(void);
+void FUN_00616870(void);
+void DebrisDraw(i32 unused, i32 pass);
+void GizmoSysPanelDraw(GIZMOSYS_s *gizmo_sys, void *world, f32 delta_time);
+void Hint_Draw(i32 viewport);
+void DrawMenu(i32 paused);
+void FUN_006f1e80(i32 a);
+
+#define PLAYER(object) ((Unk004e0d90Player *)(object))
+#define LEVEL (*(Unk004e0d90Level **)((char *)WORLD + 0x12c))
+#define ACTIVE_MISSION (MissionSys->missions[MissionSys->active_mission->index])
+
+// from saga-pc legogame/panel.cpp
+// FUNCTION: LEGOBATMAN 0x004e0d90
+void DrawPanel(void) {
+  nuvec_s coordinate_positions[8] = {v000, v000};
+  char text[512];
+  char bonus_score[128];
+  char first_text[256];
+  char second_text[256];
+  f32 alpha;
+  f32 remaining;
+  f32 y;
+  i32 paused;
+  i32 player_index;
+  i32 removed_controller;
+  i32 menu = GetMenuID();
+  SetQFont2D();
+  if (CUTSTOPGAME == 0) {
+    FUN_005d39a0((nuvec_s *)((char *)GameCam + 0x11c),
+                 (nuvec_s *)((char *)GameCam + 0xf8),
+                 (nuvec_s *)((char *)GameCam + 0x110));
+  }
+  if (g_unk00a97d30 != 0) {
+    paused = g_unk00ab0888;
+  } else {
+    paused = Paused;
+  }
+  if (g_unk009cac30 != 0 && paused == 0 && (LEVEL->flags & 2) != 0) {
+    return;
+  }
+  const i32 loading_level = g_unk00ab39dc;
+  if (loading_level != -1) {
+    LevelStreaming_DrawDebugText(loading_level, g_unk00ab39d4);
+    if (g_unk00acafd0 != 0) {
+      goto draw_menu;
+    }
+  } else if (g_unk00940f40 == 0 || g_unk009cac38 != 0) {
+    LevelStreaming_DrawDebugDestination((WorldView005c9920 *)WORLD);
+  }
+  removed_controller = -1;
+  alpha = NuSinApprox((i32)(g_unk00a95ff8 * 65536.0)) * 0.25;
+  if (Player[0] != NULL && (PLAYER(Player[0])->flags_1fc & 0x80) != 0 &&
+      GamePad_InputAllowed(0, 1) != 0 &&
+      (LEVEL == NULL || (LEVEL->flags & 0xe0) == 0) && FUN_006c1050() == 0) {
+    removed_controller = *g_unk00a96388[0].bound_pad;
+    NuSPrintf(first_text, g_unk0099e498, removed_controller + 1,
+              removed_controller + 1);
+    SmartTextEx(first_text, 0.0f, 0.5f, 1.0f, 0.4f, 0.4f, 0.4f, 0, 63, 127, 255,
+                1.5f, 4, NULL, 0, (u8)((alpha + 0.75) * 128.0));
+  }
+  if (Player[1] != NULL && (PLAYER(Player[1])->flags_1fc & 0x80) != 0 &&
+      GamePad_InputAllowed(1, 1) != 0 &&
+      (LEVEL == NULL || (LEVEL->flags & 0xe0) == 0) && FUN_006c1050() == 0) {
+    removed_controller = *g_unk00a96388[1].bound_pad;
+    NuSPrintf(second_text, g_unk0099e498, removed_controller + 1,
+              removed_controller + 1);
+    SmartTextEx(second_text, 0.0f, -0.5f, 1.0f, 0.4f, 0.4f, 0.4f, 0, 0, 255, 0,
+                1.5f, 4, NULL, 0, (u8)((0.75 - alpha) * 128.0));
+  }
+  if (removed_controller == -1) {
+    if (LEVEL == g_unk00aca8bc || (LEVEL->flags & 0x400) != 0) {
+      if (LEVEL->draw_panel != NULL) {
+        LEVEL->draw_panel(WORLD);
+      }
+      if (g_unk00ab0950 != 0) {
+        FUN_004ab2f0();
+      }
+      DrawGameMessages();
+      goto draw_menu;
+    }
+    if (BonusWinner != -1) {
+      goto draw_menu;
+    }
+    if (menu != 0x11 && menu != 0x12 && menu != 0x13 && menu != 0x10 &&
+        CUTSTOPGAME == 0) {
+      i32 hide_target;
+      if ((menu != 0xc || g_unk00acad64 != 0) &&
+          (menu != 0xd || g_unk009cae74 != 0) && menu != 0xe && menu != 8 &&
+          menu != 0xf) {
+        FUN_004de8f0(paused);
+      }
+      if (dat_00aca904 != 0) {
+        FUN_0060f640();
+      }
+      if (g_unk00acb07c > 0.0f) {
+        alpha =
+            (NuSinApprox((i32)(NuFmod(g_unk00a95ff8, 0.25f) * 4.0 * 65536.0)) *
+                 0.25 +
+             0.75) *
+            g_unk00acb07c;
+        SmartTextEx(TTab[g_unk009cda88], 0.0f, 0.5f, 1.0f, 0.6f, 0.6f, 0.6f, 0,
+                    255, 255, 255, 1.7f, 1, NULL, 0, (i32)(alpha * 96.0));
+      }
+      hide_target = g_unk_00ab39c4 != 0
+                        ? FUN_004dfc30((PanelObjView_004dfc30 *)g_unk_00ab39c4,
+                                       (PanelObjView_004dfc30 *)g_unk_00ab39c8)
+                        : 0;
+      if (WORLD->f130 != NULL && (WORLD->f130->flags & 0x40) != 0) {
+        FUN_004dd750(0, hide_target);
+      } else if (SuperStory != 0) {
+        if ((LEVEL->flags & 0x2000) != 0) {
+          FUN_004dd750(1, hide_target);
+        }
+      } else if (BonusArea != 0) {
+        if (g_unk00ad1178 != 0) {
+          Arcade_DrawPanel(Paused != 0 || NetPaused != 0);
+        } else {
+          if ((WORLD->f130->flags & 0x100) != 0 &&
+              FUN_004dd750(2, hide_target) != 0 && g_unk00943860 != 2000000.0) {
+            f32 scale;
+            Text_MakeScore(g_unkab0880, bonus_score);
+            NuStrCpy(text, "(");
+            NuStrCat(text, bonus_score);
+            NuStrCat(text, ")");
+            scale = g_unk00965308 * 0.7f;
+            Text3DEx(text, 0.0f, g_unk0094385c + g_unk00943860, 1.0f, scale,
+                     scale, scale, 0, 255, 255, 255, 48);
+          }
+          if (g_unk00a97d70 == 0.0f && (LEVEL->flags & 2) != 0) {
+            y = -((g_unk00943808 - g_unk0094380c) *
+                      NuSinApprox((i32)(g_unk009cca6c * 16384.0)) +
+                  g_unk0094380c);
+            PanelAddWobble(&y);
+            FUN_004dd510(
+                y, g_unk00a95fd0,
+                *(f32 *)(g_unk009c59cc + WORLD->area_index * 12 + 0x77e0), 0,
+                1);
+          }
+        }
+      } else if (ChallengeMode != 0) {
+        remaining = (f32)ADataList[WORLD->area_index].challenge_trial_time -
+                    g_unk00ab085c;
+        if (remaining < 0.0f) {
+          remaining = 0.0f;
+        }
+        Text_MakeTime(remaining, 0, 1, 1, text);
+        Text3D(text, 0.0f,
+               (g_unk00943808 - g_unk0094380c) *
+                       NuSinApprox((i32)(g_unk009cca6c * 16384.0)) +
+                   g_unk0094380c,
+               1.0f, 0.6f, 0.6f, 0.6f, 0, 255, 191, 0);
+      } else if (Mission_Active(NULL) != NULL) {
+        y = (g_unk00943808 - g_unk0094380c) *
+                NuSinApprox((i32)(g_unk009cca6c * 16384.0)) +
+            g_unk0094380c;
+        remaining = (f32)ACTIVE_MISSION.time - MissionSys->time_elapsed;
+        if (remaining < 0.0f) {
+          remaining = 0.0f;
+        }
+        Text_MakeTime(remaining, 0, 1, 1, text);
+        Text3D(text, 0.0f, y, 1.0f, 0.6f, 0.6f, 0.6f, 0, 255, 191, 0);
+        if (paused == 0) {
+          GameObject_s *target =
+              Mission_FindTarget((MISSIONSYS *)MissionSys, NULL);
+          if (target != NULL && player != NULL) {
+            alpha = NuSinApprox(
+                        (u16)(NuFmod(g_unk00a96028, 0.5f) * 2.0f * 65536.0)) *
+                        0.2f +
+                    0.8f;
+            f32 distance =
+                NuVecDistSqr(&PLAYER(player)->collision_position,
+                             &PLAYER(target)->collision_position, NULL);
+            if (player2 != NULL) {
+              f32 second =
+                  NuVecDistSqr(&PLAYER(player2)->collision_position,
+                               &PLAYER(target)->collision_position, NULL);
+              if (second < distance) {
+                distance = second;
+              }
+            }
+            distance = NuFsqrt(distance);
+            if (distance > 10.0f) {
+              distance = 10.0f;
+            }
+            alpha = (1.0 - distance / 10.0) * alpha;
+            FUN_0061f8f0(ACTIVE_MISSION.find_character, 0, 0.0f, 0.055f - y,
+                         0.0f, 0.25f, 0x86, alpha, alpha, 1, 0);
+          }
+        }
+      }
+    }
+  }
+  if (FPSDISPLAY != 0) {
+    NuSPrintf(text, "fps: %d", (i32)(1.0f / FRAMETIME));
+    Text3D(text, 0.85f, -0.85f, 1.0f, 0.4f, 0.4f, 0.4f, 12, 255, 255, 255);
+  }
+  if (g_unk00acb838 != 0) {
+    u8 red;
+    u8 green;
+    u8 opacity;
+    i32 index;
+    u32 model_size;
+    u32 anim_size;
+    i32 level_used;
+    i32 level_size;
+    f32 used;
+    f32 total;
+    y = 0.0f;
+    y -= -0.2f;
+    used =
+        (f32)(g_unk00acb83c > Unk_004dbdc0() ? g_unk00acb83c : Unk_004dbdb0());
+    total = (f32)Unk_004dbdc0();
+    if (used > total) {
+      red = 255;
+      green = 0;
+    } else {
+      red = 0;
+      green = 255;
+    }
+    NuSPrintf(text, "Character Buffer Used: %.2fMB / %.2fMB", used / 1048576.0,
+              total / 1048576.0);
+    opacity = NuFmod(g_unk00a95ff8, 0.25f) < 0.125f ? 0x50 : 0x30;
+    SmartTextEx(text, 0.0f, y, 1.0f, 0.6f, 0.6f, 0.6f, 0, red, green, 0, 1.7f,
+                1, NULL, 0, opacity);
+    y -= 0.1f;
+    if (g_unk00acb83c > Unk_004dbdc0()) {
+      Unk004e0d90CharData *character =
+          &CDataList[apicharsys->models[apicharsys->count - 1].character_id];
+      NuSPrintf(text, "Last Character Loaded: ''%s\\%s''", character->directory,
+                character->file);
+    } else {
+      NuStrCpy(text, "All Characters Loaded");
+    }
+    SmartTextEx(text, 0.0f, y, 1.0f, 0.5f, 0.5f, 0.5f, 0, red, green, 0, 1.7f,
+                1, NULL, 0, opacity);
+    y -= 0.1f;
+    model_size = 0;
+    anim_size = 0;
+    for (index = 0; index < apicharsys->count; ++index) {
+      model_size += apicharsys->models[index].model_size;
+      anim_size += apicharsys->models[index].anim_size;
+    }
+    NuSPrintf(text, "Model Data Size: %.2fMB", (f32)model_size / 1048576.0);
+    SmartTextEx(text, 0.0f, y, 1.0f, 0.5f, 0.5f, 0.5f, 0, red, green, 0, 1.7f,
+                1, NULL, 0, opacity);
+    y -= 0.1f;
+    NuSPrintf(text, "Anim Data Size: %.2fMB", (f32)anim_size / 1048576.0);
+    SmartTextEx(text, 0.0f, y, 1.0f, 0.5f, 0.5f, 0.5f, 0, red, green, 0, 1.7f,
+                1, NULL, 0, opacity);
+    y -= 0.1f;
+    level_used = WORLD != NULL ? *(i32 *)((char *)WORLD + 0x104) -
+                                     *(i32 *)((char *)WORLD + 0x100)
+                               : 0;
+    level_size = WORLD != NULL ? *(i32 *)((char *)WORLD + 0x108) -
+                                     *(i32 *)((char *)WORLD + 0x100)
+                               : 0;
+    NuSPrintf(text, "Level Buffer Used: %.2fMB / %.2fMB",
+              level_used / 1048576.0, level_size / 1048576.0);
+    y -= 0.1f;
+    SmartTextEx(text, 0.0f, y, 1.0f, 0.6f, 0.6f, 0.6f, 0, red, green, 0, 1.7f,
+                1, NULL, 0, opacity);
+  }
+  if (CUTSTOPGAME != 0) {
+    CS_DrawSubtitles();
+    CS_DrawSubtitle();
+  } else {
+    FUN_00616870();
+    if (LEVEL->draw_panel != NULL || (LEVEL->flags & 2) != 0) {
+      for (player_index = 0; player_index < 8; ++player_index) {
+        if (Player[player_index] != NULL &&
+            (PLAYER(Player[player_index])->flags_1fc & 0x80) != 0 &&
+            g_unk009cae2c != 0) {
+          NuSPrintf(text, "X:%.2f Y:%.2f Z:%.2f",
+                    PLAYER(Player[player_index])->position.x,
+                    PLAYER(Player[player_index])->position.y,
+                    PLAYER(Player[player_index])->position.z);
+          Text3DEx(text, coordinate_positions[player_index].x,
+                   coordinate_positions[player_index].y, 1.0f, 0.4f, 0.5f, 0.5f,
+                   0, 255, 191, 0, 48);
+        }
+      }
+      DebrisDraw(paused, 4);
+      if (removed_controller == -1 && LEVEL->draw_panel != NULL) {
+        LEVEL->draw_panel(WORLD);
+      }
+      GizmoSysPanelDraw(*(GIZMOSYS_s **)((char *)WORLD + 0x2b0c), WORLD,
+                        FRAMETIME);
+      if (paused == 0) {
+        Hint_Draw(-1);
+        DrawGameMessages();
+      }
+    }
+  }
+
+draw_menu:
+  if (removed_controller == -1) {
+    if (g_unk009cabf4 == 0) {
+      DrawMenu(paused);
+    }
+  }
+  if (g_unk009ccad8 != 0 && WORLD->level_objects[0xe] != 0) {
+    f32 bob = NuSinApprox(
+        (u16)(NuFmod(g_unk00a95ff0, 0.77f) / 0.77f * 65536.0) + 0x4000);
+    DrawPanel3DObject(
+        NuSinApprox((u16)(NuFmod(g_unk00a95ff0, 1.1f) / 1.1f * 65536.0)) *
+                0.01f +
+            g_unk009ccad0,
+        bob * 0.01f - 0.05f + g_unk009ccad4, 1.0f, g_unk0094382c, g_unk0094382c,
+        g_unk0094382c, 0, 0, 0, WORLD->level_objects, 0,
+        (NuSinApprox((i32)(NuFmod(g_unk00a95ff8, 0.5f) * 2.0f * 65536.0)) *
+             0.2f +
+         0.8f) *
+            g_unk00943830);
+  }
+  g_unk009ccad8 = 0;
+  if (GameCam != NULL) {
+    *g_unk00a96128 = *(NUMTX *)((char *)GameCam + 0xb8);
+  }
+  FUN_006f1e80((i32)g_unk00a96128);
+}
 
 // FUNCTION: LEGOBATMAN 0x004e2520
 void FUN_004e2520(void) {

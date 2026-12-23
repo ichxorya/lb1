@@ -896,6 +896,714 @@ extern i16 g_unk009364f4, g_unk009364a0, g_unk00936408;
 extern i32 g_unk0096058c;
 extern WORLDINFO_s *WORLD;
 
+#include <stdlib.h>
+
+struct CHEAT_s;
+struct GAMECAMERA_s;
+struct TORPEDOPACKET;
+struct ADAPTIVEDIFFICULTY;
+struct Unk0048df00Obj;
+struct Unk4c6fa0Obj;
+struct Unk63a200Obj;
+struct Unk5ccee0Obj;
+struct Unk5f1330Obj;
+struct ANIMPACKET_s;
+struct CHARACTERMODEL_s;
+
+// Item type as the hit sound reads it.
+struct Unk0043ee70ItemType {
+  u8 pad0[0x30];
+  u64 flags; // 0x30
+  u8 pad38[0xf4 - 0x38];
+  i16 hit_sfx; // 0xf4, -1 = none
+};
+struct Unk5f1330Mid {
+  i32 pad0[2];
+  Unk0043ee70ItemType *type; // 0x08
+};
+
+struct Unk0043ee70Level {
+  u8 pad0[0x64];
+  u32 flags; // 0x64
+};
+
+i32 Unk_00499190(void);
+i32 ObjHitObj_Flags(GameObject_s *object);
+i32 RotDiff(u16 current, u16 target);
+i32 NewBlockAction(Unk63a200Obj *obj);
+i32 StunGameObject(GameObject_s *object, GameObject_s *attacker, f32 duration,
+                   i32 flags);
+void SetFlicker(GameObject_s *object, f32 duration);
+void NewBuzzFrames(nupad_s *pad, i32 frames, i32 flags);
+void PlayHurtSfx(GameObject_s *object);
+i32 Unk_005d7750(GameObject_s *owner);
+i32 GetUnk0093618c(void);
+Unk5f1330Mid *PlayerItems_CurrentItem(Unk5f1330Obj *p);
+extern "C" u32 AnimFlags(CHARACTERMODEL_s *model, i32 animation);
+extern "C" void ResetAnimPacket(ANIMPACKET_s *packet, i32 animation);
+void GameAudio_PlaySfxById(i32 sfx, nuvec_s *position, i32 flags, i32 volume);
+void PlayerTakeHit(GameObject_s *obj, GameObject_s *att);
+i32 DeactivatePlayer(GameObject_s *obj, f32 time, GameObject_s *by);
+i32 Player_HasFastBuild(GameObject_s *player);
+void GizBuildIt_SetToStart(Unk5ccee0Obj *obj, i32 a, i32 b);
+void Player_ClearContext(GameObject_s *obj, i32 a);
+void FUN_004c6fa0(Unk4c6fa0Obj *obj, i32 arg);
+void LoseHat(GameObject_s *object);
+u32 FUN_0048df00(Unk0048df00Obj *obj, i32 type);
+void AddPickups(i32 coins, i32 hearts, i32 torpedoes, i32 powerups,
+                nuvec_s *position, nuvec_s *direction, f32 unused,
+                i32 player_id, f32 speed, f32 lifetime, GameObject_s *owner,
+                i32 random_type, i32 bonus);
+void FUN_004c1120(GameObject_s *object);
+void KillRumble(GameObject_s *object);
+void HitRumble(GameObject_s *object);
+i32 PlayDoomedSfx(GameObject_s *object);
+void FUN_005a0200(char *obj);
+void LoseHitPoints(GameObject_s *obj, i32 count);
+i32 Cheat_IsOn(CHEAT_s *cheat);
+i32 FUN_0048dc20(void);
+void DropTorpedoPickups(TORPEDOPACKET *packet, i32 count);
+void GameCam_Judder(GAMECAMERA_s *camera, f32 amount, i32 axis, NUVEC *source);
+f32 FUN_00431ac0(ADAPTIVEDIFFICULTY *c, f32 delta);
+void Arcade_Kill(i32 player_index, i32 killed_player);
+
+extern CHARCONTEXTINFO *CInfo;
+extern GAMECAMERA_s *GameCam;
+extern i32 Arcade;
+extern i32 BonusArea;
+// GLOBAL: LEGOBATMAN 0x00aca8f8
+extern i32 g_unk00aca8f8;
+// One-shot arguments of the next ObjHitObj call.
+// GLOBAL: LEGOBATMAN 0x00ac7444
+extern f32 g_unk00ac7444;
+// GLOBAL: LEGOBATMAN 0x00ac7448
+extern f32 g_unk00ac7448;
+// GLOBAL: LEGOBATMAN 0x00ac744c
+extern BOLT_s *g_unk00ac744c;
+// GLOBAL: LEGOBATMAN 0x00ac7450
+extern i32 g_unk00ac7450;
+// GLOBAL: LEGOBATMAN 0x00ac7454
+extern i32 g_unk00ac7454;
+// GLOBAL: LEGOBATMAN 0x00ac7458
+extern i32 g_unk00ac7458;
+// GLOBAL: LEGOBATMAN 0x00ac745c
+extern i32 g_unk00ac745c;
+// GLOBAL: LEGOBATMAN 0x00ac7460
+extern i32 g_unk00ac7460;
+// GLOBAL: LEGOBATMAN 0x00ac7464
+extern i16 *g_unk00ac7464;
+// GLOBAL: LEGOBATMAN 0x00960528
+extern i32 g_unk00960528;
+// GLOBAL: LEGOBATMAN 0x00acb68c
+extern i32 g_unk00acb68c;
+// GLOBAL: LEGOBATMAN 0x00936e34
+extern i32 g_unk00936e34;
+// GLOBAL: LEGOBATMAN 0x00961c4c
+extern i32 g_unk00961c4c;
+// GLOBAL: LEGOBATMAN 0x00960518
+extern i32 g_unk00960518;
+// GLOBAL: LEGOBATMAN 0x00960514
+extern i32 g_unk00960514;
+// GLOBAL: LEGOBATMAN 0x009604a8
+extern i32 g_unk009604a8;
+// GLOBAL: LEGOBATMAN 0x00960480
+extern i32 g_unk00960480;
+// GLOBAL: LEGOBATMAN 0x0093ae6c
+extern i32 g_unk0093ae6c;
+// GLOBAL: LEGOBATMAN 0x0093ae70
+extern f32 g_unk0093ae70;
+// GLOBAL: LEGOBATMAN 0x009364a4
+extern i16 g_unk009364a4;
+// GLOBAL: LEGOBATMAN 0x009364d4
+extern i16 g_unk009364d4;
+// GLOBAL: LEGOBATMAN 0x00936494
+extern i16 g_unk00936494;
+// GLOBAL: LEGOBATMAN 0x009c5a04
+extern i32 g_unk009c5a04;
+// GLOBAL: LEGOBATMAN 0x009c5a00
+extern i32 g_unk009c5a00;
+// GLOBAL: LEGOBATMAN 0x00960314
+extern i32 BonusWinner;
+// GLOBAL: LEGOBATMAN 0x009cb0b0
+extern i32 g_unk009cb0b0;
+// GLOBAL: LEGOBATMAN 0x00942e4c
+extern f32 g_unk00942e4c;
+// GLOBAL: LEGOBATMAN 0x00942e50
+extern f32 g_unk00942e50;
+// GLOBAL: LEGOBATMAN 0x00ab0854
+extern i32 g_unk00ab0854;
+// GLOBAL: LEGOBATMAN 0x00ab0874
+extern f32 BuildUpScale;
+// GLOBAL: LEGOBATMAN 0x00ab0848
+extern f32 DrawBuildUpTime;
+// GLOBAL: LEGOBATMAN 0x00ab0850
+extern f32 g_unk00ab0850;
+// GLOBAL: LEGOBATMAN 0x00937030
+extern CHEAT_s g_unk00937030;
+// GLOBAL: LEGOBATMAN 0x00936e3c
+extern f32 g_unk00936e3c;
+// GLOBAL: LEGOBATMAN 0x00936e40
+extern f32 g_unk00936e40;
+// GLOBAL: LEGOBATMAN 0x009c59d4
+extern ADAPTIVEDIFFICULTY adaptivedifficulty;
+// GLOBAL: LEGOBATMAN 0x0093af60
+extern u8 g_unk0093af60[3];
+
+static __forceinline i32 PlayerSlotBits(GameObject_s *object) {
+  return object && (object->b24c == 0 || object->b24c == 1) ? 1 << object->b24c
+                                                            : 0;
+}
+
+// A hit by attacker (may be NULL) on target: shields, blocking, stun, sounds,
+// hit points, and death with its pickups. damage -1 kills. Returns 0 for no
+// hit, 1 for a hit, 2 for a kill.
+// from saga-pc legogame/game_obj.cpp
+// FUNCTION: LEGOBATMAN 0x0043ee70
+i32 ObjHitObj(GameObject_s *attacker, GameObject_s *target, i32 damage,
+              i32 flags, i32 probe, i32 ignored) {
+  i32 result;
+  i32 reaction_trigger;
+  i32 no_hurt;
+  i32 no_impact;
+  i32 no_rumble;
+  i32 no_reaction;
+  i32 original_damage; // before the rules below change it
+  i32 sabre;
+  i32 stun;
+  i32 health;
+  i32 coins;
+  i32 hearts;
+  i32 reaction_result;
+  i16 *parts_angle;
+  BOLT_s *bolt;
+  u16 angle;
+  f32 random_unit;
+  f32 vertical_scale;
+  f32 amplitude;
+
+  if (WORLD && WORLD->area && (WORLD->area->flags & 0x40) && target &&
+      target->p54 && NuStrIStr(target->p54->file, "dummychar")) {
+    return 0;
+  }
+  if (!target || !(target->flags1fc & 1) || !(target->flags1fc & 0x1000) ||
+      target->b257 || target->f1544 > 0.0f) {
+    return 0;
+  }
+  if (g_unk00aca8f8) {
+    return 0;
+  }
+  result = 0;
+  reaction_trigger = 0;
+  no_hurt = g_unk00ac7450;
+  no_impact = g_unk00ac7454;
+  no_rumble = g_unk00ac7458;
+  vertical_scale = g_unk00ac745c ? 1.0f : 0.0f;
+  no_reaction = g_unk00ac7460;
+  parts_angle = g_unk00ac7464;
+  random_unit = qrand() * 1.5259021893143654e-05;
+  original_damage = damage;
+  g_unk00ac7450 = 0;
+  g_unk00ac7454 = 0;
+  g_unk00ac7458 = 0;
+  g_unk00ac745c = 0;
+  g_unk00ac7464 = NULL;
+  g_unk00ac7460 = 0;
+  bolt = g_unk00ac744c;
+  g_unk00ac744c = NULL;
+  amplitude = 0.0f;
+  if (vertical_scale == 0.0f && (target->p54->p24->flags14c & 0x80000000)) {
+    vertical_scale = 2.25f;
+  }
+  if (!flags) {
+    flags = ObjHitObj_Flags(attacker);
+  }
+  if (Unk_00499190() && (target->flags1fc & 0x80)) {
+    return 0;
+  }
+  if (target->p54->p24->flags13c & 0x8000) {
+    return 0;
+  }
+  if (target->b9db == 0x5f || target->b9db == 0x60 || target->b9db == 0x75) {
+    return 0;
+  }
+  if (!(damage == -1 && (flags & 0x200))) {
+    if (target->b9db == 0 && (target->b9df == 4 || target->b9df == 3)) {
+      return 0;
+    }
+    if (target->b9db == 0xe || target->b9db == 0xd) {
+      return 0;
+    }
+    if (target->s9d0 == 0x59 && target->b9db == 1 &&
+        (target->p54->p24->flags13c & 0x800000)) {
+      return 0;
+    }
+  }
+  if (g_unk00960528 != -1 && (target->flags1fc & 0x80) &&
+      target->b9db == g_unk00960528 && target->special_move != -1) {
+    return 0;
+  }
+  if (CInfo[target->b9db].flags & 0x400000000ULL) {
+    return 0;
+  }
+  if (attacker && !(attacker->flags1fc & 1)) {
+    attacker = NULL;
+  }
+  if (target->b24c != -1) {
+    g_unk00acb68c = 0;
+  }
+  if (g_unk00936e34) {
+    if (target->b9db == 0x51 || target->b9db == 0x4c) {
+      damage = 0;
+    }
+    if (WORLD->area == g_unk009ca938 && bolt &&
+        *((u8 *)bolt + 0x103) == g_unk00961c4c && !(target->f1534 > 0.0f) &&
+        (!(target->flags1410 & 0x4000000) ||
+         (target->invulnerable_except & flags))) {
+      flags |= 1;
+    }
+  }
+  if (attacker) {
+    if (attacker->flags1fc & 0x80) {
+      FUN_00443e60(attacker, &target->v80, 1);
+    }
+    if (attacker->flags1418 & 0x800) {
+      attacker->flags1f8 = (attacker->flags1f8 & ~4) | 0x10000;
+    }
+  }
+  if (damage > 0 || damage == -1) {
+    target->flags140c |= 1;
+    if (flags & 0x80) {
+      target->flags140c |= 8;
+    }
+  }
+  sabre = flags & 0x100;
+  if (sabre) {
+    if ((CInfo[target->b9db].flags & 0x4000000) ||
+        (target->b9db != -1 &&
+         (target->b9db == g_unk00960518 || target->b9db == g_unk00960514))) {
+      if (abs(RotDiff(attacker->facing_angle, target->facing_angle)) > 0x4000 &&
+          !(g_unk009604a8 != -1 && attacker->b9db == g_unk009604a8 &&
+            attacker->pad10[0] == 6)) {
+        if (target->flags1fc & 0x80) {
+          NewRumble(target->p112c->pad0, 0.75f, 0);
+        }
+        if (g_unk00960480 != -1 && target->b9db == g_unk00960480) {
+          NewBlockAction((Unk63a200Obj *)target);
+        }
+        return 0;
+      }
+    }
+  }
+  stun = flags & 0x40000;
+  if (!stun && target->f11cc >= 1.0f) {
+    i32 shield_damage;
+    if (sabre) {
+      if (damage == -1 ||
+          (g_unk009604a8 != -1 && attacker->b9db == g_unk009604a8 &&
+           attacker->pad10[0] == 6)) {
+        shield_damage = target->shield_hitpoints;
+      } else {
+        shield_damage = original_damage;
+      }
+    } else {
+      shield_damage = 0;
+    }
+    ObjHitShield(attacker, target, shield_damage, bolt);
+    return 0;
+  }
+  if (target->flags140c & 0x80000000) {
+    if (damage > 1 || damage < 0) {
+      damage = 1;
+    }
+    if (target->type15b0 == g_unk009364a0 && !(flags & 0x4000)) {
+      damage = 0;
+    }
+  } else if (attacker && sabre && attacker->b9db == 5 &&
+             attacker->pad10[0] == 6) {
+    if (target->b24c == -1) {
+      damage = -1;
+    }
+  } else if (g_unk00960578 != -1 &&
+             (target->b9db == g_unk00960578 || (target->flags1418 & 0x4000))) {
+    damage = -1;
+  }
+  if (stun) {
+    if (!StunGameObject(target, attacker, g_unk0093ae70, flags)) {
+      return 0;
+    }
+    SetFlicker(target, 0.4f);
+    if (attacker && (attacker->flags1fc & 0x80)) {
+      NewBuzzFrames(attacker->p112c->pad0, 2, 0);
+    }
+    PlayHurtSfx(target);
+    damage = 0;
+    no_impact = 1;
+    result = 1;
+  } else if ((target->flags140c & 0x800000) && (flags & 0x80)) {
+    damage = 0;
+  } else if (!(flags & 1)) {
+    if ((flags & 2) && !(target->flags1fc & 0x80) &&
+        !(((Unk0043ee70Level *)WORLD->current_level)->flags & 0x1000000) &&
+        !Unk_005d7750(target) && target->type15b0 != g_unk009364a4) {
+      if (!(target->flags140c & 0x80000000) && !(flags & 0x10000) &&
+          g_unk0093ae6c != 0 && attacker && attacker->b24c != -1 &&
+          target->b24c == -1 && !(target->flags1fc & 2) &&
+          target->b9db != 0x5a) {
+        if (flags & 0x80) {
+          reaction_trigger = 1;
+        } else {
+          attacker->pad18[0x1593 - 0x1588] =
+              (attacker->pad18[0x1593 - 0x1588] + 1) % g_unk0093ae6c;
+          if (attacker->pad18[0x1593 - 0x1588] == 0) {
+            reaction_trigger = 1;
+          } else {
+            damage = 0;
+          }
+        }
+      } else {
+        damage = 0;
+      }
+    } else if ((flags & 4) && (target->flags1f8 & 0x400) &&
+               !(target->flags1f8 & 0x10005) &&
+               !(((Unk0043ee70Level *)WORLD->current_level)->flags &
+                 0x1000000) &&
+               target->f135c == 0.0f) {
+      damage = 0;
+    } else if ((flags & 8) && !(flags & 4) && (target->flags1fc & 0x80) &&
+               !(((Unk0043ee70Level *)WORLD->current_level)->flags &
+                 0x1000000)) {
+      damage = 0;
+    } else if (MiniCutCam && (target->flags1fc & 0x80)) {
+      damage = 0;
+    } else if ((i32)target->p112c == GetUnk0093618c()) {
+      damage = 0;
+    } else if ((target->flags1580 & 0x10) && !target->p1158) {
+      damage = 0;
+    } else if ((flags & 4) && !(target->flags1fc & 0x80) &&
+               (!(target->flags140c & 0x80000000) || (flags & 0x8000)) &&
+               (!attacker || !(attacker->p54->p24->flags13c & 0x800000)) &&
+               !g_unk009c5a04 && g_unk0093ae6c != 0 && !(flags & 0x10000) &&
+               attacker && (!(target->flags1fc & 2) || (flags & 0x8000)) &&
+               target->b9db != 0x5a) {
+      if (flags & 0x8000) {
+        reaction_trigger = 1;
+      } else {
+        attacker->pad18[0x1593 - 0x1588] =
+            (attacker->pad18[0x1593 - 0x1588] + 1) % g_unk0093ae6c;
+        if (attacker->pad18[0x1593 - 0x1588] == 0) {
+          reaction_trigger = 1;
+        }
+      }
+    }
+  }
+  if (reaction_trigger && no_reaction) {
+    reaction_trigger = 0;
+  }
+  if (attacker) {
+    target->last_attacker = attacker;
+  }
+  if (attacker && (attacker->flags1fc & 0x80) &&
+      AIScriptSetBaseScriptStateByName((AISCRIPTPROCESS_s *)target->process290,
+                                       "TakenHitFromPlayer")) {
+    AIScriptProcess(WORLD->aiSys2bf8, target,
+                    (AISCRIPTPROCESS_s *)target->process290,
+                    (AISCRIPTPROCESS_s *)target->process290, FRAMETIME);
+  } else if (AIScriptSetBaseScriptStateByName(
+                 (AISCRIPTPROCESS_s *)target->process290, "TakenHit")) {
+    AIScriptProcess(WORLD->aiSys2bf8, target,
+                    (AISCRIPTPROCESS_s *)target->process290,
+                    (AISCRIPTPROCESS_s *)target->process290, FRAMETIME);
+  }
+  if (!stun) {
+    if (!no_impact && !bolt) {
+      Unk5f1330Mid *item = NULL;
+      if (attacker && (flags & 0x2100)) {
+        item = PlayerItems_CurrentItem((Unk5f1330Obj *)attacker);
+        if (!(sabre ? item->type->flags & 0x100000000ULL
+                    : item->type->flags & 4)) {
+          item = NULL;
+        }
+      }
+      if (g_unk00aca574) {
+        GameAudio_PlaySfx(0x3b, &target->v80, PlayerSlotBits(attacker), 0);
+      } else if (item && item->type->hit_sfx != -1) {
+        GameAudio_PlaySfxById(item->type->hit_sfx, &target->v80, 0, 0);
+      } else if (flags & 0x40) {
+        if (attacker && attacker->b9db == 0x26 &&
+            (AnimFlags((CHARACTERMODEL_s *)attacker->p50, attacker->s9d0) &
+             0x1000000)) {
+          GameAudio_PlaySfx(0x70, &target->v80, 0, 0);
+        } else {
+          GameAudio_PlaySfx(0x6d, &target->v80, PlayerSlotBits(attacker), 0);
+        }
+      } else if (attacker) {
+        if (attacker->p54->model_flags & 8) {
+          GameAudio_PlaySfx(0x56, &target->v80,
+                            GameAudio_GetPlrSfxBits(attacker), 0);
+        } else {
+          GameAudio_PlaySfx(0x6d, &target->v80, 0, 0);
+        }
+      }
+    }
+    if ((target->f1534 > 0.0f || ((target->flags1410 & 0x4000000) &&
+                                  !(target->invulnerable_except & flags))) &&
+        !(flags & 1)) {
+      if (target->still_do_take_hit_anim) {
+        PlayerTakeHit(target, attacker);
+      }
+    } else if (target->b9db == 0x15 && (target->flags140c & 0x80000000)) {
+      if (target->type15b0 == g_unk009364d4) {
+        if (target->f1534 <= 0.0f) {
+          target->f1534 = 0.4f;
+        }
+      } else {
+        target->f1534 = 2.5f;
+      }
+    } else if ((target->p54->model_flags & 0x10) && !target->current_hp &&
+               (flags & 0x40) && random_unit > 0.75f) {
+      DeactivatePlayer(target, 5.0f, NULL);
+    } else if (damage == -1 || target->flicker_time <= 0.0f ||
+               (attacker && (attacker->flags1fc & 0x80))) {
+      if (target->b9db == 0x2d && !Player_HasFastBuild(target)) {
+        GizBuildIt_SetToStart((Unk5ccee0Obj *)target->techno, 1, 1);
+      }
+      Player_ClearContext(target, 0);
+      FUN_004c6fa0((Unk4c6fa0Obj *)target, 1);
+      if (!g_unk009c5a00) {
+        LoseHat(target);
+      }
+      if (damage != -1 &&
+          (!target->current_hp ||
+           ((target->flags1fc & 0x80) && Player_HasInvincibility(target)))) {
+        PlayerTakeHit(target, attacker);
+        if (target->flags1fc & 0x80) {
+          TakeHitRumble(target);
+        }
+      } else {
+        if (damage == -1) {
+          health = 0;
+        } else {
+          health = target->current_hp - damage;
+          if (health < 0) {
+            health = 0;
+          }
+        }
+        if (health <= 0 && (target->flags1580 & 0x10)) {
+          coins = 0;
+          if ((target->flags1fc & 0x80) && target->score_multiplier &&
+              *(u32 *)target->score_multiplier > 0 && BonusWinner == -1) {
+            coins = FUN_0048df00((Unk0048df00Obj *)target, 1);
+          }
+          AddPickups(coins, 0, 0, 0, &target->v80, NULL, 2.0f,
+                     attacker ? attacker->b24c : -1, 1.0f, 2000000.0f, attacker,
+                     1, 0);
+          DeactivatePlayer(target, 1000000000.0f, NULL);
+          target->current_hp = target->hitpoints;
+          SetFlicker(target, 0.4f);
+        } else if (((target->p54->model_flags & 0x40000000) ||
+                    (target->p54->p24->flags14c & 0x800)) &&
+                   (health <= 0 || target->b9db == 0x17)) {
+          coins = 0;
+          if ((target->flags1fc & 0x80) && target->score_multiplier &&
+              *(u32 *)target->score_multiplier > 0 && BonusWinner == -1) {
+            coins = FUN_0048df00((Unk0048df00Obj *)target, 1);
+          }
+          AddPickups(coins, 0, 0, 0, &target->v80, NULL, 2.0f,
+                     attacker ? attacker->b24c : -1, 1.0f, 2000000.0f, attacker,
+                     1, 0);
+          if (target->b9db != 0x17) {
+            SetFlicker(target, 0.4f);
+          }
+          Player_ClearContext(target, 1);
+          target->current_hp = target->hitpoints;
+        } else if (health <= 0 && !(target->flags140c & 0x80000000)) {
+          if (probe) {
+            result = 2;
+          } else if (target->b9db == 0x5d) {
+            FUN_004c1120(target);
+            target->current_hp = 1;
+          } else if (g_unk009cb0b0 &&
+                     FUN_0043eb20(flags, (Unk43eb20Obj *)target,
+                                  (Unk43eb20Tgt2 *)attacker)) {
+            f32 speed;
+            LoseHat(target);
+            target->b9db = 0x5f;
+            target->s9d0 = 0xb9;
+            if (((void **)target->p50->p0c)[0xb9] == NULL) {
+              target->s9d0 = 5;
+            }
+            target->f98c = 0.0f;
+            target->current_hp = 1;
+            target->f998 = 2.0f;
+            angle = NuAtan2D(target->v80.x - attacker->v80.x,
+                             target->v80.z - attacker->v80.z);
+            speed = (qrand() * 1.5259021893143654e-05 * 0.2f + 0.9f) *
+                    g_unk00942e4c;
+            *(f32 *)&target->pad8a0[0x94c - 0x8a0] = NuSinApprox(angle) * speed;
+            *(f32 *)&target->pad954[0] = NuSinApprox(angle + 0x4000) * speed;
+            *(u16 *)&target->facing_angle = angle + 0x8000;
+            if (attacker->b24c == 0 || attacker->b24c == 1) {
+              target->pad9e2[0] = attacker->b24c;
+            } else {
+              target->pad9e2[0] = 0xff;
+            }
+            target->flags9e4 &= ~0x200;
+            target->velocity.y =
+                (qrand() * 1.5259021893143654e-05 * 0.3f + 0.2f) *
+                g_unk00942e50;
+            *(f32 *)&target->pad8a0[0x94c - 0x8a0] *= 2.0;
+            *(f32 *)&target->pad954[0] *= 2.0;
+            ResetAnimPacket((ANIMPACKET_s *)target->pad08, -1);
+            SetFlicker(target, 0.4f);
+            if ((attacker->flags1fc & 0x80) && !no_rumble) {
+              KillRumble(attacker);
+            }
+            if (!PlayDoomedSfx(target)) {
+              FUN_005a0200((char *)target);
+            }
+          } else if (reaction_trigger &&
+                     (reaction_result = StunGameObject(
+                          target, attacker, g_unk0093ae70, flags)) != 0) {
+            target->current_hp = 1;
+            SetFlicker(target, 0.4f);
+            if (reaction_result == 2 && attacker &&
+                (attacker->flags1fc & 0x80) && !no_rumble) {
+              KillRumble(attacker);
+            }
+          } else {
+            LoseHitPoints(target, target->current_hp);
+            hearts = 0;
+            coins = 0;
+            if (target->b24c != -1) {
+              if (target->flags1fc & 0x80) {
+                if (target->score_multiplier &&
+                    *(u32 *)target->score_multiplier > 0 && BonusWinner == -1) {
+                  coins = FUN_0048df00((Unk0048df00Obj *)target, 1);
+                }
+                if (!g_unk00ab0854) {
+                  BuildUpScale = 1.5f;
+                }
+                DrawBuildUpTime = 1.0f;
+                g_unk00ab0850 = 1.0f;
+              }
+            } else if (!(target->flags1fc & 0x80)) {
+              if (BonusArea) {
+                coins = *(u16 *)&target->p54->p24->pad2[0];
+              } else if (Cheat_IsOn(&g_unk00937030)) {
+                coins = 350;
+              } else if (g_unk00960578 != -1 &&
+                         (target->b9db == g_unk00960578 ||
+                          (target->flags1418 & 0x4000))) {
+                coins =
+                    (50 - (i32)(qrand() * -0.0004577706567943096)) / 10 * 10;
+              } else {
+                coins = 0;
+              }
+              if ((attacker && attacker->type15b0 != g_unk00936494) ||
+                  target->type15b0 != g_unk00936494) {
+                hearts = FUN_0048dc20();
+              }
+            }
+            if (coins > 0 || hearts) {
+              AddPickups(coins, hearts, 0, 0, &target->v80, NULL, 2.0f, -1,
+                         1.0f, 2000000.0f, attacker, !BonusArea && coins < 2500,
+                         BonusArea ? 1 : 0);
+            }
+            if (target->torpedo &&
+                (!WORLD->area || !(WORLD->area->flags & 4))) {
+              DropTorpedoPickups((TORPEDOPACKET *)target->torpedo,
+                                 *(u8 *)target->torpedo);
+            }
+            if (parts_angle) {
+              amplitude = 2.0f;
+            } else if (attacker && (flags & 0x40) && g_unk00ac7444 != 0.0f) {
+              angle = NuAtan2D(target->position.x - attacker->position.x,
+                               target->position.z - attacker->position.z);
+              parts_angle = (i16 *)&angle;
+              amplitude = g_unk00ac7444;
+            } else if (attacker && (flags & 0x200) && g_unk00ac7448 != 0.0f) {
+              angle = NuAtan2D(target->position.x - attacker->position.x,
+                               target->position.z - attacker->position.z);
+              parts_angle = (i16 *)&angle;
+              amplitude = g_unk00ac7448;
+            } else {
+              parts_angle = NULL;
+            }
+            FUN_0043de90(target, -1, -1, 1, vertical_scale, 0,
+                         (u16 *)parts_angle, amplitude);
+            KillGameObject(target, 2, 0);
+            if (target->flags1fc & 0x80) {
+              GameCam_Judder(GameCam, 0.2f, 0, NULL);
+            }
+            if (attacker && (attacker->flags1fc & 0x80) &&
+                (target->flags1f8 & 1) &&
+                !(target->p54->model_flags & 0x80000) && (flags & 4)) {
+              FUN_00431ac0(&adaptivedifficulty, g_unk00936e3c);
+            } else if ((target->flags1fc & 0x80) && (flags & 2)) {
+              FUN_00431ac0(&adaptivedifficulty, g_unk00936e40);
+            }
+            result = 2;
+          }
+        } else {
+          if (target->flags1fc & 0x80) {
+            TakeHitRumble(target);
+          }
+          LoseHitPoints(target, target->current_hp - health);
+          if (damage) {
+            if (AIScriptSetBaseScriptStateByName(
+                    (AISCRIPTPROCESS_s *)target->process290, "LostHitPoints")) {
+              AIScriptProcess(WORLD->aiSys2bf8, target,
+                              (AISCRIPTPROCESS_s *)target->process290,
+                              (AISCRIPTPROCESS_s *)target->process290,
+                              FRAMETIME);
+            }
+            SetFlicker(target, 0.4f);
+          }
+          result = 1;
+          PlayerTakeHit(target, attacker);
+          if (target->b24c != -1 && damage > 0) {
+            target->shield_state -= damage;
+            if (target->shield_state < 1) {
+              target->shield_state = 1;
+            }
+            if ((target->p54->model_flags & 0x20) && target->b258) {
+              i32 index = target->shield_state - 1;
+              if (index > 2) {
+                index = 2;
+              }
+              index = g_unk0093af60[2 - index];
+              if (target->p50->locator_present[index]) {
+                AddGameDebris((APIDEBRISSYS_s *)WORLD->p138, -1,
+                              (nuvec_s *)&target->locator_mtx[index].m[12]);
+              }
+            }
+          }
+        }
+      }
+      if (!no_hurt && result != 2 && target->b9db != 0x17) {
+        PlayHurtSfx(target);
+      }
+    }
+    if (attacker && (attacker->flags1fc & 0x80)) {
+      if (!no_rumble) {
+        if (result == 2) {
+          KillRumble(attacker);
+        } else {
+          HitRumble(attacker);
+        }
+      }
+      if (!(flags & 0x4000) && result == 2 &&
+          (attacker->b24c == 0 || attacker->b24c == 1) && Arcade) {
+        Arcade_Kill(attacker->b24c, target->b24c);
+      }
+    }
+    if (target->type15b0 == g_unk00936494) {
+      FUN_00415d00(&target->position, 7, 1.0f);
+    }
+  }
+  return result;
+}
+
 struct Unk440960Flags {
   u32 pad0 : 3;
   u32 explodes : 1; // kills instead of exploding
