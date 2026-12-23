@@ -778,38 +778,42 @@ i32 TagCode(GameObject_s *source_in, GameObject_s *destination_in, i32 takeover,
    (o) != (a) && *(u8 *)((o) + 0x257) == 0 &&                                  \
    ((*(u32 *)((o) + 0x1fc) & 0x80) == 0) && !(*(u8 *)((o) + 0x9ed) & 2))
 
-// STUB: LEGOBATMAN 0x004a3e80
+// FUNCTION: LEGOBATMAN 0x004a3e80
 i32 FUN_004a3e80(char *a, char *b, i32 c) {
-  i32 av, bv;
-  if (!UNK4A3E80_OK(b, a)) {
-    struct GameObject_s **pp = g_unk00ab3960;
-    for (;;) {
-      b = (char *)*pp;
-      if (UNK4A3E80_OK(b, a)) {
+  i32 index;
+  i32 found;
+  char *candidate;
+  u32 source_active;
+  u32 target_active;
+  i32 result;
+  found = 0;
+  if (UNK4A3E80_OK(b, a)) {
+    found = 1;
+  } else {
+    for (index = 0; index < 8; ++index) {
+      candidate = (char *)g_unk00ab3960[index];
+      if (UNK4A3E80_OK(candidate, a)) {
+        b = candidate;
+        found = 1;
         break;
-      }
-      pp++;
-      if ((i32)pp >= (i32)(g_unk00ab3960 + 8)) {
-        return 0;
       }
     }
   }
-  av = (*(u32 *)(a + 0x1fc) >> 7) & 1;
-  bv = (*(u32 *)(b + 0x1fc) >> 7) & 1;
-  i32 r = FUN_00401c12(a, b, 0, 0, c);
-  if (r == 2) {
-    u8 fl = *(u8 *)(a + 0x9ed);
-    *(f32 *)(a + 0x9e8) = g_unk00851400;
-    *(char **)(a + 0x9f0) = b;
-    fl &= 0xf7;
-    fl |= 4;
-    *(u8 *)(a + 0x9ed) = fl;
-    return 0;
-  }
-  if (r != 0) {
-    SetPlayerControl((struct GameObject_s *)b, av);
-    SetPlayerControl((struct GameObject_s *)a, bv);
-    return 1;
+  if (found != 0) {
+    source_active = (*(u32 *)(a + 0x1fc) >> 7) & 1;
+    target_active = (*(u32 *)(b + 0x1fc) >> 7) & 1;
+    result = FUN_00401c12(a, b, 0, 0, c);
+    if (result == 2) {
+      *(f32 *)(a + 0x9e8) = g_unk00851400;
+      *(char **)(a + 0x9f0) = b;
+      *(u8 *)(a + 0x9ed) = (*(u8 *)(a + 0x9ed) & ~8) | 4;
+      return 0;
+    }
+    if (result != 0) {
+      SetPlayerControl((struct GameObject_s *)b, source_active);
+      SetPlayerControl((struct GameObject_s *)a, target_active);
+      return 1;
+    }
   }
   return 0;
 }

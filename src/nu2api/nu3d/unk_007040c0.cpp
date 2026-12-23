@@ -30,6 +30,21 @@ struct __declspec(align(16)) NUVEC4 {
 
   NUVEC4() {}
   NUVEC3A operator-(const NUVEC4 &o) const;
+  NUVEC4 operator+(const NUVEC4 &o) const {
+    NUVEC4 result;
+    result.x = x + o.x;
+    result.y = y + o.y;
+    result.z = z + o.z;
+    return result;
+  }
+  NUVEC4 operator-() const {
+    NUVEC4 result;
+    result.x = -x;
+    result.y = -y;
+    result.z = -z;
+    result.w = 1.0f;
+    return result;
+  }
 };
 void NuVec4MtxTransform(NUVEC4 *out, const NUVEC *v, const NUMTX *m);
 
@@ -522,67 +537,65 @@ void PostShadowComputeFrustumCube(const NUCAMERA *camera, NUVEC4 *corners,
   PostShadowMakePlanePrivate(&corners[4], &corners[5], &corners[6], plane);
 }
 
+static inline f32 NuGeometryVecDot(const NUVEC *a, const NUVEC *b) {
+  return a->y * b->y + a->x * b->x + a->z * b->z;
+}
+
 // FUNCTION: LEGOBATMAN 0x00706410
 static void PostShadowMakePlaneFromNormal(const NUVEC4 *origin,
                                           const NUVEC *normal, NUVEC4 *plane) {
   OccluderVertexSet(plane, normal->x, normal->y, normal->z, 0.0f);
   NuVecNorm((NUVEC *)plane, (NUVEC *)plane);
   plane->w = 1.0f;
-  f32 dot = origin->y * plane->y + origin->x * plane->x + origin->z * plane->z;
-  plane->w = -dot;
+  plane->w = -NuGeometryVecDot((const NUVEC *)origin, (const NUVEC *)plane);
 }
 
 // STUB: LEGOBATMAN 0x00706470
 i32 PostShadowComputePlanes(const NUVEC4 *direction, const NUVEC4 *corners,
                             NUVEC4 *planes) {
-  i32 count = 0;
   f32 extrusion = -PostShadowPlaneExtrusion;
-  __declspec(align(16)) NUVEC offset = {direction->x * extrusion,
-                                        direction->y * extrusion,
-                                        direction->z * extrusion};
   u8 positive[6];
-  __declspec(align(16)) NUVEC b;
-  __declspec(align(16)) NUVEC a;
-  __declspec(align(16)) NUVEC normal;
-  i32 face;
-  NUVEC4 *output = planes;
-  for (face = 0; face < 6; ++face) {
-    const NUVEC4 *origin = &corners[PostShadowCubeFaceIndices[face][0]];
-    const NUVEC4 *point_a = &corners[PostShadowCubeFaceIndices[face][1]];
-    const NUVEC4 *point_b = &corners[PostShadowCubeFaceIndices[face][2]];
+  NUVEC4 b;
+  NUVEC4 a;
+  NUVEC4 normal;
+  i32 count = 0;
+  NUVEC4 offset;
+  offset.x = direction->x * extrusion;
+  offset.y = direction->y * extrusion;
+  offset.z = direction->z * extrusion;
+  for (i32 face = 0; face < 6; ++face) {
+    i32 origin_index = PostShadowCubeFaceIndices[face][0];
+    i32 index_a = PostShadowCubeFaceIndices[face][1];
+    i32 index_b = PostShadowCubeFaceIndices[face][2];
+    const NUVEC4 *origin = &corners[origin_index];
+    const NUVEC4 *point_a = &corners[index_a];
+    const NUVEC4 *point_b = &corners[index_b];
     b.x = point_b->x - origin->x;
     b.y = point_b->y - origin->y;
     b.z = point_b->z - origin->z;
     a.x = point_a->x - origin->x;
     a.y = point_a->y - origin->y;
     a.z = point_a->z - origin->z;
-    NuVecCross(&normal, &a, &b);
+    NuVecCross((NUVEC *)&normal, (NUVEC *)&a, (NUVEC *)&b);
     f32 dot = (normal.y * offset.y + normal.x * offset.x) + normal.z * offset.z;
     positive[face] = dot >= 0.0f ? 1 : 0;
     if (positive[face] == 0) {
-      NUVEC inward = {-normal.x, -normal.y, -normal.z};
-      PostShadowMakePlaneFromNormal(origin, &inward, &planes[count]);
-      ++count;
+      NUVEC4 inward = -normal;
+      PostShadowMakePlaneFromNormal(origin, (NUVEC *)&inward, &planes[count++]);
     }
   }
-  output = planes + count;
   for (i32 edge = 0; edge < 12 && count < 9; ++edge) {
-    u8 first_positive = positive[cubeEdgeTopologies[edge][0]];
-    if (first_positive != positive[cubeEdgeTopologies[edge][1]]) {
+    i32 first_face = cubeEdgeTopologies[edge][0];
+    i32 second_face = cubeEdgeTopologies[edge][1];
+    if (positive[first_face] != positive[second_face]) {
       const NUVEC4 *origin = &corners[cubeEdgeIndices[edge][0]];
       const NUVEC4 *other = &corners[cubeEdgeIndices[edge][1]];
-      NUVEC extruded;
-      extruded.x = origin->x + offset.x;
-      extruded.y = origin->y + offset.y;
-      extruded.z = origin->z + offset.z;
-      if (first_positive != 0) {
-        PostShadowMakePlanePrivate(origin, other, (NUVEC4 *)&extruded,
-                                   &planes[count]);
+      NUVEC4 extruded = *origin + offset;
+      if (positive[first_face] != 0) {
+        PostShadowMakePlanePrivate(origin, other, &extruded, &planes[count++]);
       } else {
-        PostShadowMakePlanePrivate((NUVEC4 *)&extruded, other, origin,
-                                   &planes[count]);
+        PostShadowMakePlanePrivate(&extruded, other, origin, &planes[count++]);
       }
-      ++count;
     }
   }
   return count;
@@ -1260,6 +1273,42 @@ void Unk_InlineUser_00707840(Unk707840Light *light, Unk707840Dest *dest,
                              i32 face) {
   FUN_00707840(dest, light, face);
   FUN_00707840(dest, light, -1);
+}
+
+struct VuVec00707bc0 {
+  f32 x, y, z, w;
+
+  VuVec00707bc0() {}
+  VuVec00707bc0(f32 vx, f32 vy, f32 vz, f32 vw) {
+    x = vx;
+    y = vy;
+    z = vz;
+    w = vw;
+  }
+};
+
+// FUNCTION: LEGOBATMAN 0x00707bc0
+static VuVec00707bc0 FUN_00707bc0(const VuVec00707bc0 &a,
+                                  const VuVec00707bc0 &b) {
+  return VuVec00707bc0(a.x < b.x ? a.x : b.x, a.y < b.y ? a.y : b.y,
+                       a.z < b.z ? a.z : b.z, 1.0f);
+}
+
+// FUNCTION: LEGOBATMAN 0x00707c30
+static VuVec00707bc0 FUN_00707c30(const VuVec00707bc0 &a,
+                                  const VuVec00707bc0 &b) {
+  return VuVec00707bc0(a.x > b.x ? a.x : b.x, a.y > b.y ? a.y : b.y,
+                       a.z > b.z ? a.z : b.z, 1.0f);
+}
+
+// Keeps FUN_00707bc0 and FUN_00707c30 alive and static; their callers are
+// unknown.
+void Unk_InlineUser_00707bc0(VuVec00707bc0 *out, const VuVec00707bc0 *a,
+                             const VuVec00707bc0 *b) {
+  out[0] = FUN_00707bc0(a[0], b[0]);
+  out[1] = FUN_00707c30(a[0], b[0]);
+  out[2] = FUN_00707bc0(a[1], b[1]);
+  out[3] = FUN_00707c30(a[1], b[1]);
 }
 
 // FUNCTION: LEGOBATMAN 0x00707cb0

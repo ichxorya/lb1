@@ -514,48 +514,43 @@ extern f32 DAT_029f3d70;
 extern f32 DAT_029e640c;
 extern f32 DAT_029f3414;
 
-// STUB: LEGOBATMAN 0x00716930
+// FUNCTION: LEGOBATMAN 0x00716930
 int FUN_00716930(NUVEC *pts, int count, NUMTX *m) {
   NUMTX mtx;
-  NUVEC out;
-  int flags;
-  int c;
-  f32 nz;
-
+  int common;
+  int i;
   if (m != 0) {
     NuMtxMulH(&mtx, m, &vmtx);
   } else {
     mtx = vmtx;
   }
-  flags = -1;
-  if (count > 0) {
-    do {
-      NuVecMtxTransform(&out, pts, &mtx);
-      c = 0;
-      if (out.z < DAT_029f3d6c) {
-        c = 0x20;
-      }
-      if (out.z > DAT_029f3d70) {
-        c |= 0x10;
-      }
-      nz = -out.z;
-      if (out.x < DAT_029e640c * nz) {
-        c |= 1;
-      }
-      if (out.x > DAT_029e640c * out.z) {
-        c |= 2;
-      }
-      if (out.y < DAT_029f3414 * nz) {
-        c |= 8;
-      }
-      if (out.y > DAT_029f3414 * out.z) {
-        c |= 4;
-      }
-      flags &= c;
-      pts++;
-    } while (--count != 0);
+  common = -1;
+  for (i = 0; i < count; ++i) {
+    NUVEC t;
+    int flags;
+    NuVecMtxTransform(&t, &pts[i], &mtx);
+    flags = 0;
+    if (t.z < DAT_029f3d6c) {
+      flags |= 0x20;
+    }
+    if (t.z > DAT_029f3d70) {
+      flags |= 0x10;
+    }
+    if (t.x < -t.z * DAT_029e640c) {
+      flags |= 1;
+    }
+    if (t.x > t.z * DAT_029e640c) {
+      flags |= 2;
+    }
+    if (t.y < -t.z * DAT_029f3414) {
+      flags |= 8;
+    }
+    if (t.y > t.z * DAT_029f3414) {
+      flags |= 4;
+    }
+    common &= flags;
   }
-  return flags;
+  return common;
 }
 
 // FUNCTION: LEGOBATMAN 0x00716a80

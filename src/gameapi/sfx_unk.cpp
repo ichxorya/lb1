@@ -1221,7 +1221,7 @@ extern i32 edpp_types_used;
 extern "C" void Unk_00557d00(const char *fmt, ...);
 void DebrisReScale(i32 effect_index, f32 scale);
 
-// STUB: LEGOBATMAN 0x0057c1a0
+// FUNCTION: LEGOBATMAN 0x0057c1a0
 i32 CreateScaledEffect(i32 effect_index, f32 requested_scale) {
   i32 i;
   i32 result;
@@ -1232,12 +1232,14 @@ i32 CreateScaledEffect(i32 effect_index, f32 requested_scale) {
   char shortened[16];
   i32 scans;
   result = 0;
-  i = 0;
-  closest_index = 0;
+  scans = 0;
   if (effect_index < 1) {
     return -1;
   }
-  if (effect_index > debinf_count_a28cb4 || debtab[effect_index] == NULL) {
+  if (effect_index > debinf_count_a28cb4) {
+    return -1;
+  }
+  if (debtab[effect_index] == NULL) {
     return -1;
   }
   if (debtab[effect_index]->scale != 1.0f) {
@@ -1270,8 +1272,13 @@ i32 CreateScaledEffect(i32 effect_index, f32 requested_scale) {
     }
     if (result == 0) {
       ratio = requested_scale / debtab[effect_index]->scale;
-      closest_distance = ratio <= 1.0f ? 1.0f - ratio : ratio - 1.0;
+      if (ratio <= 1.0f) {
+        ratio = 1.0f - ratio;
+      } else {
+        ratio = ratio - 1.0;
+      }
       closest_index = effect_index;
+      closest_distance = ratio;
       for (i = 1; i < debinf_count_a28cb4; ++i) {
         if (debtab[i] != NULL && debtab[i]->base_effect_index == effect_index) {
           ratio = NuFdiv(requested_scale, debtab[i]->scale);
@@ -1282,48 +1289,49 @@ i32 CreateScaledEffect(i32 effect_index, f32 requested_scale) {
           }
         }
       }
-      result = closest_index;
-      if (result == 0 || !(closest_distance < (f64)0.1f)) {
-        for (result = 1; result < debinf_count_a28cb4; ++result) {
-          if (debtab[result] == NULL) {
+      if (closest_index != 0 && closest_distance < (f64)0.1f) {
+        result = closest_index;
+      } else {
+        for (i = 1; i < debinf_count_a28cb4; ++i) {
+          if (debtab[i] == NULL) {
+            result = i;
+            debtab[result] = &g_debrisInfo_a28cbc[result];
+            *debtab[result] = *debtab[effect_index];
+            debtab[result]->native_data = NULL;
+            for (i = 0; i < 8; ++i) {
+              debtab[result]->particle_keys[i] = -1;
+            }
+            DebrisReScale(result, requested_scale);
+            if (debtab[result]->time_group == 4) {
+              debtab[result]->last_render_time = panelglobaltime;
+            } else {
+              debtab[result]->last_render_time = globaltime;
+            }
+            debtab[result]->scale = requested_scale;
+            debtab[result]->base_effect_index = effect_index;
+            if (strlen(debtab[effect_index]->name) <= 12) {
+              sprintf(debtab[result]->name, "%s%03d",
+                      debtab[effect_index]->name, result);
+            } else {
+              sprintf(shortened, "%s", debtab[effect_index]->name);
+              shortened[12] = 0;
+              sprintf(debtab[result]->name, "%s%03d", shortened, result);
+            }
+            ++edpp_types_used;
+            for (i = 0; i < EDPP_SCALE_TYPES; ++i) {
+              if (debscale[i].scale == 0.0f) {
+                debscale[i].base_effect_index = effect_index;
+                debscale[i].scale = requested_scale;
+                debscale[i].scaled_effect_index = result;
+                break;
+              }
+            }
             break;
           }
         }
-        if (result < debinf_count_a28cb4) {
-          debtab[result] = &g_debrisInfo_a28cbc[result];
-          *debtab[result] = *debtab[effect_index];
-          debtab[result]->native_data = NULL;
-          for (i = 0; i < 8; ++i) {
-            debtab[result]->particle_keys[i] = -1;
-          }
-          DebrisReScale(result, requested_scale);
-          debtab[result]->last_render_time =
-              debtab[result]->time_group == 4 ? panelglobaltime : globaltime;
-          debtab[result]->scale = requested_scale;
-          debtab[result]->base_effect_index = effect_index;
-          if (strlen(debtab[effect_index]->name) <= 12) {
-            sprintf(debtab[result]->name, "%s%03d", debtab[effect_index]->name,
-                    result);
-          } else {
-            sprintf(shortened, "%s", debtab[effect_index]->name);
-            shortened[12] = 0;
-            sprintf(debtab[result]->name, "%s%03d", shortened, result);
-          }
-          ++edpp_types_used;
-          for (i = 0; i < EDPP_SCALE_TYPES; ++i) {
-            if (debscale[i].scale == 0.0f) {
-              debscale[i].base_effect_index = effect_index;
-              debscale[i].scale = requested_scale;
-              debscale[i].scaled_effect_index = result;
-              break;
-            }
-          }
-        } else {
+        if (result == 0) {
           Unk_00557d00((const char *)debtab[effect_index], (f64)requested_scale,
                        scans);
-          result = 0;
-        }
-        if (result == 0) {
           result = closest_index;
         }
       }
