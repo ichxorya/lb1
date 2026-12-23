@@ -312,6 +312,46 @@ void __stdcall FUN_0051da90(i16 *x, i16 *y) {
   *y = (i16)(i32)vy;
 }
 
+struct Unk0051dc90Binding {
+  u8 kind;
+  u8 unknown_01;
+  i16 value;
+};
+struct Unk0051dc90Device {
+  Unk0051dc90Binding bindings[4];
+  char pad10[0x17c - 0x10];
+};
+struct Unk0051dc90View {
+  char pad0[0x4ea2];
+  Unk0051dc90Device devices[14];
+  u32 Fn(i32 port, u32 buttons);
+};
+
+// Clears the pad direction bits that the first four bindings map to joystick
+// buttons 0x80-0x83.
+// FUNCTION: LEGOBATMAN 0x0051dc90
+u32 Unk0051dc90View::Fn(i32 port, u32 buttons) {
+  Unk0051dc90Binding *binding = devices[port].bindings;
+  for (i32 i = 0; i < 4; ++i) {
+    i32 value = binding[i].value;
+    if (binding[i].kind == 1) {
+      if (value == 0x80) {
+        buttons &= ~0x1000;
+      }
+      if (value == 0x82) {
+        buttons &= ~0x4000;
+      }
+      if (value == 0x83) {
+        buttons &= ~0x8000;
+      }
+      if (value == 0x81) {
+        buttons &= ~0x2000;
+      }
+    }
+  }
+  return buttons;
+}
+
 // FUNCTION: LEGOBATMAN 0x0051ddb0
 void Unk0051ddb0View::CopyCapture(i32 idx, i32 flag, i32 slot) {
   char *base = (char *)this;
@@ -848,12 +888,10 @@ struct MouseSmoothView {
 };
 
 static u8 g_unk009cff58;
-static i8 g_unk009cff51;
 extern i32 g_unk009cff5c;
 extern i32 g_unk009cff60;
 extern i32 g_unk009cff90;
 extern i32 g_unk009cff94;
-static i32 g_unk009d08b4; // key count
 
 struct RsKeyboardVt {
   char p0[0x1c];
@@ -869,73 +907,76 @@ struct RsKeyboard {
 
 struct Unk009d0888Obj {
   char p0[0x24];
-  i32 i24;
-  i32 i28;
+  RsKeyboard *device;
+  i32 poll_status;
+  i32 key_count;
   u8 *Fn51eb90();
 };
+extern Unk009d0888Obj g_unk009d0888;
 
-static __forceinline u8 *ClearKeyboardPage() {
-  u8 *buf = g_nuKeyboardPages + (g_unk009cff51 << 8);
-  memset(buf, 0, g_unk009d08b4);
-  return buf;
-}
-
-// STUB: LEGOBATMAN 0x0051eb90
+// FUNCTION: LEGOBATMAN 0x0051eb90
 u8 *Unk009d0888Obj::Fn51eb90() {
-  this->i28 = 0;
-  if ((g_unk009cff58 & 2) || !this->i24) {
-    goto clear;
-  }
-  {
-    this->i28 = 1;
-#define KEYBOARD ((RsKeyboard *)this->i24)
-    if (KEYBOARD->methods->fn64(KEYBOARD) < 0) {
-      if (KEYBOARD->methods->fn1c(KEYBOARD) < 0) {
-        return ClearKeyboardPage();
+  i8 page_index;
+  i32 i;
+  i32 next_key_index;
+  i32 pressed;
+
+  poll_status = 0;
+  if ((g_unk009cff58 & 2) == 0 && device != 0) {
+    poll_status = 1;
+    if (device->methods->fn64(device) < 0) {
+      if (device->methods->fn1c(device) < 0) {
+        memset(g_nuKeyboardPages + g_nuKeyboardPageIndex * 0x100, 0,
+               g_unk009d0888.key_count);
+        return g_nuKeyboardPages + g_nuKeyboardPageIndex * 0x100;
       }
-      KEYBOARD->methods->fn64(KEYBOARD);
+      device->methods->fn64(device);
     }
-    g_unk009cff51 ^= 1;
-    if (KEYBOARD->methods->fn24(KEYBOARD, 0x100,
-                                g_nuKeyboardPages + (g_unk009cff51 << 8))) {
-#undef KEYBOARD
-      goto clear;
+
+    g_nuKeyboardPageIndex ^= 1;
+    if (device->methods->fn24(
+            device, 0x100, g_nuKeyboardPages + g_nuKeyboardPageIndex * 0x100) !=
+        0) {
+      memset(g_nuKeyboardPages + g_nuKeyboardPageIndex * 0x100, 0,
+             g_unk009d0888.key_count);
+      return g_nuKeyboardPages + g_nuKeyboardPageIndex * 0x100;
     }
-    i32 count = g_unk009d08b4;
-    i8 page = g_unk009cff51;
-    i32 held = g_unk009cff5c;
-    g_unk009cff90 = held;
-    i32 found = 0;
-    for (i32 i = 0; i < count; i++) {
-      if (g_nuKeyboardPages[(page << 8) + i] != 0 && held != i) {
-        found = i;
+    page_index = g_nuKeyboardPageIndex;
+    g_unk009cff90 = g_unk009cff5c;
+    next_key_index = 0;
+    pressed = 0;
+    for (i = 0; i < g_unk009d0888.key_count; ++i) {
+      if (g_nuKeyboardPages[page_index * 0x100 + i] != 0 &&
+          g_unk009cff5c != i) {
+        next_key_index = i;
         break;
       }
     }
-    if (g_unk009cff60) {
-      g_unk009cff60 -= 1;
-      if (found) {
+
+    if (g_unk009cff60 != 0) {
+      --g_unk009cff60;
+      if (next_key_index != 0) {
         g_unk009cff60 = 6;
       }
-      memset(g_nuKeyboardPages + (page << 8), 0, count);
-      goto check;
-    } else if (found) {
-      held = found;
-      g_unk009cff5c = held;
-    } else {
-    check:
-      if (held && !g_nuKeyboardPages[(page << 8) + held]) {
-        held = 0;
-        g_unk009cff5c = 0;
-      }
+      memset(g_nuKeyboardPages + page_index * 0x100, 0,
+             g_unk009d0888.key_count);
+    } else if (next_key_index != 0) {
+      g_unk009cff5c = next_key_index;
+      pressed = 1;
     }
-    if (!held) {
+    if (!pressed && g_unk009cff5c != 0 &&
+        g_nuKeyboardPages[page_index * 0x100 + g_unk009cff5c] == 0) {
+      g_unk009cff5c = 0;
+    }
+    if (g_unk009cff5c == 0) {
       g_unk009cff94 = 0;
     }
-    return g_nuKeyboardPages + (page << 8);
+    return g_nuKeyboardPages + page_index * 0x100;
   }
-clear:
-  return ClearKeyboardPage();
+
+  memset(g_nuKeyboardPages + g_nuKeyboardPageIndex * 0x100, 0,
+         g_unk009d0888.key_count);
+  return g_nuKeyboardPages + g_nuKeyboardPageIndex * 0x100;
 }
 
 // FUNCTION: LEGOBATMAN 0x0051ed30
@@ -2085,65 +2126,66 @@ i32 pcfull::PC_INPUT_RUNTIME::UpdateMouse() {
   return 0;
 }
 
-// STUB: LEGOBATMAN 0x00521550
-u32 Unk00521550Obj::Fn(i32 a, u32 b) {
-  if ((u32)(a - 10) <= 3) {
-    b = 0;
+// FUNCTION: LEGOBATMAN 0x00521550
+u32 Unk00521550Obj::Fn(i32 port, u32 buttons) {
+  if (PcInput_PortIsKeyboard(port)) {
+    buttons = 0;
   }
   if (g_nuKeyboardPages[g_nuKeyboardPageIndex * 256 + 0x1c]) {
-    b |= 0x40;
+    buttons |= 0x40;
   }
   if (b6334) {
-    b |= 0x40;
+    buttons |= 0x40;
   }
   if (g_nuKeyboardPages[g_nuKeyboardPageIndex * 256 + 0x9c]) {
-    b |= 0x40;
+    buttons |= 0x40;
   }
   if (g_nuKeyboardPages[g_nuKeyboardPageIndex * 256 + 0x39]) {
-    b |= 0x40;
+    buttons |= 0x40;
   }
   if (b6336) {
-    b |= 0x40;
+    buttons |= 0x40;
   }
   if (!b4e12) {
-    if ((u32)(a - 10) <= 3) {
-      b &= ~0x800;
+    if (PcInput_PortIsKeyboard(port)) {
+      buttons &= ~0x800;
     }
     if (g_nuKeyboardPages[g_nuKeyboardPageIndex * 256 + 1]) {
-      b |= 0x20;
+      buttons |= 0x20;
     }
   }
   if (g_nuKeyboardPages[g_nuKeyboardPageIndex * 256 + 0xe]) {
-    b |= 0x20;
+    buttons |= 0x20;
   }
   if (b6335) {
-    b |= 0x20;
+    buttons |= 0x20;
   }
   if (g_nuKeyboardPages[g_nuKeyboardPageIndex * 256 + 0x3b]) {
-    b |= 0x80;
+    buttons |= 0x80;
   }
+  u32 result = buttons;
   if (g_nuKeyboardPages[g_nuKeyboardPageIndex * 256 + 0x3c]) {
-    b |= 0x10;
+    result |= 0x10;
   }
   if (g_nuKeyboardPages[g_nuKeyboardPageIndex * 256 + 0xcd]) {
-    b |= 0x2000;
+    result |= 0x2000;
   }
   if (g_nuKeyboardPages[g_nuKeyboardPageIndex * 256 + 0xcb]) {
-    b |= 0x8000;
+    result |= 0x8000;
   }
   if (g_nuKeyboardPages[g_nuKeyboardPageIndex * 256 + 0xd0]) {
-    b |= 0x4000;
+    result |= 0x4000;
   }
   if (f631c < 0.0f) {
-    b |= 0x4000;
+    result |= 0x4000;
   }
   if (g_nuKeyboardPages[g_nuKeyboardPageIndex * 256 + 0xc8]) {
-    b |= 0x1000;
+    result |= 0x1000;
   }
   if (f631c > 0.0f) {
-    b |= 0x1000;
+    result |= 0x1000;
   }
-  return b;
+  return result;
 }
 
 struct SvcCaptureView {
@@ -2577,8 +2619,9 @@ void NuKeyboardOwner::Shutdown() {
 }
 
 struct Unk522300Entry {
-  i8 b0, b1, b2, pad3;
-  i16 s0, s1, s2;
+  i8 kind[3];
+  i8 pad3;
+  i16 value[3];
 };
 struct Unk522300View {
   char pad0[0x4e08];
@@ -2589,44 +2632,48 @@ struct Unk522300View {
   Unk522300Entry e[14];
 };
 
-// STUB: LEGOBATMAN 0x00522300
+// FUNCTION: LEGOBATMAN 0x00522300
 i32 Unk_00522300(u32 excluded, u8 kinds, i32 *kind, i32 *value,
                  i32 skip_active) {
   Unk522300View *runtime = (Unk522300View *)g_inputRemap;
   runtime->f4e08 = (u32)-1;
-  for (i32 port = 0; port < 14; ++port) {
+  i32 selected_kind = 0;
+  i32 selected_value;
+  i32 port;
+  for (port = 0; port < 14; ++port) {
     if ((skip_active && runtime->skip[port]) || (excluded & (1u << port))) {
       continue;
     }
-    i32 selected_kind;
-    i32 selected_value;
     if ((u32)(port - 10) <= 3) {
-      if ((kinds & 16) && runtime->e[port].b0) {
-        selected_kind = runtime->e[port].b0;
-        selected_value = runtime->e[port].s0;
-      } else if ((kinds & 8) && runtime->e[port].b1) {
-        selected_kind = runtime->e[port].b1;
-        selected_value = runtime->e[port].s1;
-      } else if ((kinds & 4) && runtime->e[port].b2) {
-        selected_kind = runtime->e[port].b2;
-        selected_value = runtime->e[port].s2;
-      } else {
-        continue;
+      if ((kinds & 16) && runtime->e[port].kind[0]) {
+        selected_kind = runtime->e[port].kind[0];
+        selected_value = runtime->e[port].value[0];
+        break;
+      }
+      if ((kinds & 8) && runtime->e[port].kind[1]) {
+        selected_kind = runtime->e[port].kind[1];
+        selected_value = runtime->e[port].value[1];
+        break;
+      }
+      if ((kinds & 4) && runtime->e[port].kind[2]) {
+        selected_kind = runtime->e[port].kind[2];
+        selected_value = runtime->e[port].value[2];
+        break;
       }
     } else {
-      if ((kinds & 2) && runtime->e[port].b0) {
-        selected_kind = runtime->e[port].b0;
-        selected_value = runtime->e[port].s0;
-      } else if ((kinds & 1) && runtime->e[port].b2) {
-        selected_kind = runtime->e[port].b2;
-        selected_value = runtime->e[port].s2;
-      } else {
-        continue;
+      if ((kinds & 2) && runtime->e[port].kind[0]) {
+        selected_kind = runtime->e[port].kind[0];
+        selected_value = runtime->e[port].value[0];
+        break;
+      }
+      if ((kinds & 1) && runtime->e[port].kind[2]) {
+        selected_kind = runtime->e[port].kind[2];
+        selected_value = runtime->e[port].value[2];
+        break;
       }
     }
-    if (!selected_kind) {
-      return -1;
-    }
+  }
+  if (selected_kind) {
     if (kind != NULL) {
       *kind = selected_kind;
     }
