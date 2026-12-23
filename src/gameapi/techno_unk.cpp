@@ -1041,7 +1041,7 @@ extern i32 g_unk009631c0;
 // GLOBAL: LEGOBATMAN 0x00ab05a8
 extern void *g_unk00ab05a8;
 // GLOBAL: LEGOBATMAN 0x00961974
-extern u16 g_unk00961974;
+extern i16 g_unk00961974;
 i32 FUN_0073c990(f32 v);
 void NuVecSub(nuvec_s *out, nuvec_s *a, nuvec_s *b);
 f32 NuVecNorm(nuvec_s *out, nuvec_s *v);
@@ -2046,14 +2046,6 @@ static void FUN_005abf70(TechnoView_005abf70 *t, u16 target, u16 angle, i32 *o1,
   *o4 = b;
 }
 
-// Keeps FUN_005abf70 alive and static until its callers (0x5ac380, 0x5ad570)
-// are in this file.
-void Unk_InlineUser_005abf70(TechnoView_005abf70 *t, u16 target, u16 angle,
-                             i32 *o1, i32 *o2, i32 *o3, i32 *o4) {
-  FUN_005abf70(t, target, angle, o1, o2, o3, o4);
-  FUN_005abf70(t, angle, target, o2, o1, o4, o3);
-}
-
 // FUNCTION: LEGOBATMAN 0x005ac110
 static void FUN_005ac110(TechnoView_005ac110 *t, u16 angle, i32 flag) {
   if (flag) {
@@ -2070,10 +2062,798 @@ static void FUN_005ac110(TechnoView_005ac110 *t, u16 angle, i32 flag) {
   }
 }
 
-// Keeps FUN_005ac110 alive and static until its callers are in this file.
-void Unk_InlineUser_005ac110(TechnoView_005ac110 *t, u16 angle, i32 flag) {
-  FUN_005ac110(t, angle, flag);
-  FUN_005ac110(t, angle + 0x8000, flag == 0);
+struct GrappleMoveTarget {
+  char pad0[0x10];
+  nuvec_s position; // 0x10
+  u8 unk1c;
+  char pad1d;
+  u16 active : 1; // 0x1e
+  u16 flag2 : 1;
+  u16 swings : 1; // the player hangs from it and swings
+  u16 paired : 1; // two players hang from it
+  u16 angle;      // 0x20
+  u16 pitch;      // 0x22
+  char pad24[0x28 - 0x24];
+  f32 ground; // 0x28, 2000000.0 when there is none
+  char pad2c[0x30 - 0x2c];
+  nuvec_s look_at; // 0x30
+  char pad3c[0x40 - 0x3c];
+  f32 top; // 0x40
+  char pad44[0x4c - 0x44];
+  f32 unk4c;
+  char pad50[0x54 - 0x50];
+  i32 unk54;
+  f32 cooldown; // 0x58
+};
+
+struct GrappleMovePad {
+  char pad0[8];
+  u32 pressed; // 0x08
+  char padc[0x26 - 0xc];
+  u16 stick_angle; // 0x26
+  f32 stick;       // 0x28
+};
+
+struct GrappleMoveInfo {
+  char pad0[0xb0];
+  f32 run_speed; // 0xb0
+};
+
+struct GrappleMoveCharacter {
+  char pad0[0x24];
+  GrappleMoveInfo *info; // 0x24
+};
+
+struct GrappleMoveModel {
+  char pad0[0xc];
+  void **animations; // 0x0c
+};
+
+struct GrappleMoveObj {
+  char pad0[8];
+  char packet_start[4]; // 0x08, the animation packet
+  char padc[0x50 - 0xc];
+  GrappleMoveModel *model;         // 0x50
+  GrappleMoveCharacter *character; // 0x54
+  u16 angle58;                     // 0x58
+  u16 angle5a;                     // 0x5a
+  char pad5c[0x68 - 0x5c];
+  f32 velocity_x; // 0x68
+  char pad6c[4];
+  f32 velocity_z; // 0x70
+  char pad74[0x80 - 0x74];
+  nuvec_s position80; // 0x80
+  char pad8c[0x17c - 0x8c];
+  f32 unk17c;
+  char pad180[0x188 - 0x180];
+  f32 unk188;
+  char pad18c[0x190 - 0x18c];
+  nuvec_s position190; // 0x190
+  char pad19c[0x1dc - 0x19c];
+  f32 unk1dc;
+  char pad1e0[0x1fc - 0x1e0];
+  u8 flags1fc; // 0x80: a player
+  char pad1fd[0x246 - 0x1fd];
+  u16 angle246;
+  char pad248[0x24d - 0x248];
+  u8 in_air24d;
+  char pad24e[0x94c - 0x24e];
+  nuvec_s rope_end; // 0x94c
+  char pad958[0x96c - 0x958];
+  f32 grunt_timer; // 0x96c
+  char pad970[0x978 - 0x970];
+  f32 turn_delay; // 0x978
+  char pad97c[0x988 - 0x97c];
+  f32 rope_length; // 0x988
+  f32 throw_timer; // 0x98c
+  char pad990[0x998 - 0x990];
+  f32 timer998;
+  char pad99c[0x9bc - 0x99c];
+  GrappleMoveTarget *target; // 0x9bc
+  i32 unk9c0;
+  i32 unk9c4;
+  u16 unk9c8;
+  u16 facing;      // 0x9ca
+  u16 swing_phase; // 0x9cc
+  char pad9ce[2];
+  i16 animation; // 0x9d0
+  char pad9d2[0x9d9 - 0x9d2];
+  u8 state;   // 0x9d9
+  u8 swing;   // 0x9da, up to 60
+  i8 context; // 0x9db
+  char pad9dc[0x9e4 - 0x9dc];
+  union {
+    u32 flags9e4;
+    struct {
+      u32 pad_bits : 23;
+      u32 swing_forward : 1;
+    };
+  };
+  char pad9e8[0x112c - 0x9e8];
+  GrappleMovePad *pad; // 0x112c
+  char pad1130[0x1270 - 0x1130];
+  f32 unk1270;
+  char pad1274[0x1310 - 0x1274];
+  u32 flags1310;
+  char pad1314[0x131c - 0x1314];
+  u8 unk131c;
+  char pad131d[0x141c - 0x131d];
+  GrappleMoveTarget *ai_target; // 0x141c
+  u8 ai_action;                 // 0x1420
+  char pad1421[0x15b0 - 0x1421];
+  i16 character_id; // 0x15b0
+  char pad15b2[0x15be - 0x15b2];
+  union {
+    u8 unk15be;
+    struct {
+      u8 unk15be_bit0 : 1;
+      u8 unk15be_bit1 : 1;
+    };
+  };
+};
+
+struct ANIMPACKET_s;
+struct CHARACTERMODEL_s;
+struct HeadObj;
+
+struct GrappleCameraView {
+  char pad0[0x11c];
+  nuvec_s position; // 0x11c
+};
+
+// GLOBAL: LEGOBATMAN 0x0095f624
+extern GAMECAMERA_s *GameCam;
+// GLOBAL: LEGOBATMAN 0x0095f728
+extern u32 g_unk0095f728;
+// GLOBAL: LEGOBATMAN 0x0095f730
+extern u32 g_unk0095f730;
+// GLOBAL: LEGOBATMAN 0x0095fc24
+extern i32 g_unk0095fc24;
+// GLOBAL: LEGOBATMAN 0x0095fc28
+extern u16 g_unk0095fc28;
+// GLOBAL: LEGOBATMAN 0x0095fc50
+extern i32 g_unk0095fc50;
+// GLOBAL: LEGOBATMAN 0x00960478
+extern i32 g_unk00960478;
+// GLOBAL: LEGOBATMAN 0x009618fc
+extern i16 g_unk009618fc;
+// GLOBAL: LEGOBATMAN 0x0096195c
+extern i16 g_unk0096195c;
+// GLOBAL: LEGOBATMAN 0x00961968
+extern i16 g_unk00961968;
+// GLOBAL: LEGOBATMAN 0x0096196c
+extern i16 g_unk0096196c;
+// GLOBAL: LEGOBATMAN 0x00961970
+extern i16 g_unk00961970;
+// GLOBAL: LEGOBATMAN 0x00961978
+extern i16 g_unk00961978;
+// GLOBAL: LEGOBATMAN 0x00ab08a4
+extern i32 (*g_unk00ab08a4)(char *);
+// GLOBAL: LEGOBATMAN 0x00ab08a8
+extern i32 (*g_unk00ab08a8)(char *);
+
+void GameObjectSetCanUse(GameObject_s *object, void *target, u8 action,
+                         u8 action2, f32 parameter);
+void ResetAnimPacket(ANIMPACKET_s *packet, i32 animation);
+i32 AnimBlendingFromTo(CHARACTERMODEL_s *model, ANIMPACKET_s *packet,
+                       i32 source_animation, i32 target_animation);
+f32 *AnimPlaying(ANIMPACKET_s *packet, i32 animation, i32 target, i32 source);
+f32 AnimDuration(i32 character_id, i32 animation, f32 start_frame,
+                 f32 end_frame, i32 subtract_blend_out);
+void PlayGruntSfx(GameObject_s *object);
+u16 TurnRot(u16 current, u16 target, i32 rate, i32 *difference);
+extern "C" float NuAnimEndFrame(void *animation_data);
+void GameCam_Blend(GAMECAMERA_s *camera, f32 duration, f32 curve, i32 mode);
+i32 FUN_005cfd10(char *obj);
+void SetWeaponIn(GameObject_s *object);
+void FUN_005e6150(HeadObj *o, nuvec_s *target, i8 prio, f32 a4, f32 a5, f32 a6);
+
+#define GRAPPLE_PACKET(obj) ((ANIMPACKET_s *)((char *)(obj) + 8))
+#define GRAPPLE_CAMERA ((GrappleCameraView *)GameCam)
+
+// FUNCTION: LEGOBATMAN 0x005ac180
+void Grapple_MoveObject(GrappleMoveObj *obj) {
+  i32 difference;
+  i32 left, right, down, up;
+  i32 busy;
+  f32 limit;
+  f32 speed;
+  u16 camera_angle;
+  u16 angle;
+  f32 stick;
+  GrappleMoveObj *both[2];
+  nuvec_s offset;
+
+  u32 pressed = obj->pad->pressed & g_unk0095f730;
+  obj->flags1310 &= ~0x400;
+  if (g_unk009604e0 == -1 || g_unk009604e4 == -1 || g_unk009604e8 == -1)
+    return;
+  if (obj->context == g_unk009604e0 || obj->context == g_unk009604e4 ||
+      obj->context == g_unk009604e8) {
+    if (obj->target == 0 || !obj->target->active) {
+      obj->target->cooldown = 0.0f;
+      obj->context = -1;
+      return;
+    }
+  }
+  if (obj->context == g_unk009604e0) {
+    if (obj->flags1fc & 0x80) {
+      GameObjectSetCanUse((GameObject_s *)obj, 0, 1, 2, 0.0f);
+    } else {
+      i32 wants_target = 0;
+      if (obj->ai_action == 1 &&
+          (obj->ai_target == 0 || obj->ai_target == obj->target)) {
+        wants_target = 1;
+      }
+      if (!wants_target) {
+        obj->target->cooldown = 0.0f;
+        obj->context = -1;
+        return;
+      }
+    }
+    if (obj->flags9e4 & 0x2000000) {
+      obj->grunt_timer = obj->grunt_timer - FRAMETIME;
+      if (obj->grunt_timer <= 0.0f && obj->pad->stick == 0.0f) {
+        obj->flags9e4 &= ~0x2000000;
+      }
+    }
+    camera_angle =
+        NuAtan2D(obj->target->position.x - GRAPPLE_CAMERA->position.x,
+                 obj->target->position.z - GRAPPLE_CAMERA->position.z);
+    NuVecRotateX(&offset, &GrapplePointOffset, obj->target->pitch);
+    offset.z += obj->unk1dc;
+    NuVecRotateY(&offset, &offset, obj->target->angle);
+    NuVecAdd(&obj->rope_end, &obj->target->position, &offset);
+    if (obj->state == 1) {
+      if (obj->pad->pressed & g_unk0095f728) {
+        Unk5abbd0((Unk5abbd0Obj *)obj);
+        return;
+      }
+      if (obj->target->swings)
+        return;
+      if ((obj->pad->stick != 0.0f && obj->pad->stick_angle > 0x6000 &&
+           obj->pad->stick_angle < 0xa000) ||
+          pressed || obj->unk15be_bit1) {
+        obj->state = 0;
+        obj->animation = g_unk0096195c;
+        obj->swing_phase = 0x2000;
+        obj->timer998 = 0.0f;
+        obj->swing = 0;
+        obj->flags9e4 &= ~0x240;
+        obj->rope_length = 0.1f;
+        ResetAnimPacket(GRAPPLE_PACKET(obj), -1);
+        obj->turn_delay = 0.3f;
+      }
+      return;
+    }
+    if (obj->state == 2) {
+      obj->timer998 -= FRAMETIME;
+      obj->angle58 = obj->angle246 = obj->angle5a = obj->target->angle + 0x8000;
+      if (obj->timer998 <= 0.0f) {
+        i32 animation;
+        if (g_unk00961968 != -1 && obj->model->animations[g_unk00961968] != 0) {
+          animation = g_unk00961968;
+        } else if (g_unk009618fc != -1 &&
+                   obj->model->animations[g_unk009618fc] != 0) {
+          animation = g_unk009618fc;
+        } else {
+          animation = -1;
+        }
+        if (animation != -1) {
+          obj->animation = animation;
+          obj->state = 1;
+          obj->angle5a = obj->target->angle + 0x8000;
+          obj->turn_delay = 0.0f;
+          ResetAnimPacket(GRAPPLE_PACKET(obj), -1);
+        }
+      }
+      return;
+    }
+    if (obj->context != -1 &&
+        (obj->context == g_unk009604e4 || obj->context == g_unk009604e8))
+      return;
+    f32 old_length = obj->rope_length;
+    if (obj->turn_delay > 0.0f) {
+      obj->turn_delay -= FRAMETIME;
+    }
+    if (obj->animation != g_unk00961974) {
+      obj->throw_timer += FRAMETIME;
+    }
+    if (obj->pad->pressed & g_unk0095f728) {
+      if (obj->target->swings) {
+        obj->target->cooldown = 1.0f;
+      }
+      Unk5abbd0((Unk5abbd0Obj *)obj);
+      GameCam_Blend(0, 0.5f, 0.0f, 1);
+    } else if (obj->target->swings && pressed) {
+      obj->flags1310 |= 0x800000;
+      obj->context = -1;
+      GameCam_Blend(0, 0.5f, 0.0f, 1);
+    } else if (obj->target->active && obj->target->flag2 &&
+               (obj->target->unk1c == 0 ||
+                (obj->target->unk54 != 0 &&
+                 obj->target->ground != 2000000.0))) {
+      busy = 0;
+      down = 0;
+      up = 0;
+      right = 0;
+      left = 0;
+      if (g_unk00961974 == -1 || obj->animation != g_unk00961974) {
+        if (obj->pad->stick == 0.0f && !obj->target->swings) {
+          if (pressed) {
+            if (obj->flags9e4 & 0x200) {
+              obj->flags9e4 &= ~0x200;
+            } else {
+              obj->flags9e4 |= 0x200;
+              obj->angle5a = obj->target->angle + 0x8000;
+            }
+          }
+        } else {
+          obj->flags9e4 &= ~0x200;
+        }
+      }
+      if (obj->context == g_unk009604e0 && obj->unk1270 >= 0.25f &&
+          g_unk00ab08a4 != 0) {
+        if (g_unk00ab08a4((char *)obj) && g_unk00ab08a8 != 0) {
+          g_unk00ab08a8((char *)obj);
+        }
+      }
+      stick = obj->pad->stick;
+      if (obj->pad->stick > 0.0f) {
+        angle = Grapple_SelectAngle((GrappleSelView *)obj, camera_angle);
+      } else {
+        FindTwoGameObjects((char **)both, (i32)obj->target, 0, 0);
+        GrappleMoveObj *other = 0;
+        if (both[1] != 0) {
+          if (obj == both[0])
+            other = both[1];
+          else if (obj == both[1])
+            other = both[0];
+        }
+        if (other != 0) {
+          stick = other->pad->stick;
+          if (stick > 0.0f) {
+            angle = Grapple_SelectAngle((GrappleSelView *)other, camera_angle);
+          }
+        }
+      }
+      if ((stick > 0.0f || obj->unk15be != 0) &&
+          obj->context == g_unk009604e0 &&
+          (g_unk00961974 == -1 || obj->animation != g_unk00961974)) {
+        FUN_005abf70((TechnoView_005abf70 *)obj, angle, camera_angle, &up,
+                     &down, &left, &right);
+        if (up) {
+          if ((g_unk0095fc28 == 0 || !obj->target->swings) &&
+              obj->turn_delay <= 0.0f) {
+            obj->angle5a = obj->target->angle + 0x8000;
+          }
+        } else if (down) {
+          if ((g_unk0095fc28 == 0 || !obj->target->swings) &&
+              obj->turn_delay <= 0.0f) {
+            obj->angle5a = obj->target->angle;
+          }
+        }
+        if (!left && !right) {
+          busy = 1;
+        }
+        if ((up || down) && (obj->flags1fc & 0x80) && obj->pad->stick == 0.0f) {
+          down = 0;
+          up = 0;
+        }
+      } else {
+        busy = 1;
+      }
+      if (AnimBlendingFromTo((CHARACTERMODEL_s *)obj->model,
+                             GRAPPLE_PACKET(obj), g_unk00961968,
+                             g_unk0096195c) ||
+          AnimBlendingFromTo((CHARACTERMODEL_s *)obj->model,
+                             GRAPPLE_PACKET(obj), g_unk009618fc,
+                             g_unk0096195c)) {
+        obj->angle5a = obj->target->angle + 0x8000;
+      }
+      if (obj->context != g_unk009604e4 && obj->animation != g_unk00961974) {
+        obj->animation = g_unk0096195c;
+      }
+      i32 lower = 0;
+      i32 raise = 0;
+      if (obj->target->swings) {
+        FindTwoGameObjects((char **)both, (i32)obj->target, 0, 0);
+        if (both[0] != 0 && both[1] != 0 &&
+            (obj->target->paired ||
+             both[0]->unk188 - both[0]->unk17c + both[0]->rope_length >
+                 both[1]->rope_length)) {
+          if (obj->target->paired) {
+            limit = ((Unk5aba20 *)obj)->Calc();
+            if (obj == both[0]) {
+              limit = limit - (0.05000000074505806 +
+                               (both[1]->unk188 - both[1]->unk17c) +
+                               (both[0]->unk188 - both[0]->unk17c));
+            } else if (obj == both[1]) {
+              limit = limit - (both[1]->unk188 - both[1]->unk17c);
+            } else {
+              goto limits_done;
+            }
+            if (limit != 0.0f) {
+              if (obj->rope_length < limit - 0.05000000074505806) {
+                lower = 1;
+              } else if (obj->rope_length > limit + 0.05000000074505806) {
+                raise = 1;
+              }
+            }
+          } else if (obj == both[0]) {
+            raise = 1;
+          } else if (obj == both[1]) {
+            lower = 1;
+          }
+        } else if (obj->target->paired) {
+          limit = ((Unk5aba20 *)obj)->Calc() - (obj->unk188 - obj->unk17c);
+          if (obj->rope_length < limit - 0.05000000074505806) {
+            lower = 1;
+          } else if (obj->rope_length > limit + 0.05000000074505806) {
+            raise = 1;
+          }
+        }
+      } else {
+        both[1] = 0;
+        both[0] = 0;
+      }
+    limits_done:
+      if (!(obj->flags9e4 & 0x200) && (obj->swing > 0x5a || !up || lower) &&
+          obj->animation != g_unk00961974 && !raise) {
+        if (obj->swing <= 0x5a || lower) {
+          if (obj->pad->stick == 0.0f && !down && !lower) {
+            if (!obj->target->swings &&
+                obj->rope_length < 0.10000000149011612) {
+              obj->rope_length += FRAMETIME * 0.75;
+              if (obj->rope_length > 0.10000000149011612) {
+                obj->rope_length = 0.1f;
+              }
+            }
+          } else if (down || lower) {
+            if (g_unk00961964 != -1 &&
+                obj->model->animations[g_unk00961964] != 0) {
+              obj->animation = g_unk00961964;
+            }
+            Unk5abdf0((Unk5abdf0Obj *)obj, 0, &speed);
+            limit = ((Unk5aba20 *)obj)->Calc();
+            if (obj->rope_length < limit) {
+              if (obj->flags1fc & 0x80) {
+                GameAudio_PlaySfx(0x98, &obj->position80, 0, 0);
+              }
+              obj->rope_length += FRAMETIME * speed;
+              if (obj->rope_length > limit) {
+                obj->flags1310 |= 0x400;
+                obj->rope_length = limit;
+              }
+              obj->timer998 = 0.0f;
+              if (obj->target->swings) {
+                if (g_unk0095fc28 != 0) {
+                  obj->angle5a += (u16)(g_unk0095fc28 * FRAMETIME);
+                }
+                busy = 1;
+              } else if (g_95fc34 != 0) {
+                obj->angle5a = obj->target->angle;
+              }
+            } else {
+              obj->flags1310 |= 0x400;
+              obj->animation = g_unk0096195c;
+              obj->timer998 += FRAMETIME;
+              if (obj->timer998 >= 0.5f && (obj->flags1fc & 0x80)) {
+                obj->timer998 = 0.0f;
+                obj->context = -1;
+                obj->flags1310 |= 0x800000;
+              }
+            }
+          }
+        }
+      } else {
+        if (obj->rope_length > 0.0f) {
+          if (obj->animation == g_unk00961974) {
+            speed = 0.0f;
+            obj->throw_timer -= FRAMETIME;
+            if (obj->throw_timer <= 0.0f) {
+              obj->angle5a = obj->target->angle + 0x8000;
+              obj->animation = g_unk00961960;
+              Unk5abdf0((Unk5abdf0Obj *)obj, &speed, 0);
+            }
+          } else {
+            if (g_unk00961960 != -1 &&
+                obj->model->animations[g_unk00961960] != 0) {
+              obj->animation = g_unk00961960;
+            }
+            Unk5abdf0((Unk5abdf0Obj *)obj, &speed, 0);
+            if (!obj->target->swings && g_95fc34 != 0) {
+              obj->angle5a = obj->target->angle + 0x8000;
+            }
+          }
+          obj->rope_length -= FRAMETIME * speed;
+          if (obj->rope_length < 0.0f) {
+            obj->rope_length = 0.0f;
+          }
+          if (obj->target->swings) {
+            if (g_unk0095fc28 != 0) {
+              obj->angle5a += (u16)(g_unk0095fc28 * FRAMETIME);
+            }
+            busy = 1;
+          }
+          if ((obj->flags1fc & 0x80) && !(obj->flags9e4 & 0x2000000) &&
+              obj->grunt_timer <= 0.0f && g_unk00961960 != -1) {
+            if (AnimPlaying(GRAPPLE_PACKET(obj), g_unk00961960, 0, 0) != 0) {
+              PlayGruntSfx((GameObject_s *)obj);
+              obj->grunt_timer = 1.0f;
+              obj->flags9e4 |= 0x2000000;
+            }
+          }
+        }
+        if (obj->rope_length <= 0.0f && obj->target->unk1c == 0 &&
+            !obj->target->swings) {
+          f32 above = obj->rope_end.y - obj->unk188;
+          if (above > 0.0f && above < 0.125f) {
+            if (g_unk00961970 != -1 &&
+                obj->model->animations[g_unk00961970] != 0) {
+              obj->animation = g_unk00961970;
+              obj->state = 2;
+              obj->timer998 =
+                  AnimDuration(obj->character_id, g_unk00961970, 0.0f, 0.0f, 1);
+            } else {
+              i32 animation;
+              if (g_unk00961968 != -1 &&
+                  obj->model->animations[g_unk00961968] != 0) {
+                animation = g_unk00961968;
+              } else if (g_unk009618fc != -1 &&
+                         obj->model->animations[g_unk009618fc] != 0) {
+                animation = g_unk009618fc;
+              } else {
+                animation = -1;
+              }
+              if (animation != -1) {
+                obj->animation = animation;
+                obj->state = 1;
+                obj->angle5a = obj->target->angle + 0x8000;
+                obj->turn_delay = 0.0f;
+                ResetAnimPacket(GRAPPLE_PACKET(obj), -1);
+                obj->angle58 = obj->angle246 = obj->angle5a;
+              }
+            }
+          } else {
+            obj->timer998 = 0.0f;
+          }
+        } else {
+          obj->timer998 = 0.0f;
+        }
+      }
+      if (g_unk0095fc20 == 0) {
+        u16 old_facing = obj->facing;
+        u16 wanted = obj->angle5a;
+        if (wanted >= 0x8000) {
+          wanted += 0x8000;
+        }
+        obj->facing =
+            TurnRot(obj->facing * 2, wanted * 2, 0x2000, &difference) >> 1;
+        if ((difference > 0 && obj->facing < old_facing) ||
+            (difference < 0 && obj->facing > old_facing)) {
+          obj->swing_phase += 0x8000;
+        }
+      }
+      obj->unk9c8 = 0;
+      u16 old_phase = obj->swing_phase;
+      f32 length;
+      if (FindTwoGameObjects((char **)both, (i32)obj->target, 0, 0) &&
+          both[1] != 0 && obj == both[0]) {
+        length = both[1]->rope_length;
+      } else {
+        length = obj->rope_length;
+      }
+      length += 1.0f;
+      if (obj->swing_forward) {
+        obj->swing_phase =
+            (u16)(obj->swing_phase + FRAMETIME * 65536.0 * (1.0f / length));
+      } else {
+        obj->swing_phase =
+            (u16)(obj->swing_phase - FRAMETIME * 65536.0 * (1.0f / length));
+      }
+      if (stick > 0.0f && obj->swing == 0 &&
+          (g_unk0095fc20 == 0 || (g_unk0095fc20 == 1 && (left || right)))) {
+        Unk_005abb10((Unk5abb10 *)obj);
+        GameAudio_PlaySfx(0x5f, &obj->position80, 0, 0);
+        obj->flags9e4 &= ~0x40;
+        obj->swing = 10;
+        obj->swing_phase = 0x2000;
+        FUN_005ac110((TechnoView_005ac110 *)obj, camera_angle, left);
+      } else if ((obj->swing_forward &&
+                  ((old_phase < 0x8000 && obj->swing_phase >= 0x8000) ||
+                   obj->swing_phase < old_phase)) ||
+                 (!obj->swing_forward &&
+                  ((old_phase > 0x8000 && obj->swing_phase <= 0x8000) ||
+                   obj->swing_phase > old_phase))) {
+        if (stick == 0.0f) {
+          difference = -10;
+        } else {
+          u16 heading;
+          if (obj->swing != 0 &&
+              (obj->velocity_x != 0.0f || obj->velocity_z != 0.0f)) {
+            heading = NuAtan2D(obj->velocity_x, obj->velocity_z);
+          } else {
+            heading = obj->angle5a;
+          }
+          if (g_unk0095fc20 == 1) {
+            heading =
+                Grapple_QuantizeAngle((GrappleAngleObj *)obj->target, heading);
+          }
+          if (g_unk0095fc20 == 0) {
+            difference = abs(RotDiff(heading, angle)) < 0x4000 ? 10 : -20;
+          } else if (g_unk0095fc20 == 1) {
+            if (!left && !right) {
+              difference = -20;
+            } else {
+              difference = 10;
+            }
+          }
+        }
+        if (g_unk0095fc20 != 2) {
+          if (difference > 0) {
+            obj->swing += difference;
+            if (obj->swing > 0x3c) {
+              obj->swing = 0x3c;
+            }
+          } else if (difference < 0) {
+            if (obj->swing + difference < 0) {
+              obj->swing = 0;
+            } else {
+              obj->swing += difference;
+            }
+          }
+          if (obj->swing > 0) {
+            GameAudio_PlaySfx(0x5f, &obj->position80, 0, 0);
+          }
+        }
+      }
+      if (obj->target->swings && obj->target->unk4c >= 0.25f &&
+          obj->swing > 0 && obj->rope_length > 0.4000000059604645 && !busy &&
+          obj->pad->stick > 0.0f && g_unk0096196c != -1 &&
+          obj->model->animations[g_unk0096196c] != 0) {
+        obj->animation = g_unk0096196c;
+        f32 *frame = AnimPlaying(GRAPPLE_PACKET(obj), obj->animation, 1, 1);
+        if (frame != 0) {
+          u16 phase = obj->swing_phase + 0x8000;
+          if ((obj->flags9e4 & 0x40) && (obj->flags9e4 & 0x200000)) {
+            phase += 0x8000;
+          }
+          if (obj->flags9e4 & 0x10000000) {
+            phase += 0x8000;
+          }
+          if (obj->swing_forward) {
+            phase += g_unk0095fc50 * 0x10000 / 360;
+          } else {
+            phase += -g_unk0095fc50 * 0x10000 / 360;
+          }
+          f32 fraction = phase * 1.52587890625e-05;
+          if (!obj->swing_forward) {
+            fraction = 1.0f - fraction;
+          }
+          f32 range =
+              NuAnimEndFrame(obj->model->animations[obj->animation]) - 1.0f;
+          *frame = range * fraction + 1.0f;
+        }
+      }
+    } else {
+      obj->target->cooldown = 0.0f;
+      obj->context = -1;
+      GameCam_Blend(0, 0.5f, 0.0f, 1);
+    }
+    if (obj->context == g_unk009604e0 && obj->state == 0) {
+      if (obj->rope_length < old_length) {
+        GameAudio_PlaySfx(0x5d, &obj->position190, 0, 0);
+      } else if (obj->rope_length > old_length) {
+        GameAudio_PlaySfx(0x5e, &obj->position190, 0, 0);
+      }
+    }
+    if (obj->flags9e4 & 0x400000) {
+      if (AnimPlaying(GRAPPLE_PACKET(obj), obj->animation, 0, 0) != 0) {
+        obj->flags9e4 &= ~0x400000;
+      }
+    }
+    return;
+  }
+  if (g_unk0095fc24 == 0)
+    return;
+  if (!(obj->flags1fc & 0x80) && obj->ai_action != 1)
+    return;
+  if (FUN_005cfd10((char *)obj) || (obj->flags1310 & 0x800000) ||
+      (g_unk0096049c != -1 && obj->context == g_unk0096049c) ||
+      (g_unk00960478 != -1 && obj->context == g_unk00960478 &&
+       g_unk00961978 != -1 && obj->animation == g_unk00961978 &&
+       obj->target == 0)) {
+    GrappleMoveTarget *found = (GrappleMoveTarget *)FUN_005a9ab0(
+        (Unk5a9b80Obj *)WORLD, &obj->position80, (Unk5a9ab0Tech *)obj, 0, 0);
+    if (found != 0) {
+      if (!(obj->flags1fc & 0x80) && obj->ai_target != 0 &&
+          obj->ai_target != found) {
+        found = 0;
+      }
+      if (FindGameObjectByOwner((i32)found, (char *)obj, 0) != 0) {
+        found = 0;
+      }
+    }
+    if (found != 0) {
+      if (obj->flags1310 & 0x800000)
+        return;
+      if ((found->swings && found->cooldown <= 0.0f &&
+           (obj->pad->stick > 0.0f || obj->in_air24d == 0)) ||
+          (!found->swings &&
+           (pressed || (obj->unk9c0 == 4 && obj->unk9c4 != 0)))) {
+        if (obj->context != g_unk009604e4) {
+          obj->context = g_unk009604e0;
+        }
+        obj->target = found;
+        if (obj->in_air24d != 0 && g_unk00961974 != -1 &&
+            obj->model->animations[g_unk00961974] != 0) {
+          obj->animation = g_unk00961974;
+          obj->throw_timer =
+              AnimDuration(obj->character_id, obj->animation, 0.0f, 0.0f, 1);
+        } else {
+          obj->animation = g_unk0096195c;
+          obj->throw_timer = 0.3f;
+        }
+        obj->timer998 = 0.0f;
+        obj->rope_length = NuFabs(obj->target->top - obj->position190.y);
+        obj->flags9e4 |= 0x400000;
+        obj->state = 0;
+        if (found->swings) {
+          obj->flags9e4 &= ~0x200;
+          SetWeaponIn((GameObject_s *)obj);
+        } else {
+          obj->flags9e4 |= 0x200;
+          if (g_unk00961974 == -1 || obj->animation != g_unk00961974) {
+            obj->angle5a = obj->target->angle + 0x8000;
+          }
+        }
+        GameCam_Blend(0, 0.5f, 0.0f, 1);
+        Unk_005abb10((Unk5abb10 *)obj);
+        camera_angle =
+            NuAtan2D(obj->target->position.x - GRAPPLE_CAMERA->position.x,
+                     obj->target->position.z - GRAPPLE_CAMERA->position.z);
+        limit = ((Unk5aba20 *)obj)->Calc();
+        obj->rope_length += FRAMETIME * 0.75;
+        if (obj->rope_length > limit) {
+          obj->rope_length = limit;
+        }
+        obj->flags9e4 &= ~0x40;
+        obj->swing_phase = 0x2000;
+        obj->swing = 0;
+        if (obj->pad->stick > 0.0f && (obj->flags1fc & 0x80)) {
+          right = 0;
+          left = 0;
+          angle = Grapple_SelectAngle((GrappleSelView *)obj, camera_angle);
+          FUN_005abf70((TechnoView_005abf70 *)obj, angle, camera_angle, &up,
+                       &down, &left, &right);
+          if (!left && !right) {
+            obj->swing = 0;
+          } else {
+            obj->swing =
+                (u8)(obj->pad->stick / obj->character->info->run_speed * 30.0);
+          }
+          if (obj->swing > 0) {
+            GameAudio_PlaySfx(0x5f, &obj->position80, 0, 0);
+            if (obj->swing > 0x3c) {
+              obj->swing = 0x3c;
+            }
+            FUN_005ac110((TechnoView_005ac110 *)obj, camera_angle, left);
+          }
+        }
+        GameAudio_PlaySfx(0x5c, &obj->position190, 0, 0);
+        PlayGruntSfx((GameObject_s *)obj);
+        obj->grunt_timer = 1.0f;
+        obj->flags9e4 |= 0x2000000;
+        obj->turn_delay = 0.0f;
+        obj->unk131c = 0;
+      } else {
+        FUN_005e6150((HeadObj *)obj, &found->look_at, 5, 2.0f, 1.0f, 2.0f);
+      }
+    } else {
+      obj->flags1310 &= ~0x800000;
+    }
+  }
 }
 
 // FUNCTION: LEGOBATMAN 0x005adb00
@@ -2117,7 +2897,7 @@ void FUN_005adb60(char *self, nuvec_s *out) {
   }
 }
 
-extern u16 g_unk00961974;
+extern i16 g_unk00961974;
 extern i32 g_unk009604e0;
 
 static __forceinline i32 SteerToPoint_005adc70(char *self) {
@@ -2132,7 +2912,7 @@ static __forceinline i32 SteerToPoint_005adc70(char *self) {
 
 // FUNCTION: LEGOBATMAN 0x005adc70
 i32 FUN_005adc70(char *self) {
-  if (g_unk00961974 != 0xffff && *(u16 *)(self + 0x9d0) == g_unk00961974) {
+  if (g_unk00961974 != -1 && *(i16 *)(self + 0x9d0) == g_unk00961974) {
     char *t = *(char **)(self + 0x9bc);
     *(f32 *)(self + 0x1440) =
         (*(f32 *)(t + 0x24) - *(f32 *)(self + 0x5c)) * 7.0;
