@@ -883,10 +883,10 @@ static __declspec(noinline) i32 Grapple_GetAttachPoints(char *obj, nuvec_s *out,
 }
 
 // GLOBAL: LEGOBATMAN 0x00a984bc
-extern GRAPPLEMTL_s *g_unk00a984bc;
+static GRAPPLEMTL_s *g_unk00a984bc;
 struct numtl_s *NuMtlCreate3D(i32 count);
 
-// STUB: LEGOBATMAN 0x005aa170
+// FUNCTION: LEGOBATMAN 0x005aa170
 void InitGrappleMtl(char *name, variptr_u *buffer, variptr_u *buffer_end) {
   g_unk00a984bc = 0;
   if (name != 0) {
@@ -896,6 +896,7 @@ void InitGrappleMtl(char *name, variptr_u *buffer, variptr_u *buffer_end) {
       g_unk00a984bc = 0;
     } else {
       GRAPPLEMTL_s *mtl = (GRAPPLEMTL_s *)NuMtlCreate3D(1);
+      g_unk00a984bc = mtl;
       mtl->f70 = 1.0f;
       mtl->filter_mode = 0;
       mtl->alpha_mode = 1;
@@ -904,7 +905,6 @@ void InitGrappleMtl(char *name, variptr_u *buffer, variptr_u *buffer_end) {
       mtl->attrib12 = 2;
       mtl->z_mode = 0;
       mtl->attrib16 = 2;
-      g_unk00a984bc = mtl;
       mtl->tid = tid;
       NuMtlUpdate(mtl);
     }

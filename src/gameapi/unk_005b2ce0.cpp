@@ -1012,9 +1012,7 @@ i32 GizSpinner_FillRingPoints(char *obj, f32 *out, f32 *out2) {
   return i;
 }
 
-static inline u32 SpinnerFlags(SPINNER *spinner) { return spinner->uflagsaa; }
-
-// STUB: LEGOBATMAN 0x005b4b20
+// FUNCTION: LEGOBATMAN 0x005b4b20
 // differs: the 0x7e copy loads with `mov ax`, orig `movzx eax`; the two later
 // argument loads pick another register.
 void GizSpinner_StoreProgressData(void *world_ptr, void *unused,
@@ -1030,12 +1028,12 @@ void GizSpinner_StoreProgressData(void *world_ptr, void *unused,
     return;
   }
   for (index = 0; index < world->current_level->max_spinners; ++index) {
-    if (world->spinners[index].uflagsaa & 1) {
+    if (world->spinners[index].flagsaa & 1) {
       spinner = &world->spinners[index];
       progress[index].stored = 1;
       progress[index].s7e = spinner->s7e;
-      progress[index].b6_2 = !(SpinnerFlags(spinner) & 2);
-      progress[index].b6_1 = !(SpinnerFlags(spinner) & 4);
+      progress[index].b6_2 = (spinner->flagsaa & 2) == 0;
+      progress[index].b6_1 = (spinner->flagsaa & 4) == 0;
       if (GameAnimSet_IsAnimationReset(
               (struct GAMEANIMSET_s *)spinner->parts)) {
         progress[index].anim_pos = 0.0f;

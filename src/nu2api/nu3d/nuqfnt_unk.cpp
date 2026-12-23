@@ -1948,43 +1948,6 @@ Unk00732530Obj *FUN_00732530(char *path, u32 *buf, void *end) {
   return obj;
 }
 
-struct Unk007325c0Sub {
-  char pad0[0x110];
-  i32 f110;
-};
-struct Unk007325c0Obj {
-  i32 *ids;
-  i32 count;
-  Unk00731950Tex **tex;
-  char pad0c[0x40 - 0xc];
-  Unk007325c0Sub **p40;
-  char pad44[0x64 - 0x44];
-  i32 key;
-  char pad68[0x110 - 0x68];
-  i32 f110;
-};
-void FUN_006f0f50(void *p);
-
-// STUB: LEGOBATMAN 0x007325c0
-void NuGScnRemove(Unk007325c0Obj *obj) {
-  if (obj->key != 0) {
-    FUN_00712d80(obj->key);
-  }
-  FUN_00731a50((Unk00731950List *)obj);
-  for (i32 i = 0; i < obj->count; i++) {
-    if (obj->tex[i]->refcnt >= 0) {
-      QfntTexDestroy(obj->ids[i]);
-    }
-  }
-  if (obj->p40 != 0) {
-    for (i32 i = 0; obj->p40[i] != 0; i++) {
-      FUN_00720900(obj->p40[i]->f110);
-    }
-  }
-  FUN_00720900(obj->f110);
-  FUN_006f0f50(obj);
-}
-
 // STUB: LEGOBATMAN 0x007326a0
 Unk00731b70Scene *FUN_007326a0(u32 *data) {
   return FUN_00731b70(0, 0, 0, data);
