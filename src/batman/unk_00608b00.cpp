@@ -1416,20 +1416,22 @@ f32 GameShadow(GameObject_s *object, nuvec_s *position, f32 probe_height,
 numtx_s *NuSpecialGetMtx(nuhspecial_s *sp);
 
 // STUB: LEGOBATMAN 0x0060c770
-void FUN_0060c770(Unk60c770World *world, void *progress) {
+void FUN_0060c770(Unk60c770World *opaque, void *progress) {
+  Unk60c770World *world = opaque;
   NUMTX evaluated;
   nuvec_s centre;
   nuvec_s corners[4];
   world->position_count = 0;
   g_unk00aca780 = 0;
   g_unk00aca784 = 0;
-  world->positions = (nuvec_s *)world->buffer.void_ptr;
+  variptr_u *buffer = &world->buffer;
+  world->positions = (nuvec_s *)buffer->void_ptr;
   world->buffer.addr =
-      (world->buffer.addr + world->level->max_endpos * sizeof(nuvec_s) + 3) &
-      ~3u;
+      (buffer->addr + world->level->max_endpos * sizeof(nuvec_s) + 3) & ~3u;
   PUSHBLOCK *block = world->blocks;
-  PushBlocks_ResetUnk00608d30(world, progress);
-  for (i32 index = 0; index < world->block_count; ++index, ++block) {
+  PushBlocks_ResetUnk00608d30(opaque, progress);
+  i32 part;
+  for (i32 index = 0; index < world->block_count; ++block, ++index) {
     block->anim_count = 0;
     Unk60c770Anim *animation =
         (Unk60c770Anim *)NuSpecialGetInstAnim(&block->special);
@@ -1438,7 +1440,7 @@ void FUN_0060c770(Unk60c770World *world, void *progress) {
           ((Unk60c770Special *)&block->special)
               ->scene->animations[animation->animation_index]);
       block->anim_count = end_frame;
-      block->num_outputs = block->anim_count;
+      block->num_outputs = static_cast<u8>(block->anim_count);
       i32 required = world->position_count + block->anim_count;
       if (required > world->level->max_endpos) {
         if (g_unk00aca780 != 0) {
@@ -1451,33 +1453,30 @@ void FUN_0060c770(Unk60c770World *world, void *progress) {
       if (block->anim_count > 0 && g_unk00aca780 == 0) {
         block->snap_positions = &world->positions[world->position_count];
         f32 frame = 1.0f;
-        for (i32 position = 0; position < (i32)block->anim_count;
-             ++position, frame += 1.0) {
+        for (part = 0; part < (i32)block->anim_count; ++part, frame += 1.0) {
           EvalAnim(&block->special, frame, &evaluated, 0);
-          block->snap_positions[position] = *(nuvec_s *)&evaluated.m30;
+          block->snap_positions[part] = *(nuvec_s *)&evaluated.m30;
           evaluated = *NuSpecialGetMtx(&block->special);
-          block->snap_positions[position].x += evaluated.m30;
-          block->snap_positions[position].y += evaluated.m31;
-          block->snap_positions[position].z += evaluated.m32;
+          block->snap_positions[part].x += evaluated.m30;
+          block->snap_positions[part].y += evaluated.m31;
+          block->snap_positions[part].z += evaluated.m32;
           ++world->position_count;
         }
       }
     }
-    PushBlock_ActivateUnk00608c40((WORLDINFO_s *)world, block, index);
+    PushBlock_ActivateUnk00608c40((WORLDINFO_s *)opaque, block, index);
   }
   block = world->blocks;
   for (i32 index = 0; index < world->block_count; ++index, ++block) {
-    if (block->num_parts > 0) {
-      for (i32 part = 0; part < (i32)block->num_parts; ++part) {
-        nuhspecial_s *special = &block->parts[part];
-        Unk60c770Anim *inst = (Unk60c770Anim *)NuSpecialGetInstAnim(special);
-        NUMTX *matrix = NuSpecialGetInstanceMtx(special);
-        block->origins[part].x = matrix->m30 - block->position->x;
-        block->origins[part].y = matrix->m31 - block->position->y;
-        block->origins[part].z = matrix->m32 - block->position->z;
-        if (block->c1 == 0 && inst != NULL) {
-          inst->flags |= 8;
-        }
+    for (part = 0; part < (i32)block->num_parts; ++part) {
+      nuhspecial_s *special = &block->parts[part];
+      Unk60c770Anim *inst = (Unk60c770Anim *)NuSpecialGetInstAnim(special);
+      nuvec_s *translation = (nuvec_s *)&NuSpecialGetInstanceMtx(special)->m30;
+      block->origins[part].x = translation->x - block->position->x;
+      block->origins[part].y = translation->y - block->position->y;
+      block->origins[part].z = translation->z - block->position->z;
+      if (block->c1 == 0 && inst != NULL) {
+        inst->flags |= 8;
       }
     }
     centre = *block->position;
@@ -1521,7 +1520,7 @@ void FUN_0060c770(Unk60c770World *world, void *progress) {
     block->terrain_info[3] = (i8)ShadowInfo();
     block->extra_terrain_info.bytes[3] = (i8)EShadowInfo();
     PlatOnOff(block->platform_id, 1);
-    if (height1 == height0 && height0 == height3 && height3 == height2) {
+    if (height0 == height1 && height1 == height2 && height2 == height3) {
       NewTerrPlatformsOff();
       centre.y = GameShadow(NULL, &centre, g_unk009ca98c, -1);
       if (centre.y == 2000000.0) {
@@ -1529,11 +1528,11 @@ void FUN_0060c770(Unk60c770World *world, void *progress) {
       }
       block->ground_height = centre.y;
     } else {
-      block->ground_height = (height3 + (height1 + height0 + height2)) * 0.25;
+      block->ground_height = (height0 + height1 + height2 + height3) * 0.25;
     }
     block->previous_extra_terrain_info = block->extra_terrain_info.word;
   }
   for (i32 index = 0; index < world->block_count; ++index) {
-    FUN_0060c6f0(world, (Unk60c6f0Obj *)&world->blocks[index], (void *)index);
+    FUN_0060c6f0(opaque, (Unk60c6f0Obj *)&world->blocks[index], (void *)index);
   }
 }
