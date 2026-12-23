@@ -799,7 +799,7 @@ typedef struct instnugcutscene_s {    // size 0xf8
   f32 accumulated_duration;                         // 0xe0
   f32 elapsed;                                      // 0xe4
   f32 alpha;                                        // 0xe8
-  void *pending_stream;                             // 0xec
+  void *volatile pending_stream;                    // 0xec
   u32 allocation_size;                              // 0xf0
   struct instnugcutscene_s *queued_stream_instance; // 0xf4
 } INSTNUGCUTSCENE;
@@ -4110,7 +4110,29 @@ void Unk_006c8d50(char *filename);
 void copyAnims(void *target, void *source);
 void CutSceneSwapStreamAsset(void *instance);
 
-// STUB: LEGOBATMAN 0x006cf6b0
+// Queues the other stream buffer for loading; inlined in the original.
+static inline i32 instNuGCutSceneSwapBuffers(INSTNUGCUTSCENE *instance,
+                                             i32 force) {
+  if ((instance->flags_8c & 0x80) != 0 && force == 0) {
+    Unk_006c8d50(instance->scene->filename);
+    return 0;
+  }
+  if (instance->pending_stream != 0) {
+    Unk_006c8d50(instance->scene->filename);
+    return 0;
+  }
+  if ((instance->flags_88 & 0x10000000) != 0) {
+    instance->flags_88 &= ~0x10000000;
+    instance->pending_stream = instance->stream_buffer_1;
+  } else {
+    instance->flags_88 |= 0x10000000;
+    instance->pending_stream = instance->stream_buffer_0;
+  }
+  Unk_006c8d50(instance->scene->filename);
+  return 1;
+}
+
+// FUNCTION: LEGOBATMAN 0x006cf6b0
 static void Unk_006cf6b0(INSTNUGCUTSCENE *instance, f32 elapsed) {
   if (instance->stream_index == instance->saved_scene->last_stream) {
     instance->current_frame = (f32)(instance->scene->duration - 1.0);
@@ -4120,20 +4142,7 @@ static void Unk_006cf6b0(INSTNUGCUTSCENE *instance, f32 elapsed) {
     return;
   }
   if (instance->stream_index == instance->saved_scene->last_stream - 1) {
-    if ((instance->flags_8c & 0x80) != 0) {
-      Unk_006c8d50(instance->scene->filename);
-    } else if (instance->pending_stream != 0) {
-      Unk_006c8d50(instance->scene->filename);
-    } else {
-      if (instance->active_stream_buffer != 0) {
-        instance->pending_stream = instance->stream_buffer_1;
-        instance->active_stream_buffer = 0;
-      } else {
-        instance->pending_stream = instance->stream_buffer_0;
-        instance->active_stream_buffer = 1;
-      }
-      Unk_006c8d50(instance->scene->filename);
-    }
+    instNuGCutSceneSwapBuffers(instance, 0);
     if (g_Unk0099f174 < 2) {
       copyAnims(instance->scene,
                 instance->stream_buffers[instance->active_stream_buffer & 1]);
@@ -4145,9 +4154,11 @@ static void Unk_006cf6b0(INSTNUGCUTSCENE *instance, f32 elapsed) {
     instance->current_frame = (f32)(instance->scene->duration - 1.0);
   } else {
     instance->stream_index = (u8)(instance->scene->last_stream - 1);
-    instance->pending_stream = (instance->flags_88 & 0x10000000) != 0
-                                   ? instance->stream_buffer_0
-                                   : instance->stream_buffer_1;
+    if ((instance->flags_88 & 0x10000000) != 0) {
+      instance->pending_stream = instance->stream_buffer_0;
+    } else {
+      instance->pending_stream = instance->stream_buffer_1;
+    }
     g_Unk00ad7578 = instance;
   }
 }
