@@ -938,11 +938,16 @@ struct Unk41f150Pad {
   u8 pad40[0x54 - 0x40];
   void *operator_data;      // 0x54
   u16 previous_input_angle; // 0x58
-  u16 flags5a_0 : 3;        // 0x5a
-  u16 waggle : 1;
-  u16 flags5a_4 : 2;
-  u16 magnitude_changed : 1;
-  u16 flags5a_7 : 9;
+  union {
+    u16 flags5a; // 0x5a
+    struct {
+      u16 flags5a_0 : 3;
+      u16 waggle : 1;
+      u16 flags5a_4 : 2;
+      u16 magnitude_changed : 1;
+      u16 flags5a_7 : 9;
+    };
+  };
   u16 animation_input_angle; // 0x5c
 };
 struct Unk41f150SplinePos {
@@ -953,34 +958,55 @@ struct Unk41f150SplinePos {
   f32 along; // 0x1c
 };
 struct Unk41f150GameChar {
-  u8 pad00[0xa8];
+  u8 pad00[0xa0];
+  f32 stop_speed; // 0xa0
+  u8 pada4[4];
   f32 tiptoe_speed; // 0xa8
   f32 walk_speed;   // 0xac
   f32 run_speed;    // 0xb0
-  u8 padb4[0x130 - 0xb4];
+  u8 padb4[0xbc - 0xb4];
+  f32 hover_height; // 0xbc
+  u8 padc0[0x130 - 0xc0];
   f32 banking; // 0x130
   u8 pad134[0x13c - 0x134];
-  u32 flags13c_0 : 3; // 0x13c
-  u32 no_tiptoe : 1;
-  u32 flags13c_4 : 3;
-  u32 dont_move : 1;
-  u32 flags13c_8 : 24;
+  union {
+    u32 flags13c; // 0x13c
+    struct {
+      u32 flags13c_0 : 3;
+      u32 no_tiptoe : 1;
+      u32 flags13c_4 : 3;
+      u32 dont_move : 1;
+      u32 flags13c_8 : 24;
+    };
+  };
   u8 pad140[4];
-  u32 flags144_0 : 3; // 0x144
-  u32 flag144_8 : 1;
-  u32 flags144_4 : 28;
+  union {
+    u32 flags144; // 0x144
+    struct {
+      u32 flags144_0 : 3;
+      u32 flag144_8 : 1;
+      u32 flags144_4 : 28;
+    };
+  };
   u32 flags148_0 : 29; // 0x148
   u32 on_rails : 1;
   u32 flags148_30 : 2;
 };
 struct Unk41f150CharData {
   u8 pad00[4];
-  u32 model_flags_0 : 5; // 0x04
-  u32 protocol : 1;
-  u32 model_flags_6 : 7;
-  u32 vehicle : 1;
-  u32 model_flags_14 : 18;
-  u8 pad08[0x24 - 8];
+  union {
+    u32 model_flags; // 0x04
+    struct {
+      u32 model_flags_0 : 5;
+      u32 protocol : 1;
+      u32 model_flags_6 : 7;
+      u32 vehicle : 1;
+      u32 model_flags_14 : 18;
+    };
+  };
+  u8 pad08[0x18 - 8];
+  void (*move_fn)(GameObject_s *obj); // 0x18
+  u8 pad1c[0x24 - 0x1c];
   Unk41f150GameChar *game_character; // 0x24
 };
 struct Unk41f150Obj;
@@ -990,8 +1016,22 @@ struct Unk41f700Techno {
   u8 pad84[0xb8 - 0x84];
   Unk41f150Obj *controlled_player; // 0xb8
 };
+struct Unk4208f0Path;
+struct Unk4208f0PathCnx;
+struct Unk41f150Model {
+  u8 pad00[0xc];
+  void **animations; // 0x0c, indexed by animation
+};
+struct Unk41f150Coins {
+  u32 coins; // 0x00
+  f32 scale; // 0x04
+};
 struct Unk41f150Obj {
-  u8 pad00[0x54];
+  u8 pad00[8];
+  u8 anim_packet[0x42 - 8]; // 0x08
+  i16 requested_animation;  // 0x42
+  u8 pad44[0x50 - 0x44];
+  Unk41f150Model *character_model;   // 0x50
   Unk41f150CharData *character_data; // 0x54
   u16 facing_angle;                  // 0x58
   u16 movement_facing_angle;         // 0x5a
@@ -1001,29 +1041,73 @@ struct Unk41f150Obj {
   nuvec_s collision_position;        // 0x80
   nuvec_s start_position;            // 0x8c
   nuvec_s initial_position;          // 0x98
-  u8 pada4[0x1a0 - 0xa4];
-  f32 lower_position_y; // 0x1a0
-  u8 pad1a4[0x1f8 - 0x1a4];
-  u32 flags1f8_0 : 10; // 0x1f8
-  u32 creature : 1;
-  u32 flags1f8_11 : 21;
-  u32 flags1fc_0 : 7; // 0x1fc
-  u32 player_active : 1;
-  u32 flag1fc_100 : 1;
-  u32 flags1fc_9 : 7;
-  u32 flag1fc_10000 : 1;
-  u32 flags1fc_17 : 15;
-  u8 pad200[0x218 - 0x200];
+  u8 pada4[0xa8 - 0xa4];
+  f32 origin_scale;     // 0xa8
+  f32 collision_radius; // 0xac
+  u8 padb0[0x17c - 0xb0];
+  f32 collision_min_y; // 0x17c
+  u8 pad180[0x188 - 0x180];
+  f32 collision_max_y; // 0x188
+  u8 pad18c[0x190 - 0x18c];
+  nuvec_s upper_position; // 0x190
+  union {
+    nuvec_s lower_position; // 0x19c
+    struct {
+      f32 lower_position_x;
+      f32 lower_position_y; // 0x1a0
+    };
+  };
+  u8 pad1a8[0x1d8 - 0x1a8];
+  f32 respawn_timer; // 0x1d8
+  f32 radius;        // 0x1dc
+  f32 height;        // 0x1e0
+  u8 pad1e4[0x1f8 - 0x1e4];
+  union {
+    u32 flags1f8; // 0x1f8
+    struct {
+      u32 flags1f8_0 : 10;
+      u32 creature : 1;
+      u32 flags1f8_11 : 21;
+    };
+  };
+  union {
+    u32 flags1fc; // 0x1fc
+    struct {
+      u32 flags1fc_0 : 7;
+      u32 player_active : 1;
+      u32 flag1fc_100 : 1;
+      u32 flags1fc_9 : 7;
+      u32 flag1fc_10000 : 1;
+      u32 flags1fc_17 : 15;
+    };
+    struct {
+      u32 : 3;
+      u32 flag1fc_3 : 1;
+      u32 flag1fc_4 : 1;
+      u32 : 1;
+      u32 flag1fc_6 : 1;
+    };
+  };
+  f32 movement_direction_x; // 0x200
+  u8 pad204[0x208 - 0x204];
+  f32 movement_direction_z; // 0x208
+  u8 pad20c[0x218 - 0x20c];
   f32 previous_floor_height; // 0x218
   f32 floor_height;          // 0x21c
-  u8 pad220[0x244 - 0x220];
+  f32 water_height;          // 0x220
+  u8 pad224[0x244 - 0x224];
   u16 pitch_angle;    // 0x244
   u16 movement_angle; // 0x246
-  u8 pad248[0x24c - 0x248];
-  i8 player_index;          // 0x24c
-  u8 ground_flags;          // 0x24d
-  u8 previous_ground_flags; // 0x24e
-  u8 pad24f[0x254 - 0x24f];
+  u8 pad248[0x24a - 0x248];
+  i16 supporting_platform_id; // 0x24a
+  i8 player_index;            // 0x24c
+  u8 ground_flags;            // 0x24d
+  u8 previous_ground_flags;   // 0x24e
+  i8 ground_layer;            // 0x24f
+  u8 pad250;
+  i8 floor_surface;     // 0x251
+  u8 is_underwater;     // 0x252
+  u8 water_intersects;  // 0x253
   u8 model_draw_result; // 0x254
   u8 pad255[2];
   u8 dead; // 0x257
@@ -1032,37 +1116,79 @@ struct Unk41f150Obj {
   u8 pad3b0[0x3cf - 0x3b0];
   u8 ai_goal_speed_mode;  // 0x3cf
   u8 ai_movement_stopped; // 0x3d0
-  u8 pad3d1[0x47c - 0x3d1];
+  u8 pad3d1[0x3e8 - 0x3d1];
+  Unk4208f0Path *path;               // 0x3e8
+  Unk4208f0PathCnx *path_connection; // 0x3ec
+  u8 path_direction;                 // 0x3f0
+  u8 pad3f1[0x3f6 - 0x3f1];
+  u16 path_flags; // 0x3f6
+  u8 pad3f8[0x418 - 0x3f8];
+  void *ai_path_target; // 0x418
+  u8 pad41c[0x47c - 0x41c];
   void *ai_movement_look_target; // 0x47c
-  u32 ai_flags_0 : 3;            // 0x480
-  u32 ai_following_formation : 1;
-  u32 ai_flags_4 : 14;
-  u32 ai_zero_acceleration : 1;
-  u32 ai_intermediate_target : 1;
-  u32 ai_flags_20 : 12;
-  u8 pad484[0x958 - 0x484];
+  union {
+    u32 ai_flags; // 0x480
+    struct {
+      u32 ai_flags_0 : 3;
+      u32 ai_following_formation : 1;
+      u32 ai_flags_4 : 14;
+      u32 ai_zero_acceleration : 1;
+      u32 ai_intermediate_target : 1;
+      u32 ai_flags_20 : 12;
+    };
+  };
+  u8 pad484[0x8a8 - 0x484];
+  nuvec_s contact_position; // 0x8a8
+  nuvec_s contact_normal;   // 0x8b4
+  i8 contact_material[4];   // 0x8c0
+  i32 i8c4;                 // 0x8c4, TerrainPlatId
+  u8 pad8c8[0x958 - 0x8c8];
   nuvec_s context_position; // 0x958
-  u8 pad964[0x98c - 0x964];
+  u8 pad964[0x988 - 0x964];
+  f32 f988;         // 0x988
   f32 turn_braking; // 0x98c
   u8 pad990[0x9bc - 0x990];
   Unk41f700Techno *techno; // 0x9bc
-  u8 pad9c0[0x9db - 0x9c0];
+  u8 pad9c0[0x9d0 - 0x9c0];
+  i16 context_animation; // 0x9d0
+  u8 pad9d2[0x9d9 - 0x9d2];
+  u8 context_phase; // 0x9d9
+  u8 pad9da;
   i8 character_context; // 0x9db
   u8 pad9dc;
   u8 context_state; // 0x9dd
-  u8 pad9de[0x9ed - 0x9de];
+  u8 pad9de;
+  u8 action_movement_state; // 0x9df
+  u8 pad9e0[0x9ed - 0x9e0];
   u8 tag_flags_0 : 1; // 0x9ed
   u8 tag_disabled : 1;
   u8 tag_flags_2 : 6;
-  u8 pad9ee[0x112c - 0x9ee];
+  u8 pad9ee[0xb54 - 0x9ee];
+  i16 sb54; // 0xb54, a platform id
+  u8 padb56[0xb88 - 0xb56];
+  Unk41f150Coins *coin_packet; // 0xb88
+  u8 padb8c[0x112c - 0xb8c];
   Unk41f150Pad *pad; // 0x112c
-  u8 pad1130[0x11e4 - 0x1130];
+  u8 pad1130[0x1144 - 0x1130];
+  u8 *p1144; // 0x1144
+  u8 pad1148[0x1158 - 0x1148];
+  void *takeover_source; // 0x1158
+  u8 pad115c[0x11b8 - 0x115c];
+  Unk41f150Obj *p11b8; // 0x11b8
+  i32 i11bc;           // 0x11bc
+  u8 pad11c0[0x11cc - 0x11c0];
+  f32 shield_scale; // 0x11cc
+  u8 pad11d0[0x11e4 - 0x11d0];
   f32 delayed_turn_timer; // 0x11e4
-  u8 pad11e8[0x1304 - 0x11e8];
+  u8 pad11e8[0x1280 - 0x11e8];
+  f32 f1280; // 0x1280
+  u8 pad1284[0x1304 - 0x1284];
   u16 movement_lean_angle; // 0x1304
   u8 pad1306[0x130c - 0x1306];
   u32 flags130c; // 0x130c
-  u8 pad1310[0x1322 - 0x1310];
+  u8 pad1310[0x131c - 0x1310];
+  u8 jump_variant_state; // 0x131c
+  u8 pad131d[0x1322 - 0x131d];
   u8 vehicle_secondary_hp; // 0x1322
   u8 pad1323[0x137c - 0x1323];
   Unk41f150SplinePos movement_spline_position; // 0x137c
@@ -1074,9 +1200,14 @@ struct Unk41f150Obj {
   f32 run_speed_override;  // 0x13ec
   f32 walk_speed_override; // 0x13f0
   u8 pad13f4[0x140c - 0x13f4];
-  u32 portal_flags_0 : 29; // 0x140c
-  u32 catch_up_forbidden : 1;
-  u32 portal_flags_30 : 2;
+  union {
+    u32 flags140c; // 0x140c
+    struct {
+      u32 portal_flags_0 : 29;
+      u32 catch_up_forbidden : 1;
+      u32 portal_flags_30 : 2;
+    };
+  };
   union {
     u32 flags_ef0; // 0x1410
     struct {
@@ -1090,28 +1221,67 @@ struct Unk41f150Obj {
   union {
     u32 flags_ef4; // 0x1414
     struct {
-      u32 flags1414_0 : 28;
+      u32 flags1414_0 : 24;
+      u32 flag1414_24 : 1;
+      u32 flags1414_25 : 3;
       u32 flag1414_10000000 : 1;
       u32 flags1414_29 : 3;
     };
   };
-  u8 flags1418_0 : 2; // 0x1418
-  u8 can_move_when_deactivated : 1;
-  u8 flags1418_3 : 5;
-  u8 pad1419[0x1438 - 0x1419];
-  f32 offscreen_time; // 0x1438
-  u8 pad143c[0x1578 - 0x143c];
+  union {
+    u32 flags1418; // 0x1418
+    struct {
+      u8 flags1418_0 : 2;
+      u8 can_move_when_deactivated : 1;
+      u8 flags1418_3 : 5;
+    };
+    struct {
+      u32 : 14;
+      u32 flag1418_14 : 1;
+      u32 : 13;
+      u32 flag1418_28 : 1; // FUN_005f9060
+    };
+  };
+  u8 pad141c[0x1438 - 0x141c];
+  f32 offscreen_time;          // 0x1438
+  char *doomed_escape_locator; // 0x143c
+  u8 pad1440[0x144c - 0x1440];
+  nuvec_s surface_normal; // 0x144c
+  u8 pad1458[0x1464 - 0x1458];
+  f32 facing_direction[3]; // 0x1464
+  u8 pad1470[0x1524 - 0x1470];
+  f32 character_bottom; // 0x1524
+  f32 character_top;    // 0x1528
+  u8 pad152c[0x1534 - 0x152c];
+  f32 f1534;             // 0x1534
+  f32 collision_y_scale; // 0x1538
+  u8 pad153c[0x1548 - 0x153c];
+  f32 reflection_height; // 0x1548
+  f32 flicker_time;      // 0x154c
+  u8 pad1550[0x1564 - 0x1550];
+  f32 terrain_impact_speed; // 0x1564
+  u8 pad1568[0x1578 - 0x1568];
   void *p1578; // 0x1578
   u8 pad157c[0x159c - 0x157c];
-  u16 lift_clear_state; // 0x159c
+  union {
+    u16 lift_clear_state;  // 0x159c
+    u8 terrain_contact[2]; // 0x159c, NewTerrainScaleYMask hit flags
+  };
   u8 pad159e[0x15aa - 0x159e];
   u16 previous_movement_angle; // 0x15aa
-  u8 pad15ac[0x15ba - 0x15ac];
+  u8 pad15ac[0x15b8 - 0x15ac];
+  i16 terrain_platform_id;  // 0x15b8
   i16 excluded_platform_id; // 0x15ba
-  u8 pad15bc[0x15c2 - 0x15bc];
+  i16 platform_id;          // 0x15bc
+  u8 pad15be[0x15c0 - 0x15be];
+  u8 contact_count; // 0x15c0
+  u8 b15c1;         // 0x15c1
   u8 movement_mode; // 0x15c2
-  u8 pad15c3[0x15c7 - 0x15c3];
+  u8 b15c3;         // 0x15c3
+  u8 pad15c4[0x15c7 - 0x15c4];
   i8 current_hp; // 0x15c7
+  u8 pad15c8[0x15f4 - 0x15c8];
+  void *p15f4; // 0x15f4
 };
 
 // FUNCTION: LEGOBATMAN 0x0041f150
@@ -1684,8 +1854,1199 @@ fail:
   return 0;
 }
 
+struct Unk4208f0Impact { // one TerrainSetImpactData record
+  nuvec_s position;      // 0x00
+  nuvec_s normal;        // 0x0c
+  i8 material[4];        // 0x18, [0] = surface
+};
+struct Unk4208f0PathNode {
+  u8 pad00[0x2b];
+  u8 runtime_flags; // 0x2b
+  u8 pad2c[0x5c - 0x2c];
+};
+struct Unk4208f0Path {
+  u8 pad00[0x7c];
+  Unk4208f0PathNode *nodes; // 0x7c
+};
+struct Unk4208f0PathCnx {
+  u32 traversal_flags; // 0x00
+  u8 pad04[4];
+  u32 original_traversal_flags; // 0x08
+  u8 pad0c[4];
+  u8 node_indices[2]; // 0x10
+};
+struct Unk4208f0CharPlatform {
+  u8 pad00[0x10];
+  Unk41f150Obj *object; // 0x10
+};
+struct Unk4208f0CharPlatformSys {
+  i32 pad0;
+  i32 count;                          // 0x04
+  Unk4208f0CharPlatform platforms[1]; // 0x08
+};
+struct Unk4208f0Grabber {
+  u8 pad00[0x670];
+  f32 platform_contact_timer; // 0x670
+  u8 pad674[0x67e - 0x674];
+  i16 platform_id; // 0x67e
+};
+struct Unk4208f0Level {
+  u8 pad00[0x64];
+  u32 flags; // 0x64
+};
+struct Unk4208f0DebrisTab {
+  u8 pad00[0xa50];
+  i32 ida50; // 0xa50
+};
+struct Unk4208f0Debris {
+  u8 pad00[8];
+  Unk4208f0DebrisTab *p08; // 0x08
+};
+struct Unk4208f0Terrain {
+  u8 pad00[0x1bac];
+  i32 minimum_height; // 0x1bac
+};
+struct Unk4208f0Blowup {
+  u8 pada[0xa0];
+  u32 flagsa0; // 0xa0
+  u8 pada4[0x10e - 0xa4];
+  i16 platform_id; // 0x10e
+};
+struct Unk4208f0Context9bc {
+  u8 pad00[0x78];
+  struct {
+    u8 pad00[0x12];
+    u8 b12; // 0x12
+  } *p78;   // 0x78
+};
+struct Unk4208f0Surface {
+  f32 movement_scale; // 0x00
+  u32 flags;          // 0x04
+  u8 pad08[0x1c - 8];
+};
+struct Unk4208f0Layer {
+  u32 flags; // 0x00
+  u8 pad04[0x1c - 4];
+};
+
+// GLOBAL: LEGOBATMAN 0x009623c8
+extern Unk4208f0Surface TerSurface[];
+// GLOBAL: LEGOBATMAN 0x0096274c
+extern Unk4208f0Layer TerLayer[];
+// GLOBAL: LEGOBATMAN 0x0095f734
+extern u32 g_unk0095f734;
+// GLOBAL: LEGOBATMAN 0x009623b4
+extern u32 g_unk009623b4;
+// GLOBAL: LEGOBATMAN 0x00aca1f0
+extern u32 g_unk00aca1f0;
+// GLOBAL: LEGOBATMAN 0x00aca1f4
+extern u32 g_unk00aca1f4;
+// GLOBAL: LEGOBATMAN 0x00aca1f8
+extern u32 g_unk00aca1f8;
+// GLOBAL: LEGOBATMAN 0x009cf40c
+extern Unk41f150Obj *g_unk009cf40c;
+// GLOBAL: LEGOBATMAN 0x00ab0800
+extern u32 g_unk00ab0800;
+// GLOBAL: LEGOBATMAN 0x00ab080c
+extern u32 g_unk00ab080c;
+// GLOBAL: LEGOBATMAN 0x00ab0838
+extern u32 g_unk00ab0838;
+// GLOBAL: LEGOBATMAN 0x009f7a44
+extern "C" nuvec_s ShadNorm;
+// GLOBAL: LEGOBATMAN 0x009e81c4
+extern "C" f32 EShadY;
+// GLOBAL: LEGOBATMAN 0x00ac6f3c
+extern const u8 *g_unk00ac6f3c;
+// GLOBAL: LEGOBATMAN 0x00960e88
+extern i32 g_unk00960e88;
+// GLOBAL: LEGOBATMAN 0x00a96028
+extern f32 g_unk00a96028;
+// GLOBAL: LEGOBATMAN 0x00aca208
+extern i32 g_unk00aca208;
+// GLOBAL: LEGOBATMAN 0x009696f0
+extern NUMTX numtx_identity;
+// GLOBAL: LEGOBATMAN 0x00a9602c
+extern u32 g_unk00a9602c;
 // GLOBAL: LEGOBATMAN 0x00960578
 extern i32 g_unk00960578;
+// GLOBAL: LEGOBATMAN 0x00936904
+extern f32 g_unk00936904;
+// GLOBAL: LEGOBATMAN 0x00a29568
+extern "C" i32 IgnoreWallSplines;
+// GLOBAL: LEGOBATMAN 0x0093639c
+extern f32 g_unk0093639c;
+// GLOBAL: LEGOBATMAN 0x00960584
+extern i32 g_unk00960584;
+// GLOBAL: LEGOBATMAN 0x009ca870
+extern Unk4208f0Level *g_unk009ca870;
+// GLOBAL: LEGOBATMAN 0x009e9530
+extern "C" i16 TerrImpact;
+// GLOBAL: LEGOBATMAN 0x009cac24
+extern i32 g_unk009cac24;
+// GLOBAL: LEGOBATMAN 0x00936918
+extern i32 g_unk00936918;
+// GLOBAL: LEGOBATMAN 0x00aca580
+extern i32 g_unk00aca580;
+// GLOBAL: LEGOBATMAN 0x00acafd0
+extern i32 g_unk00acafd0;
+// GLOBAL: LEGOBATMAN 0x00aca578
+extern i32 BonusArea;
+// GLOBAL: LEGOBATMAN 0x00936e34
+extern i32 g_unk00936e34;
+// GLOBAL: LEGOBATMAN 0x009f78f4
+extern "C" Unk4208f0Terrain *CurTerr;
+
+struct GAMEPAD_s;
+struct GAMECHARACTERDATA_s;
+struct nupad_s;
+struct TECHNO;
+void TakeOverCode(GameObject_s *object, i32 tag_pressed);
+void Tag_Check(GameObject_s *object);
+TECHNO *Technos_FindControllingTechno(GameObject_s *object);
+u16 GamePad_InputAngle(GameObject_s *object, GAMEPAD_s *pad);
+f32 PushingTowardsAngle(u16 input_angle, u16 direction);
+extern "C" i32 EShadowInfo(void);
+extern "C" i32 NewShadowOnPlatform(void);
+extern "C" i32 TerrainPlatId(void);
+extern "C" void TerrainPlatGetMtx(i32 index, NUMTX **previous, NUMTX **current);
+extern "C" void PlatOnOff(i32 index, i32 enabled);
+extern "C" void TerrainSetPlatConnectTol(f32 tolerance);
+extern "C" void TerrainSetImpactData(void *impact_data, i32 *impact_count,
+                                     i32 maximum_impacts);
+extern "C" void AddVariableShotDebrisEffectTimed5(
+    i32 effect_index, nuvec_s *position, nuvec_s *momentum,
+    nuvec_s *position_delta, i32 count, f32 duration,
+    NUMTX *emitter_orientation, i32 a, i32 b, i32 c);
+u32 Unk_GetByte16_005d4830(const u8 *p);
+i32 AvailableToPlayer(u32 character_flags, u32 ability_flags, u32 flags1144,
+                      i32 weapon, i32 (*fn)(GAMECHARACTERDATA_s *),
+                      i32 require_all);
+unsigned __int64 Cheats_CheckFlags(unsigned __int64 flags);
+extern "C" i32 CurrentAnim(void *packet);
+extern "C" i32 AnimSpeedXZ(void *model, i32 animation, f32 *x, f32 *z);
+u32 FUN_0062eed0(void *obj);
+void FUN_005f9110(nuvec_s *normal, nuvec_s *movement, nuvec_s *result,
+                  i32 mode);
+void FUN_00501bd0(void *obj, i32 *out, i32 *count);
+void NewTerrainScaleYMask(nuvec_s *position, nuvec_s *movement, u8 *hit_flags,
+                          i32 object_index, f32 radius, f32 collision_radius,
+                          f32 object_scale, i32 embedded_retry, i32 scan_flags,
+                          i32 terrain_mask);
+f32 NuVecDot(nuvec_s *a, nuvec_s *b);
+void NuVecMtxRotate(nuvec_s *out, nuvec_s *v, NUMTX *m);
+NUANG NuAngAdd(NUANG a, NUANG b);
+void NuVecSinCosScale(f32 *out, f32 scale, i32 angle);
+void GetSurfaceInfo(GameObject_s *object, i32 update_fields, f32 floor_height);
+i32 FUN_005f9060(void *obj);
+i32 Obj_CheckSurfaceHeight(void *obj);
+i32 Unk_005f9000(void *obj);
+void FUN_005f9090(void *obj, i32 flag);
+f32 FindReflectionNoPlatforms(nuvec_s *position);
+i32 GameObjectNearFloor(GameObject_s *object, f32 height, f32 *distance);
+Unk41f150Obj *CharPlatform_FindObjFromPlatID(void *sys, i32 plat_id);
+void GameCam_Judder(GAMECAMERA_s *camera, f32 amount, i32 axis,
+                    nuvec_s *source);
+void GameAudio_PlaySfx(i32 sfx, nuvec_s *position, i32 flags, i32 volume);
+void FUN_004cffa0(void *obj, f32 *a, f32 b, f32 c, f32 *d);
+i32 CannotKill(void *obj);
+i32 NoLayerKill(void *obj);
+void ObjHitObj(GameObject_s *attacker, GameObject_s *victim, i32 a, i32 b,
+               i32 c, i32 d);
+i32 StartBigJump(GameObject_s *object, nuvec_s *destination, i32 mode,
+                 f32 height, f32 duration_scale, i32 animation, i32 use_dest);
+void FUN_00638560(char *target);
+void Player_ClearContext(GameObject_s *object, i32 mode);
+void NewBuzz(nupad_s *pad, f32 duration, i32 unused);
+void NewRumble(nupad_s *pad, f32 strength, i32 unused);
+i32 PlayDoomedSfx(GameObject_s *object);
+void PlayDieSfx(GameObject_s *object);
+void LoseHitPoints(GameObject_s *obj, i32 count);
+void FUN_00439bf0(void *obj, nuvec_s *pos, i32 flag);
+void GameObjectRotation(void *object, i32 mode);
+void FUN_004b8eb0(GameObject_s *obj);
+void FUN_004d9290(void *obj);
+void FUN_005d2c50(char *obj);
+
+#define PAD_BOUND(object) ((nupad_s *)(object)->pad->bound_pad)
+#define CTX_FLAGS(object) CInfo[(object)->character_context].flags
+#define GAMECHAR(object) (object)->character_data->game_character
+
+// Terrain movement and hazards of one character per frame, after saga
+// TerrainPlayer (legogame/creature.cpp).
+// STUB: LEGOBATMAN 0x004208f0
+void FUN_004208f0(GameObject_s *obj) {
+  Unk41f150Obj *object = (Unk41f150Obj *)obj;
+  f32 movement_scale = 1.0f;
+  Unk41f150Pad *entry_pad = object->pad;
+  i32 entry_underwater = object->is_underwater;
+  i32 entry_intersects_water = object->water_intersects;
+  i32 entry_surface_flag = object->flag1418_28;
+  i32 entry_menu_id = GetMenuID();
+  i32 entry_platform = object->supporting_platform_id;
+  i32 terrain_moved = 0;
+  i32 impact_count = -1;
+  Unk4208f0Impact impact_records[8];
+
+  if (object->dead == 0) {
+    if (object->takeover_source != NULL && object->character_context == 0x3b) {
+      TakeOverCode(obj, object->pad->buttons_pressed & g_unk0095f734);
+    } else {
+      i32 terrain_mask = g_unk009623b4;
+      f32 floor;
+      i32 excluded_count;
+      f32 movement_threshold = 0.0f;
+      i32 ai_controlled;
+      f32 entry_vertical_velocity;
+      i32 special_path_endpoints;
+      i32 shadow_grounding;
+      i32 retain_floor;
+      i32 player_edge_probe;
+      nuvec_s incoming_velocity;
+
+      if ((object->character_data->model_flags & 0x10) == 0 &&
+          (GAMECHAR(object)->flags13c & 0x8000) == 0) {
+        terrain_mask |= g_unk00aca1f0;
+      }
+      if ((GAMECHAR(object)->flags13c & 0x4000000) == 0) {
+        terrain_mask |= g_unk00aca1f4;
+      }
+      if (object->p1144 == NULL || (object->p1144[0x14] & 1) == 0) {
+        terrain_mask |= g_unk00aca1f8;
+      }
+      ai_controlled = object->flags1f8 & 0x400;
+      if (ai_controlled && (GAMECHAR(object)->flags144 & 8) != 0) {
+        terrain_mask |= 0x40;
+      }
+      entry_vertical_velocity = object->velocity.y;
+      object->flags130c &= ~8;
+      special_path_endpoints = 0;
+      if (object->path != NULL && object->path_connection != NULL) {
+        if (((object->path
+                  ->nodes[object->path_connection
+                              ->node_indices[object->path_direction == 0]]
+                  .runtime_flags |
+              object->path
+                  ->nodes[object->path_connection
+                              ->node_indices[object->path_direction]]
+                  .runtime_flags) &
+             0x82) != 0) {
+          special_path_endpoints = 1;
+        }
+      }
+      if (object == g_unk009cf40c) {
+        shadow_grounding = 1;
+        retain_floor = 0;
+      } else if ((GAMECHAR(object)->flags13c & 0x80) != 0 ||
+                 (CTX_FLAGS(object) & 0x10000000000) != 0) {
+        object->velocity.x = 0.0f;
+        object->velocity.z = 0.0f;
+        shadow_grounding = 1;
+        retain_floor = 0;
+      } else if (object->flag1fc_6 == 0 && (CTX_FLAGS(object) & 0x8000) == 0 &&
+                 (object->flags1418 & 0x2000) == 0) {
+        if (ai_controlled) {
+          if (object->movement_spline_position.spline == NULL &&
+              (object->path_flags & 1) != 0 && (object->path_flags & 8) == 0 &&
+              object->character_context != 0x1c &&
+              (GAMECHAR(object)->flags13c & 0x40) == 0 &&
+              object->context_target_position == NULL &&
+              !special_path_endpoints &&
+              Technos_FindControllingTechno(obj) == NULL &&
+              (object->flags1fc & 0x40000) == 0 &&
+              !(object->path_connection != NULL &&
+                (object->path_connection->original_traversal_flags &
+                 g_unk00ab0800) != 0) &&
+              !(object->path_connection != NULL &&
+                (object->path_connection->traversal_flags & g_unk00ab080c) !=
+                    0) &&
+              !(object->path_connection != NULL &&
+                (object->path_connection->traversal_flags & g_unk00ab0838) !=
+                    0) &&
+              (object->character_context != 0x5a ||
+               object->context_phase != 0)) {
+            retain_floor = object->flag1fc_4;
+            shadow_grounding = 1;
+          } else {
+            retain_floor = 0;
+            if ((object->flags_ef4 & 0x200) != 0) {
+              object->flags_ef4 &= ~0x200;
+              shadow_grounding = 1;
+            } else {
+              shadow_grounding = object->flag1fc_3;
+            }
+          }
+        } else {
+          retain_floor = object->flag1fc_4;
+          if ((object->flags_ef4 & 0x200) != 0) {
+            object->flags_ef4 &= ~0x200;
+            shadow_grounding = 1;
+          } else {
+            shadow_grounding = object->flag1fc_3;
+          }
+        }
+      } else {
+        retain_floor = 0;
+        shadow_grounding = 0;
+      }
+
+      player_edge_probe = object->player_active != 0 && object->f1534 > 1.25f;
+
+      if (VehicleArea == 0 && object->dead == 0 &&
+          (object->ground_flags != 0 ||
+           (player_edge_probe && object->character_context == -1 &&
+            object->jump_variant_state != 1)) &&
+          object->floor_height != 2000000.0f) {
+        f32 slope = NuSinApprox(0x471c);
+        if (object->surface_normal.y > slope &&
+            (player_edge_probe || (CTX_FLAGS(object) & 0x100000000) != 0 ||
+             (object->character_context == 0x58 &&
+              PushingTowardsAngle(
+                  GamePad_InputAngle(obj, (GAMEPAD_s *)object->pad),
+                  object->movement_facing_angle) < 0.0f)) &&
+            object->movement_direction_x == 0.0f &&
+            object->movement_direction_z == 0.0f &&
+            (object->velocity.x != 0.0f || object->velocity.z != 0.0f)) {
+          nuvec_s next_position;
+
+          next_position.x = object->position.x + object->velocity.x * FRAMETIME;
+          next_position.y = object->position.y;
+          next_position.z = object->position.z + object->velocity.z * FRAMETIME;
+          floor = GameShadow(obj, &next_position, g_unk009ca98c,
+                             terrain_mask | 0x1f);
+          if (floor != 2000000.0f && ShadNorm.y > slope) {
+            if ((player_edge_probe ? object->collision_min_y - floor
+                                   : object->floor_height - floor) > 0.2f) {
+              object->velocity.x = object->velocity.z = 0.0f;
+            }
+            if ((GAMECHAR(object)->flags13c & 0x4000000) == 0 &&
+                EShadowInfo() == 6 && object->ground_layer != 6) {
+              f32 water = EShadY;
+              if (water < object->character_top * object->origin_scale +
+                              object->position.y &&
+                  object->character_bottom * object->origin_scale +
+                          object->position.y - 0.1f <
+                      water) {
+                object->velocity.x = object->velocity.z = 0.0f;
+              }
+            }
+          }
+        }
+      }
+
+      if (object->player_active != 0 && VehicleArea == 0 &&
+          (object->ground_flags & 2) != 0 && object->dead == 0 &&
+          (object->character_data->model_flags & 0x40002000) == 0 &&
+          (GAMECHAR(object)->flags13c & 0x101000) == 0 &&
+          ((GAMECHAR(object)->flags13c & 0x4000000) != 0 ||
+           (g_unk00ac6f3c != NULL &&
+            Unk_GetByte16_005d4830(g_unk00ac6f3c) == 0 &&
+            AvailableToPlayer(0, 0x4000000, 0, -1, NULL, 1) != 0))) {
+        if (object->f1280 > 0.0f) {
+          object->f1280 -= FRAMETIME;
+        }
+        if ((object->flags1418 & 0x10000000) != 0) {
+          if ((GAMECHAR(object)->flags13c & 0x4000000) != 0 &&
+              object->floor_surface >= 0 && object->floor_surface < 32 &&
+              (TerSurface[object->floor_surface].flags & 1) != 0) {
+            Hint_SetComplete(g_unk00960e88);
+          }
+          object->f1280 = 0.75f;
+        } else {
+          nuvec_s probe;
+          f32 distance =
+              (qrand() * (1.0f / 65535.0f) * 6.0f + 2.0f) * object->radius;
+          u16 angle = (u16)(i32)(g_unk00a96028 * 65536.0f);
+
+          probe.x = NuSinApprox(angle) * distance + object->position.x;
+          probe.y = object->position.y;
+          probe.z = NuSinApprox(angle + 0x4000) * distance + object->position.z;
+          floor = GameShadow(obj, &probe, g_unk009ca98c, terrain_mask | 0x1f);
+          if (floor != 2000000.0f && object->collision_max_y > floor &&
+              EShadowInfo() == 6 &&
+              object->collision_min_y - EShadY < object->height * 2.0f) {
+            object->f1280 = 0.75f;
+          }
+        }
+        if (object->f1280 > 0.0f) {
+          g_unk00aca208 = 1;
+          if ((GAMECHAR(object)->flags13c & 0x4000000) != 0) {
+            AddVariableShotDebrisEffectTimed5(
+                ((Unk4208f0Debris *)g_unk00960894->p138)->p08->ida50,
+                &object->lower_position, NULL, &object->velocity, 0x19,
+                FRAMETIME, &numtx_identity, 0, 0x4e20, 0);
+          } else {
+            object->f1280 = 0.0f;
+          }
+        }
+      } else {
+        object->f1280 = 0.0f;
+      }
+
+      if (!(object->pad->input_magnitude > 0.0f) &&
+          object->character_context != 0x33 &&
+          !(object->ground_flags != 0 && object->floor_surface >= 0 &&
+            object->floor_surface < 32 &&
+            (TerSurface[object->floor_surface].movement_scale < 1.0f ||
+             Cheats_CheckFlags(0x20000000) != 0)) &&
+          AnimSpeedXZ(object->character_model,
+                      CurrentAnim(&object->anim_packet), NULL, NULL) == 0 &&
+          (object->character_data->model_flags & 0x800) == 0) {
+        movement_threshold =
+            GAMECHAR(object)->stop_speed * object->origin_scale;
+      } else {
+        movement_threshold = 0.0f;
+      }
+
+      f32 speed_sq = object->velocity.x * object->velocity.x +
+                     object->velocity.y * object->velocity.y +
+                     object->velocity.z * object->velocity.z;
+      if ((object->flags_ef0 & 0x200) == 0 && object->flag1414_24 != 0 &&
+          !special_path_endpoints && object->ai_path_target == NULL &&
+          object->player_active == 0 && (object->flags130c & 0x40000000) == 0 &&
+          object->jump_variant_state == 0 && object->character_context != 0 &&
+          object->character_context != 0x1c && object->floor_surface != 8 &&
+          (g_unk00a9602c >= 2 || (object->flags1f8 & 5) != 0) &&
+          (object->ground_flags & 3) != 0 &&
+          object->supporting_platform_id == -1 &&
+          speed_sq <= movement_threshold * movement_threshold &&
+          object->character_context != 0xf &&
+          object->character_context != 0x68 &&
+          object->character_context != 0xb &&
+          !(g_unk00960578 != -1 &&
+            (object->character_context == g_unk00960578 ||
+             object->flag1418_14 != 0))) {
+        object->flags1fc |= 4;
+      } else {
+        object->flags1fc &= ~4;
+      }
+      object->contact_count = 0;
+      incoming_velocity = object->velocity;
+      if ((object->flags1fc & 0x20) != 0 || (object->flags130c & 0x20) != 0 ||
+          object->movement_spline_position.spline != NULL ||
+          object->p15f4 != NULL ||
+          (object->character_context == 0xf &&
+           (object->context_phase == 1 || object->context_phase == 0)) ||
+          (object->character_context == 0x68 && object->context_phase == 1) ||
+          (object->character_context == 0x2c && object->context_phase == 0) ||
+          (object->character_context == 0x47 &&
+           object->action_movement_state == 1) ||
+          (object->character_context == 0x51 && object->techno != NULL &&
+           (((Unk4208f0Context9bc *)object->techno)->p78->b12 & 0x80) != 0)) {
+        object->respawn_timer = 0.0f;
+        object->flags130c |= 2;
+        object->position.x += object->velocity.x * FRAMETIME;
+        object->position.y += object->velocity.y * FRAMETIME;
+        object->position.z += object->velocity.z * FRAMETIME;
+        object->ground_flags = 0;
+        object->supporting_platform_id = -1;
+        object->contact_material[0] = 0;
+      } else if (retain_floor || shadow_grounding ||
+                 (((Unk4208f0Level *)g_unk00960894->current_level)->flags &
+                  0x10) != 0) {
+        object->respawn_timer = 0.0f;
+        if ((object->flags1fc & 4) == 0) {
+          f32 floor;
+          f32 bottom;
+
+          object->flags130c |= 2;
+          object->position.x += object->velocity.x * FRAMETIME;
+          object->position.y += object->velocity.y * FRAMETIME;
+          object->position.z += object->velocity.z * FRAMETIME;
+          object->supporting_platform_id = -1;
+          if (shadow_grounding) {
+            if (g_unk00936918 != 0) {
+              nuvec_s shadow_position;
+              shadow_position.x = object->collision_position.x;
+              shadow_position.z = object->collision_position.z;
+              shadow_position.y =
+                  object->initial_position.y > object->collision_position.y
+                      ? object->initial_position.y
+                      : object->collision_position.y;
+              object->floor_height = GameShadow(
+                  obj, &shadow_position, g_unk009ca98c, terrain_mask | 0x1f);
+            } else {
+              object->floor_height =
+                  GameShadow(obj, &object->collision_position, g_unk009ca98c,
+                             terrain_mask | 0x1f);
+            }
+            object->supporting_platform_id = NewShadowOnPlatform();
+            if (object->floor_height != 2000000.0f) {
+              GetSurfaceInfo(obj, 1, object->floor_height);
+            } else {
+              GetSurfaceInfo(obj, 0, object->floor_height);
+              FUN_00420680((char *)object);
+            }
+            object->flag1418_28 = FUN_005f9060(object);
+            object->is_underwater = Obj_CheckSurfaceHeight(object);
+            object->water_intersects = Unk_005f9000(object);
+            if (object->supporting_platform_id == -1 &&
+                object->ground_flags != 0 &&
+                object->terrain_platform_id != -1) {
+              object->supporting_platform_id = object->terrain_platform_id;
+            }
+          }
+          floor = object->floor_height != 2000000.0f
+                      ? object->floor_height + 0.001f
+                      : 2000000.0f;
+          bottom = object->character_bottom * object->origin_scale;
+          if (floor != 2000000.0f && object->position.y + bottom < floor) {
+            object->position.y = floor - bottom;
+            object->velocity.y = 0.0f;
+          }
+          object->ground_flags = 0;
+          if (GameObjectNearFloor(obj, 1.0f, NULL) != 0) {
+            object->ground_flags |= 2;
+          }
+          if (object->position.y + bottom <= floor) {
+            object->ground_flags |= 1;
+          }
+          if ((object->ground_flags & 1) != 0) {
+            object->contact_count = 1;
+            object->contact_position.x = object->position.x;
+            object->contact_position.y = object->floor_height;
+            object->contact_position.z = object->position.z;
+            object->contact_material[0] = object->floor_surface;
+            if (shadow_grounding) {
+              object->contact_normal = object->surface_normal;
+            } else {
+              object->contact_normal = g_unk0095fd20;
+            }
+            object->terrain_impact_speed = -object->velocity.y;
+          } else {
+            object->contact_material[0] = 0;
+          }
+        }
+      } else {
+        i32 excluded_platforms[32];
+        excluded_count = 0;
+        i32 i;
+
+        if ((object->flags1fc & 4) != 0) {
+          object->velocity.x = object->velocity.y = object->velocity.z = 0.0f;
+        } else {
+          nuvec_s collision_position;
+          nuvec_s movement;
+          i32 object_index;
+
+          collision_position.x = object->position.x;
+          collision_position.y =
+              object->character_bottom * object->origin_scale +
+              object->position.y;
+          collision_position.z = object->position.z;
+          object_index = ((u32)object - (u32)Obj) / sizeof(GameObject_s);
+          NuVecScale(&movement, &object->velocity, FRAMETIME);
+          object->contact_material[0] = 0;
+          object->contact_material[1] = 0;
+          object->contact_material[2] = 0;
+          object->contact_material[3] = 0;
+
+          if (object->b15c1 > 0 && object->ground_flags != 0 &&
+              (movement.x != 0.0f || movement.z != 0.0f)) {
+            i32 mode = 0;
+            if (VehicleArea != 0 &&
+                (object->character_data->model_flags & 0x2000) != 0 &&
+                GAMECHAR(object)->hover_height != 0.0f) {
+              mode = 2;
+            } else if (VehicleArea != 0 &&
+                       object->pad->input_magnitude > 0.0f) {
+              mode = 3;
+            } else if (object->pad->input_magnitude > 0.0f &&
+                       (object->character_context == -1 ||
+                        (object->character_context == 0x74 &&
+                         FUN_0062eed0(object) != 0))) {
+              mode = 1;
+            }
+            if (mode != 0) {
+              nuvec_s deflected;
+              FUN_005f9110(&object->surface_normal, &movement, &deflected,
+                           mode);
+              if (deflected.y > movement.y) {
+                movement = deflected;
+                if (mode == 1) {
+                  object->flags130c |= 8;
+                }
+              }
+            }
+          }
+          TerrainSetPlatConnectTol(
+              (object->character_data->model_flags & 0x800) != 0
+                  ? 0.0f
+                  : g_unk00936904);
+          if ((object->ai_flags & 0x80) != 0) {
+            IgnoreWallSplines = 1;
+          }
+          TerrainSetImpactData(impact_records, &impact_count, 8);
+          if (object->catch_up != 0) {
+            movement_scale = g_unk0093639c / GAMECHAR(object)->run_speed;
+            movement.x *= movement_scale;
+            movement.z *= movement_scale;
+          }
+          if (object->excluded_platform_id != -1) {
+            excluded_platforms[excluded_count++] = object->excluded_platform_id;
+          }
+          if (object->platform_id != -1) {
+            excluded_platforms[excluded_count++] = object->platform_id;
+          }
+          if (object->sb54 != -1) {
+            excluded_platforms[excluded_count++] = object->sb54;
+          }
+          if (object->character_context == 0 && object->p11b8 != NULL &&
+              object->p11b8->platform_id != -1) {
+            excluded_platforms[excluded_count++] = object->p11b8->platform_id;
+          } else if (object->character_context == 0x58 &&
+                     object->context_phase == 1 &&
+                     ((Unk4208f0Blowup *)object->techno)->platform_id != -1 &&
+                     (((Unk4208f0Blowup *)object->techno)->flagsa0 &
+                      0x800000) != 0) {
+            excluded_platforms[excluded_count++] =
+                ((Unk4208f0Blowup *)object->techno)->platform_id;
+          } else if (object->character_context == g_unk00960584 &&
+                     object->context_phase == 0 && object->techno != NULL &&
+                     ((Unk4208f0Blowup *)object->techno)->platform_id != -1) {
+            excluded_platforms[excluded_count++] =
+                ((Unk4208f0Blowup *)object->techno)->platform_id;
+          }
+          if (g_unk00960894->char_platform_sys != NULL && VehicleArea == 0) {
+            i32 player = object->player_active;
+            if (!object->player_active || object->character_context == 0x3d ||
+                object->takeover_source != NULL ||
+                object->character_context == 0x3b ||
+                (GAMECHAR(object)->flags13c & 0x8040) != 0) {
+              for (i = 0; i < ((Unk4208f0CharPlatformSys *)
+                                   g_unk00960894->char_platform_sys)
+                                  ->count;
+                   i++) {
+                Unk41f150Obj *platform_object =
+                    ((Unk4208f0CharPlatformSys *)
+                         g_unk00960894->char_platform_sys)
+                        ->platforms[i]
+                        .object;
+                if (platform_object != NULL &&
+                    ((object->flags_ef4 & 0x200000) == 0 || player)) {
+                  excluded_platforms[excluded_count++] =
+                      platform_object->platform_id;
+                }
+              }
+            }
+          }
+          if ((Unk4208f0Level *)g_unk00960894->current_level == g_unk009ca870 &&
+              (object->flags140c & 0x80000000) != 0) {
+            FUN_00501bd0(object, excluded_platforms, &excluded_count);
+          }
+          for (i = 0; i < excluded_count; i++) {
+            PlatOnOff(excluded_platforms[i], 0);
+          }
+
+          if (object->character_context == 0x2b &&
+              object->action_movement_state == 2 &&
+              object->f988 != 2000000.0f) {
+            NuVecAdd(&collision_position, &collision_position, &movement);
+            object->lift_clear_state = 0;
+            object->ground_flags = 0;
+          } else {
+            NewTerrainScaleYMask(&collision_position, &movement,
+                                 object->terrain_contact, object_index,
+                                 entry_pad->input_magnitude > 0.0f
+                                     ? 0.0f
+                                     : movement_threshold * FRAMETIME,
+                                 object->collision_radius,
+                                 object->collision_y_scale, 0, 0, terrain_mask);
+            terrain_moved = 1;
+          }
+          IgnoreWallSplines = 0;
+          if (object->catch_up != 0) {
+            movement.x /= movement_scale;
+            movement.z /= movement_scale;
+          }
+
+          object->supporting_platform_id = NewShadowOnPlatform();
+          object->contact_count = TerrImpact != 0;
+          object->i8c4 = TerrainPlatId();
+          if (object->contact_count != 0 && impact_count > 0) {
+            *(Unk4208f0Impact *)&object->contact_position =
+                impact_records[impact_count - 1];
+            object->terrain_impact_speed =
+                -NuVecDot(&object->contact_normal, &incoming_velocity);
+          } else {
+            object->contact_count = 0;
+          }
+          NuVecScale(&object->velocity, &movement, 1.0f / FRAMETIME);
+          object->position.x = collision_position.x;
+          object->position.y = collision_position.y -
+                               object->character_bottom * object->origin_scale;
+          object->position.z = collision_position.z;
+          if (object->velocity.y == 0.0f && object->terrain_contact[0] == 0 &&
+              object->terrain_contact[1] != 0 && object->ground_flags == 1) {
+            object->terrain_contact[1] = 0;
+            object->velocity.y = -0.01f;
+          }
+
+          if (object->dead == 0 && object->supporting_platform_id != -1) {
+            NUMTX *previous = NULL;
+            NUMTX *current = NULL;
+            TerrainPlatGetMtx(object->supporting_platform_id, &previous,
+                              &current);
+            if (previous != NULL && current != NULL) {
+              nuvec_s forward;
+              nuvec_s previous_forward;
+              nuvec_s current_forward;
+              i32 previous_heading;
+              i32 current_heading;
+              NUANG rotation;
+
+              forward.x = 0.0f;
+              forward.y = 0.0f;
+              forward.z = 1.0f;
+              NuVecMtxRotate(&previous_forward, &forward, previous);
+              previous_heading =
+                  NuAtan2D(previous_forward.x, previous_forward.z);
+              NuVecMtxRotate(&current_forward, &forward, current);
+              current_heading = NuAtan2D(current_forward.x, current_forward.z);
+              rotation = NuAngSub(current_heading, previous_heading);
+              if (rotation != 0) {
+                object->movement_angle =
+                    NuAngAdd(rotation, object->movement_angle);
+                object->facing_angle = NuAngAdd(rotation, object->facing_angle);
+                object->movement_facing_angle =
+                    NuAngAdd(rotation, object->movement_facing_angle);
+              }
+            }
+          }
+          if (object->dead == 0) {
+            i32 wall_impact = 0;
+            if (object->contact_count != 0 && (object->flags1fc & 4) == 0 &&
+                object->player_active == 0 &&
+                (CTX_FLAGS(object) & 0x8000000000) == 0) {
+              for (i = 0; i < impact_count; i++) {
+                if (impact_records[i].normal.y < 0.707f) {
+                  wall_impact = 1;
+                  break;
+                }
+              }
+            }
+            if (wall_impact) {
+              object->respawn_timer = FRAMETIME + object->respawn_timer;
+            } else {
+              object->respawn_timer -= FRAMETIME;
+              if (object->respawn_timer < 0.0f) {
+                object->respawn_timer = 0.0f;
+              }
+            }
+          }
+        }
+        floor = (object->flags1fc & 4) == 0
+                    ? GameShadow(obj, &object->position, g_unk009ca98c,
+                                 terrain_mask | 0x1f)
+                    : object->floor_height;
+        for (i = 0; i < excluded_count; i++) {
+          PlatOnOff(excluded_platforms[i], 1);
+        }
+        if (floor == 2000000.0f) {
+          object->flags130c &= ~2;
+          if (g_unk009cac24 != 0) {
+            object->position.x = object->start_position.x;
+            object->position.z = object->start_position.z;
+            object->velocity.z = object->velocity.x = 0.0f;
+            goto stopped_here;
+          }
+        } else {
+          object->flags130c |= 2;
+          if (terrain_moved) {
+            f32 top = object->character_top * object->origin_scale +
+                      object->position.y;
+            f32 bottom = object->character_bottom * object->origin_scale +
+                         object->position.y;
+            if ((top - bottom) * 0.1f + bottom < floor) {
+              f32 height = top - bottom;
+              if (height + floor - top <= height + 0.01f) {
+                object->position.y =
+                    floor - object->character_bottom * object->origin_scale;
+              }
+            }
+          }
+        }
+        if ((object->flags1fc & 4) == 0) {
+          object->floor_height = 2000000.0f;
+          if (floor != 2000000.0f) {
+            object->floor_height = floor;
+            GetSurfaceInfo(obj, 1, floor);
+          } else {
+            GetSurfaceInfo(obj, 0, floor);
+          }
+          if (object->supporting_platform_id == -1 &&
+              object->ground_flags != 0 && object->terrain_platform_id != -1) {
+            object->supporting_platform_id = object->terrain_platform_id;
+          }
+          if ((GAMECHAR(object)->flags13c & 0x8000) == 0 &&
+              object->reflection_height == 2000000.0f &&
+              object->terrain_platform_id != -1) {
+            f32 reflection = FindReflectionNoPlatforms(&object->position);
+            if (reflection != 2000000.0f) {
+              object->reflection_height = reflection;
+              object->b15c3 = 2;
+            }
+          }
+        }
+      stopped_here:
+        object->ground_flags = 0;
+        if (object->lift_clear_state != 0) {
+          object->ground_flags = 1;
+        }
+        if (GameObjectNearFloor(obj, 1.0f, NULL) != 0) {
+          object->ground_flags |= 2;
+        }
+        if (object->ground_flags != 0) {
+          object->flags_ef0 |= 0x20000000;
+        }
+      }
+
+      if (object->ground_flags != 0 && entry_platform == -1 &&
+          object->supporting_platform_id != -1 &&
+          object->terrain_platform_id == object->supporting_platform_id &&
+          entry_vertical_velocity < 0.0f) {
+        if (g_unk00960894->grabber_sys != NULL &&
+            ((Unk4208f0Grabber *)g_unk00960894->grabber_sys)->platform_id ==
+                object->supporting_platform_id) {
+          if (((Unk4208f0Grabber *)g_unk00960894->grabber_sys)
+                  ->platform_contact_timer <= 0.0f) {
+            ((Unk4208f0Grabber *)g_unk00960894->grabber_sys)
+                ->platform_contact_timer = 0.25f;
+          }
+        } else {
+          Unk41f150Obj *owner = CharPlatform_FindObjFromPlatID(
+              g_unk00960894->char_platform_sys, object->supporting_platform_id);
+          if (owner != NULL && (GAMECHAR(owner)->hover_height > 0.0f ||
+                                owner->character_context == 0x4b)) {
+            owner->velocity.y += entry_vertical_velocity * 0.5f;
+          }
+        }
+      }
+      if (object->ground_flags == 0 && entry_platform != -1 &&
+          object->supporting_platform_id == -1 &&
+          object->terrain_platform_id == entry_platform) {
+        if (g_unk00960894->grabber_sys != NULL &&
+            ((Unk4208f0Grabber *)g_unk00960894->grabber_sys)->platform_id ==
+                entry_platform) {
+          if (((Unk4208f0Grabber *)g_unk00960894->grabber_sys)
+                  ->platform_contact_timer <= 0.0f) {
+            ((Unk4208f0Grabber *)g_unk00960894->grabber_sys)
+                ->platform_contact_timer = 0.25f;
+          }
+        } else {
+          Unk41f150Obj *owner = CharPlatform_FindObjFromPlatID(
+              g_unk00960894->char_platform_sys, entry_platform);
+          if (owner != NULL && (GAMECHAR(owner)->hover_height > 0.0f ||
+                                owner->character_context == 0x4b)) {
+            owner->velocity.y -= entry_vertical_velocity * 0.5f;
+          }
+        }
+      }
+
+      if (g_unk00aca580 != 0 && object->player_active != 0 &&
+          object->ground_flags != 0 && object->previous_ground_flags == 0 &&
+          object->position.y < object->start_position.y &&
+          entry_vertical_velocity < 0.0f &&
+          object->surface_normal.y > NuSinApprox(0x438e)) {
+        GameCam_Judder(g_unk0095f624, 0.2f, 0, NULL);
+        GameAudio_PlaySfx(0xbc, &object->collision_position, 0, 0);
+        object->velocity.y = -10.0f;
+      }
+      if (g_unk00960578 != -1 &&
+          (object->character_context == g_unk00960578 ||
+           object->flag1418_14 != 0) &&
+          !(object->f1534 > 0.0f) && (object->flags_ef0 & 0x4000000) == 0 &&
+          object->ground_flags != 0 && object->previous_ground_flags == 0 &&
+          entry_vertical_velocity < -1.0f) {
+        FUN_0043eab0(object, 0, 0.0f);
+        KillGameObject(obj, 2, 0);
+      }
+
+      if (object->dead != 0) {
+        if (object->ground_flags != 0) {
+          object->velocity.y = 0.0f;
+          object->flags1fc |= 4;
+        }
+        if ((object->flags1fc & 4) == 0) {
+          FUN_004cffa0(object, NULL, 0.0f, 0.0f, NULL);
+        }
+      } else {
+        u32 held_buttons;
+        u32 pressed_buttons;
+
+        if (object->character_context == 0x2b) {
+          if (object->action_movement_state == 2 &&
+              object->player_active != 0) {
+            GameAudio_PlaySfx(0xc7, &object->collision_position, 0, 0);
+          }
+          if (object->model_draw_result == 0 || object->turn_braking >= 5.0f ||
+              (object->action_movement_state == 2 &&
+               object->collision_max_y < object->f988) ||
+              (object->action_movement_state != 2 &&
+               object->ground_flags != 0) ||
+              (object->action_movement_state == 3 &&
+               object->contact_count != 0)) {
+            if (object->model_draw_result != 0) {
+              FUN_0043eab0(object, 0, 0.0f);
+            }
+            KillPlayer(object, 3, 1, NULL);
+          }
+        } else if ((object->flags1fc & 4) == 0 && g_unk00acafd0 == 0) {
+          Unk4208f0Impact *impacts;
+          i32 count;
+          i32 i;
+
+          if (impact_count == -1) {
+            impacts = (Unk4208f0Impact *)&object->contact_position;
+            count = 1;
+          } else {
+            impacts = impact_records;
+            count = impact_count;
+          }
+          if ((object->flags1418 & 0x10000000) != 0 &&
+              object->ground_layer == 6 &&
+              (GAMECHAR(object)->flags13c & 0x4000000) != 0 &&
+              MiniCutCam == 0) {
+            FUN_00420700((char *)object);
+          }
+          if (CannotKill(object) == 0 && (object->flags140c & 0x400000) == 0 &&
+              object->dead == 0 && object->water_height != 2000000.0f &&
+              (object->ground_layer == 3 || object->ground_layer == 5 ||
+               ((object->character_data->model_flags & 0x2000) == 0 &&
+                (GAMECHAR(object)->flags13c & 0x4000000) == 0)) &&
+              NoLayerKill(object) == 0 && object->character_context != 0x5d) {
+            i32 sinking = 0;
+            if (((TerLayer[object->ground_layer].flags & 1) != 0 &&
+                 object->position.y < object->water_height &&
+                 !(VehicleArea != 0 && BonusArea != 0 &&
+                   GAMECHAR(object)->hover_height > 0.0f) &&
+                 (object->player_active != 0 ||
+                  (object->character_context != 0x47 &&
+                   object->character_context != 0x46 &&
+                   object->character_context != 0x6b &&
+                   object->character_context != 0x6c)))) {
+              sinking = 1;
+            } else if ((object->ground_layer == 5 &&
+                        object->collision_max_y > object->water_height &&
+                        (object->player_active != 0 ||
+                         (object->character_context != 0x47 &&
+                          object->character_context != 0x46 &&
+                          object->character_context != 0x6b &&
+                          object->character_context != 0x6c)))) {
+              sinking = 1;
+            }
+            if (!sinking) {
+              if ((object->character_data->model_flags & 0x40) == 0 &&
+                  object->ground_layer == 9 &&
+                  object->collision_max_y < object->water_height) {
+                if (BonusWinner == -1) {
+                  i32 coins = FUN_0048df00(object, 2);
+                  if (coins > 0) {
+                    AddPickups(coins, 0, 0, 0, &object->upper_position, NULL,
+                               2.0f, object->player_index, 1.0f, 2000000.0f,
+                               NULL, 1, 0);
+                  }
+                }
+                FUN_0043eab0(object, 1, 2.0f);
+                KillPlayer(object, 3, 1, NULL);
+              }
+            } else {
+              if (object->doomed_escape_locator != NULL &&
+                  object->player_active == 0) {
+                if ((object->flags_ef0 & 0x8000) != 0) {
+                  ObjHitObj(NULL, obj, 1, 0, 0, 1);
+                }
+                if (object->dead == 0) {
+                  StartBigJump(
+                      obj, (nuvec_s *)(object->doomed_escape_locator + 0x10), 0,
+                      1.0f, 1.0f, 0, 0);
+                }
+              } else {
+                i32 deadly_surface = 0;
+                i32 doom = 1;
+                if (g_unk00936e34 != 0 && object->ground_layer == 6 &&
+                    object->floor_surface >= 0 && object->floor_surface < 32 &&
+                    MiniCutCam == 0) {
+                  if ((TerSurface[object->floor_surface].flags & 1) != 0) {
+                    deadly_surface = 1;
+                  } else {
+                    if (object->flicker_time <= 0.0f) {
+                      ObjHitObj(NULL, obj, 1, 0, 0, 1);
+                    }
+                    doom = 0;
+                  }
+                }
+                if (doom) {
+                  FUN_00638560((char *)object);
+                  Player_ClearContext(obj, 1);
+                  object->context_animation = 5;
+                  if (object->character_context != -1 &&
+                      object->character_model
+                              ->animations[object->requested_animation] !=
+                          NULL) {
+                    object->context_animation = object->requested_animation;
+                  }
+                  object->character_context = 0x2b;
+                  object->jump_variant_state = 0;
+                  object->f988 = object->water_height;
+                  if (object->ground_layer == 5) {
+                    object->action_movement_state = 3;
+                  } else if (deadly_surface || object->ground_layer == 6) {
+                    object->velocity.y = -0.25f;
+                    object->action_movement_state = 2;
+                    NewBuzz(PAD_BOUND(object), 0.1f, 0);
+                  } else {
+                    object->action_movement_state = 1;
+                  }
+                  object->turn_braking = 0.0f;
+                  if (PlayDoomedSfx(obj) == 0) {
+                    PlayDieSfx(obj);
+                  }
+                  LoseHitPoints(obj, object->current_hp);
+                  if (object->player_active != 0 &&
+                      object->coin_packet != NULL &&
+                      object->coin_packet->coins > 0 && BonusWinner == -1) {
+                    i32 coins = FUN_0048df00(object, 2);
+                    if (coins > 0) {
+                      AddPickups(coins, 0, 0, 0, &object->collision_position,
+                                 NULL, 2.0f, object->player_index, 1.0f,
+                                 object->water_height != 2000000.0f &&
+                                         (TerLayer[object->ground_layer].flags &
+                                          1) != 0
+                                     ? object->water_height
+                                     : 2000000.0f,
+                                 NULL, 1, 0);
+                    }
+                    object->coin_packet->scale = 1.5f;
+                  }
+                }
+              }
+            }
+          }
+          if (CannotKill(object) == 0 && object->dead == 0 &&
+              (VehicleArea == 0 || object->player_active != 0) &&
+              (object->flags_ef0 & 0x400000) != 0 &&
+              (object->flags140c & 0x400000) == 0 &&
+              !(object->character_context == 0x2b &&
+                object->action_movement_state == 2) &&
+              object->character_context != 0x5d) {
+            if (object->contact_count != 0 && object->ground_layer != 6) {
+              for (i = 0; i < count; i++) {
+                i32 surface = impacts[i].material[0];
+                nuvec_s *normal = &impacts[i].normal;
+                if ((u32)surface <= 31) {
+                  if (((object->character_data->model_flags & 0x2000) != 0 ||
+                       (GAMECHAR(object)->flags13c & 0x4000000) != 0) &&
+                      object->ground_layer == 6) {
+                    break;
+                  }
+                  if ((TerSurface[surface].flags & 0x80) != 0) {
+                    NewRumble(PAD_BOUND(object), 0.6f, 0);
+                    NewBuzz(PAD_BOUND(object), 0.1f, 0);
+                    if (object->shield_scale != 1.0f &&
+                        CannotKill(object) == 0) {
+                      ObjHitObj(NULL, obj, 1, 0, 0, 1);
+                    }
+                    break;
+                  }
+                  if (FUN_00420770(surface, (char *)object, &normal->x) != 0) {
+                    break;
+                  }
+                  if ((TerSurface[surface].flags & 0x80) != 0) {
+                    NewRumble(PAD_BOUND(object), 0.6f, 0);
+                    NewBuzz(PAD_BOUND(object), 0.1f, 0);
+                    if (object->shield_scale != 1.0f &&
+                        CannotKill(object) == 0) {
+                      ObjHitObj(NULL, obj, 1, 0, 0, 1);
+                    }
+                    break;
+                  }
+                }
+              }
+            } else if ((object->ground_flags & 2) != 0) {
+              i32 surface = object->floor_surface;
+              if ((u32)surface <= 31) {
+                FUN_00420770(surface, (char *)object,
+                             &object->surface_normal.x);
+              }
+            }
+          }
+          object->flag1418_28 = FUN_005f9060(object);
+          object->is_underwater = Obj_CheckSurfaceHeight(object);
+          object->water_intersects = Unk_005f9000(object);
+        }
+
+        if ((object->flags1418 & 0x10000000) != 0 && entry_surface_flag == 0) {
+          FUN_005f9090(object, 0);
+        } else if (object->water_intersects != 0 &&
+                   entry_intersects_water == 0 && entry_underwater == 0) {
+          i32 splash = object->character_context == 0 ||
+                       object->character_context == 0x1f ||
+                       (CTX_FLAGS(object) & 4) != 0 ||
+                       object->character_context == 0xe ||
+                       object->character_context == 0xd;
+          if (!splash) {
+            i32 animation = CurrentAnim(&object->anim_packet);
+            splash = animation == 5 || animation == 0x28 || animation == 0x4b ||
+                     animation == 0x4c;
+          }
+          if (splash) {
+            FUN_00439bf0(object, &object->collision_position, 0);
+          }
+        }
+        if (object->model_draw_result != 0 &&
+            object->character_context != 0x2c &&
+            object->character_context != 0x40) {
+          GameObjectRotation(object, 2);
+        }
+
+        held_buttons = object->pad->buttons_held;
+        pressed_buttons = object->pad->buttons_pressed;
+        if (object->player_active != 0 && (object->flags1fc & 0x100) == 0 &&
+            (entry_menu_id != -1 || MiniCutCam == 2)) {
+          object->pad->buttons_held = 0;
+          object->pad->buttons_pressed = 0;
+        }
+        Tag_Check(obj);
+        FUN_004b8eb0(obj);
+        object->character_data->move_fn(obj);
+        FUN_004d9290(object);
+        if ((object->character_data->model_flags & 0x200000) == 0) {
+          FUN_005d2c50((char *)object);
+        }
+        object->pad->buttons_held = held_buttons;
+        object->pad->buttons_pressed = pressed_buttons;
+      }
+
+      if ((object->flags140c & 0x400000) == 0 && CurTerr != NULL &&
+          object->dead == 0 &&
+          (((Unk4208f0Level *)g_unk00960894->current_level)->flags & 0xe0) ==
+              0 &&
+          object->position.y < CurTerr->minimum_height - 5.0f) {
+        if (object->doomed_escape_locator != NULL &&
+            object->player_active == 0) {
+          if ((object->flags_ef0 & 0x8000) != 0) {
+            ObjHitObj(NULL, obj, 1, 0, 0, 1);
+          }
+          if (object->dead == 0) {
+            StartBigJump(obj, (nuvec_s *)(object->doomed_escape_locator + 0x10),
+                         0, 1.0f, 1.0f, 0, 0);
+          }
+        } else {
+          if (object->model_draw_result != 0) {
+            FUN_0043eab0(object, 0, 0.0f);
+          }
+          KillPlayer(object, 3, 1, NULL);
+        }
+      }
+    }
+  }
+
+  entry_pad->flags5a &= ~0x16;
+  object->i11bc = 0;
+  entry_pad->operator_data = NULL;
+  NuVecSinCosScale(object->facing_direction, 1.0f, object->movement_angle);
+}
+
 // GLOBAL: LEGOBATMAN 0x00852270
 extern f32 g_unk00852270;
 // GLOBAL: LEGOBATMAN 0x00960528
@@ -2806,12 +4167,7 @@ i32 Unk_Caller_00425560(AnimObjView *o, i32 a, f32 *out) {
 i32 Unk_Caller_00425af0(AnimObjView *o, i32 a, f32 *out) {
   return AnimFrameFraction_00425af0(o, a, out);
 }
-void Unk_Caller_00420700(char *o) { FUN_00420700(o); }
-i32 Unk_Caller_00420770(i32 i, char *o, f32 *p) {
-  return FUN_00420770(i, o, p);
-}
 void Unk_Caller_00425c60(GameObject_s *o, i32 r) { FUN_00425c60(o, r); }
-void Unk_Caller_00420680(char *obj) { FUN_00420680(obj); }
 void Unk_Caller_00424a20(Unk424a20Obj *obj, i32 reflect) {
   FUN_00424a20(obj, reflect);
 }
