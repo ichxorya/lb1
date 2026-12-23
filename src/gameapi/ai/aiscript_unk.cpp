@@ -401,15 +401,17 @@ NUFPAR *NuFParCreate(char *filename);
 // GLOBAL: LEGOBATMAN 0x00ad68dc
 extern i32 g_unk00ad68dc;
 
-// STUB: LEGOBATMAN 0x006a21a0
-static NUFPAR *AIScriptOpenParser(void *pak, char *filename, char *path) {
+// FUNCTION: LEGOBATMAN 0x006a21a0
+static NUFPAR *AIScriptOpenParser(void *pak, char *filename, char *path,
+                                  VARIPTR *buffer, VARIPTR *end) {
   char script_name[64];
   char filepath[128];
   char *extension;
   i32 item;
   i32 size;
   void *data;
-  i32 file;
+  i32 file = 0;
+  NUFPAR *parser = NULL;
   NuStrCpy(script_name, filename);
   extension = NuStrIStr(script_name, ".scp");
   if (extension != NULL) {
@@ -420,16 +422,15 @@ static NUFPAR *AIScriptOpenParser(void *pak, char *filename, char *path) {
       if (item != 0) {
         NuFilePakGetItemInfo(pak, item, &data, &size);
         file = NuMemFileOpen(data, size, 0);
-        if (file != 0) {
-          return NuFParOpen(file);
+        if (file == 0) {
+          AIDebugUnk006a10c0(filename);
         }
-        AIDebugUnk006a10c0(filename);
       } else if (g_unk00ad4524 == 1) {
         AIDebugUnk006a10c0(filename);
       } else {
         AIDebugUnk006a10a0(filename);
       }
-      if (g_unk00ad68dc != 0) {
+      if (file == 0 && g_unk00ad68dc != 0) {
         if (g_unk00ad4524 == 1) {
           AIDebugUnk006a10b0(filename);
         } else {
@@ -437,15 +438,20 @@ static NUFPAR *AIScriptOpenParser(void *pak, char *filename, char *path) {
         }
       }
     }
-    return NuFParCreate(filepath);
+    if (file != 0) {
+      parser = NuFParOpen(file);
+    } else {
+      parser = NuFParCreate(filepath);
+    }
   }
-  return NULL;
+  return parser;
 }
 
 // Keeps AIScriptOpenParser alive and static until its caller (0x006b3020) is in
 // this file.
-NUFPAR *Unk_InlineUser_006a21a0(void *pak, char *filename, char *path) {
-  return AIScriptOpenParser(pak, filename, path);
+NUFPAR *Unk_InlineUser_006a21a0(void *pak, char *filename, char *path,
+                                VARIPTR *buffer, VARIPTR *end) {
+  return AIScriptOpenParser(pak, filename, path, buffer, end);
 }
 
 // keyword "PARAM" in table 0x0099dce0

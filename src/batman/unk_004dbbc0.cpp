@@ -1489,7 +1489,7 @@ static f32 meleeTarg_flashTime[4];
 static i8 meleeTarg_localCount[4];
 static f32 meleeTarg_scaleSize[4];
 
-// STUB: LEGOBATMAN 0x004e0060
+// FUNCTION: LEGOBATMAN 0x004e0060
 void FUN_004e0060(i16 *targets, u8 *counts, i32 count, u8 reset,
                   void *special) {
   char text[4];
@@ -1499,8 +1499,6 @@ void FUN_004e0060(i16 *targets, u8 *counts, i32 count, u8 reset,
   f32 x;
   f32 y;
   f32 alpha_target;
-  volatile f32 time_spill;
-  f32 time;
   i32 red;
   i32 green;
   i32 i;
@@ -1539,22 +1537,19 @@ void FUN_004e0060(i16 *targets, u8 *counts, i32 count, u8 reset,
       meleeTarg_flashTime[i] = 0.01f;
     }
     if (meleeTarg_flashTime[i] != 0.0f) {
-      time_spill = meleeTarg_flashTime[i] + FRAMETIME;
-      time = time_spill;
-      time_spill = time;
-      meleeTarg_flashTime[i] = time;
-      if (time < 0.375) {
-        green = (i32)(time / 0.375 * 255.0);
-        red = (i32)(255.0 - time_spill / 0.375 * 255.0);
+      meleeTarg_flashTime[i] += FRAMETIME;
+      if (meleeTarg_flashTime[i] < 0.375) {
+        green = (i32)(meleeTarg_flashTime[i] / 0.375 * 255.0);
+        red = (i32)(255.0 - meleeTarg_flashTime[i] / 0.375 * 255.0);
         meleeTarg_scaleSize[i] =
             SeekLinearF(meleeTarg_scaleSize[i], 0.0f, 0.1f);
-      } else if (time < 0.625f) {
-        meleeTarg_localCount[i] = counts[i];
-        red = 0;
+      } else if (meleeTarg_flashTime[i] < 0.625f) {
         green = 255;
-      } else if (time < 1.0f) {
-        green = (i32)(255.0 - (time - 0.5) * 2.0 * 255.0);
-        red = (i32)((time_spill - 0.5) * 2.0 * 255.0);
+        red = 0;
+        meleeTarg_localCount[i] = counts[i];
+      } else if (meleeTarg_flashTime[i] < 1.0f) {
+        green = (i32)(255.0 - (meleeTarg_flashTime[i] - 0.5) * 2.0 * 255.0);
+        red = (i32)((meleeTarg_flashTime[i] - 0.5) * 2.0 * 255.0);
         meleeTarg_scaleSize[i] =
             SeekLinearF(meleeTarg_scaleSize[i], 0.5f, 0.1f);
       } else {

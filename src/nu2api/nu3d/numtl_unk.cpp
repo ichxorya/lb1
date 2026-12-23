@@ -1671,13 +1671,17 @@ static inline i32 NuTexGetRefCount(i32 tex_id) {
   return 0;
 }
 
-// STUB: LEGOBATMAN 0x00728460
+// FUNCTION: LEGOBATMAN 0x00728460
 void NuTexRelease(i32 tex_id) {
+  i32 index = tex_id - 1;
   if (NuTexGetRefCount(tex_id) <= 0) {
-    NuTexUnk006e61e0(g_unk029f1884[tex_id - 1]);
-    g_unk029f1884[tex_id - 1] = 0;
+    NuTexUnk006e61e0(g_unk029f1884[index]);
+    g_unk029f1884[index] = 0;
   } else {
-    NuTexRemoveReference(tex_id);
+    NUNATIVETEX *texture = g_unk029f1884[index];
+    if (texture != 0) {
+      --texture->ref_count;
+    }
   }
 }
 
