@@ -2032,49 +2032,40 @@ struct RtView {
   u16 h;
 };
 
-// STUB: LEGOBATMAN 0x0052d130
+// FUNCTION: LEGOBATMAN 0x0052d130
 void CD3DCore::FUN_0052d130(RtView *rt, i32 index) {
-  i32 w;
-  i32 h;
   char *p = (char *)this;
-  if (rt && rt->surface) {
+  if (rt != NULL && rt->surface != NULL) {
     if (rt->p0) {
       SetUnk6e5270Value(rt->p0);
     }
     FUN_0052bb90(index, rt->surface);
     if (index == 0) {
       PCDeviceSetRenderState(0xa8, 0xf);
-      w = rt->w;
-      g_unk029f3f74 = w;
-      h = rt->h;
-      g_unk0968f60 = w / 2;
-      g_unk029f3f78 = h;
-      g_unk0968f64 = h / 2;
-      FUN_0052b7b0();
+      g_unk029f3f74 = rt->w;
+      g_unk029f3f78 = rt->h;
     }
-    return;
-  }
-  if (index == 0) {
+  } else if (index == 0) {
     if (*(i32 *)(p + 0x638) != 0) {
-      FUN_0052bb90(0, *(IDirect3DSurface9 **)(p + 0x6e8));
+      FUN_0052bb90(0, back_buffer);
       PCDeviceSetRenderState(0xa8, 0);
-      *(IDirect3DSurface9 **)(p + 0x720) = *(IDirect3DSurface9 **)(p + 0x6e8);
+      current_surface = back_buffer;
     } else {
       SetUnk6e5270Value(*(Unk6e5270View **)(p + 0x6ec));
       FUN_0052bb90(0, *(IDirect3DSurface9 **)(p + 0x6fc));
       PCDeviceSetRenderState(0xa8, 0);
-      *(IDirect3DSurface9 **)(p + 0x720) = *(IDirect3DSurface9 **)(p + 0x6fc);
+      current_surface = *(IDirect3DSurface9 **)(p + 0x6fc);
     }
-    w = *(i32 *)(p + 0x140);
-    g_unk029f3f74 = w;
-    h = *(i32 *)(p + 0x144);
-    g_unk0968f60 = w / 2;
-    g_unk029f3f78 = h;
-    g_unk0968f64 = h / 2;
-    FUN_0052b7b0();
-    return;
+    g_unk029f3f74 = back_width;
+    g_unk029f3f78 = *(i32 *)(p + 0x144);
+  } else {
+    FUN_0052bb90(index, NULL);
   }
-  FUN_0052bb90(index, 0);
+  if (index == 0) {
+    g_unk0968f60 = g_unk029f3f74 / 2;
+    g_unk0968f64 = g_unk029f3f78 / 2;
+    FUN_0052b7b0();
+  }
 }
 
 // FUNCTION: LEGOBATMAN 0x0052d240

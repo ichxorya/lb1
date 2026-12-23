@@ -1205,6 +1205,55 @@ void MessageBoxInitMtl(void) {
   MessageMtlInit = 1;
 }
 
+// GLOBAL: LEGOBATMAN 0x00851018
+extern const f64 g_unk00851018;
+
+i32 NuRndrBeginScene(i32 flags);
+void NuRndrEndScene(void);
+void FUN_0071af80(i32 x, i32 y, i32 w, i32 h, u32 colour, void *material);
+void FUN_0071b990(i32 x, i32 y, i32 w, i32 h, f32 u0, f32 v0, f32 u1, f32 v1,
+                  u32 *colours, void *material);
+
+#define DRAW_MESSAGE_EDGE(x, y, w, h, u0, v0, u1, v1, c0, c1, c2, c3)          \
+  do {                                                                         \
+    u32 colours[4];                                                            \
+    colours[0] = c0;                                                           \
+    colours[1] = c1;                                                           \
+    colours[2] = c2;                                                           \
+    colours[3] = c3;                                                           \
+    FUN_0071b990(x, y, w, h, u0, v0, u1, v1, colours, MessageMtl);             \
+  } while (0)
+
+// FUNCTION: LEGOBATMAN 0x006c35a0
+void DrawMessageBox(i32 unused, f32 x, f32 y, f32 width, f32 height) {
+  i32 box_width;
+  i32 box_height;
+  i32 screen_x;
+  i32 screen_y;
+  if (MessageMtlInit == 0) {
+    MessageBoxInitMtl();
+  }
+  if (!NuRndrBeginScene(1)) {
+    return;
+  }
+  box_width = width * 10240.0 * g_unk00851018;
+  box_height = height * 3584.0 * g_unk00851018;
+  screen_x = -(box_width / 2) - (i32)((x + 1.0f) * g_unk00851018 * -10240.0);
+  screen_y = -(box_height / 2) - (i32)((y + 1.0f) * g_unk00851018 * -3584.0);
+  FUN_0071af80(screen_x, screen_y, box_width, box_height, 0x80808080,
+               MessageMtl);
+  DRAW_MESSAGE_EDGE(screen_x - 30, screen_y, 60, box_height, 0.0f, 0.0f, 0.0f,
+                    1.0f, 0x808080, 0x80808080, 0x808080, 0x80808080);
+  DRAW_MESSAGE_EDGE(screen_x + box_width, screen_y, 60, box_height, 1.0f, 0.0f,
+                    1.0f, 1.0f, 0x80808080, 0x808080, 0x80808080, 0x808080);
+  DRAW_MESSAGE_EDGE(screen_x, screen_y - 7, box_width, 30, 0.0f, 0.0f, 1.0f,
+                    0.0f, 0x808080, 0x808080, 0x80808080, 0x80808080);
+  DRAW_MESSAGE_EDGE(screen_x, screen_y + box_height - 15, box_width, 30, 0.0f,
+                    1.0f, 1.0f, 1.0f, 0x80808080, 0x80808080, 0x808080,
+                    0x808080);
+  NuRndrEndScene();
+}
+
 // FUNCTION: LEGOBATMAN 0x006c37a0
 void SetUnk00ad7448(i32 v) { g_unk00ad7448 = v; }
 
@@ -1580,13 +1629,13 @@ extern "C" char *_getbutton(int ctrl, int pad0, int pad1) {
   return g_getbutton_buf;
 }
 
-void DrawMenuButtonPromptsEx(i32, i32, i32, i32, u32, u32, u32, u32);
+void DrawMenuButtonPromptsEx(i32, i32, i32, i32, u8, u8, u8, u8);
 
 extern i32 MenuDrawDropShadows;
 
 // FUNCTION: LEGOBATMAN 0x006c4810
 void MenuText3DShadow(char *text, f32 x, f32 y, f32 z, f32 sx, f32 sy, f32 sz,
-                      u32 alignment, u32 red, u32 green, u32 blue, u32 alpha) {
+                      u32 alignment, u8 red, u8 green, u8 blue, u8 alpha) {
   if (MenuDrawDropShadows != 0) {
     f32 shadow_x = (f32)((f64)x + (f64)sx * (f64)0.015f);
     f32 shadow_y = y - sy * 0.015f;
@@ -1606,9 +1655,9 @@ extern "C" i32 PcInput_PortIsKeyboard(i32 port);
 extern "C" i32 PcInput_PortIsUC(i32 port);
 extern "C" i32 PcInput_GetValue_0051ff60();
 
-// STUB: LEGOBATMAN 0x006c48f0
+// FUNCTION: LEGOBATMAN 0x006c48f0
 void DrawMenuButtonPromptsEx(i32 confirm, i32 cancel, i32 flags, i32 enabled,
-                             u32 red, u32 green, u32 blue, u32 alpha) {
+                             u8 red, u8 green, u8 blue, u8 alpha) {
   char accept_text[128];
   char cancel_text[128];
   char axes_text[128];
@@ -1683,8 +1732,8 @@ void DrawMenuButtonPromptsEx(i32 confirm, i32 cancel, i32 flags, i32 enabled,
 // name is a pairing hint (saga-pc-guess): verify
 // from saga-pc gameapi/gamemenuall.cpp
 // FUNCTION: LEGOBATMAN 0x006c4c60
-void DrawMenuButtonPrompts(i32 confirm, i32 cancel, i32 enabled, u32 red,
-                           u32 green, u32 blue, u32 alpha) {
+void DrawMenuButtonPrompts(i32 confirm, i32 cancel, i32 enabled, u8 red,
+                           u8 green, u8 blue, u8 alpha) {
   DrawMenuButtonPromptsEx(confirm, cancel, 0, enabled, red, green, blue, alpha);
 }
 
@@ -1798,7 +1847,7 @@ extern i32 g_enableButtonPrompts;
 // GLOBAL: LEGOBATMAN 0x0099e3a4
 extern f32 g_menuPromptAlphaMin;
 
-// STUB: LEGOBATMAN 0x006c4c90
+// FUNCTION: LEGOBATMAN 0x006c4c90
 void DrawMenu(i32 paused) {
   MENU *menu;
   f32 centre;
@@ -2786,8 +2835,8 @@ void MenuDrawDeleteConfirm(MENU *menu) {
   DrawMenuEntryEx(menu, apitxt_NO, (u8)MenuA);
 }
 
-void MenuText3DShadow(char *, f32, f32, f32, f32, f32, f32, u32, u32, u32, u32,
-                      u32);
+void MenuText3DShadow(char *, f32, f32, f32, f32, f32, f32, u32, u8, u8, u8,
+                      u8);
 
 extern char *apitxt_CONFIRMLOAD;
 

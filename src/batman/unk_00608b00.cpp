@@ -811,9 +811,7 @@ i32 FUN_0060a190(void *world_ptr, void *block_ptr, nuvec_s *position,
   return 0;
 }
 
-// STUB: LEGOBATMAN 0x0060a2f0
-// Loop matches; the tail does not. The ternary return is only there to give
-// `excluded` a second use, which puts it in ebp as the original does.
+// FUNCTION: LEGOBATMAN 0x0060a2f0
 i32 FUN_0060a2f0(void *world_ptr, void *block, nuvec_s *position,
                  i32 excluded) {
   WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
@@ -828,14 +826,15 @@ i32 FUN_0060a2f0(void *world_ptr, void *block, nuvec_s *position,
       continue;
     }
     other = &world->pushblocks[i];
-    if ((other->flags & 0x02000300u) == 0) {
+    if ((other->flags & 0x100u) == 0 && (other->flags & 0x200u) == 0 &&
+        (other->flags & 0x2000000u) == 0) {
       continue;
     }
     x = other->position->x - position->x;
     y = other->position->y - position->y;
     z = other->position->z - position->z;
     if (x * x + y * y + z * z <= (f64)0.0025000002f) {
-      return i == excluded ? 0 : 1;
+      return 1;
     }
   }
   return 0;
