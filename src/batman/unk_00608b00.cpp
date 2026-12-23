@@ -2,6 +2,7 @@
 // copies (the functions after them are not matched yet).
 
 #include "../gameapi/area_unk.h"
+#include "../gameapi/gameapi_types.h"
 #include "../gameapi/gameobject_unk.h"
 #include "../gameapi/gizmo_unk.h"
 #include "../nu2api/nucore/nustring.h"
@@ -44,21 +45,21 @@ struct PUSHBOUNDS {
 };
 
 typedef struct PUSHBLOCK_s {
-  f32 ground_offset; // 0x00
-  f32 ground_height; // 0x04
-  u8 pad8[4];
+  f32 ground_offset;  // 0x00
+  f32 ground_height;  // 0x04
+  f32 snap_timer;     // 0x08
   f32 settled_height; // 0x0c
   i8 terrain_info[4]; // 0x10
   union {
     i8 bytes[4];
     u32 word;
-  } extra_terrain_info;                 // 0x14
-  u32 previous_extra_terrain_info;      // 0x18
-  struct PUSHBLOCK_s *supporting_block; // 0x1c
-  u8 pad20[4];
-  nuhspecial_s special; // 0x24
-  void *pushing_object; // 0x30
-  i32 platform_id;      // 0x34
+  } extra_terrain_info;                          // 0x14
+  u32 previous_extra_terrain_info;               // 0x18
+  struct PUSHBLOCK_s *supporting_block;          // 0x1c
+  struct PUSHBLOCK_s *previous_supporting_block; // 0x20
+  nuhspecial_s special;                          // 0x24
+  void *pushing_object;                          // 0x30
+  i32 platform_id;                               // 0x34
   u8 pad38[0x40 - 0x38];
   f32 f40;                 // 0x40
   char name[0x10];         // 0x44
@@ -66,8 +67,8 @@ typedef struct PUSHBLOCK_s {
   nuvec_s *position;       // 0x58
   nuhspecial_s parts[1];   // 0x5c, num_parts of them
   u8 pad68[0x74 - 0x68];
-  nuvec_s origins[2]; // 0x74
-  u8 pad8c[0xa4 - 0x8c];
+  nuvec_s origins[2];      // 0x74
+  nuvec_s snap_origins[2]; // 0x8c, where the parts were when a snap began
   nuvec_s velocity;        // 0xa4
   nuvec_s target_velocity; // 0xb0
   nuvec_s snap_origin;     // 0xbc
@@ -76,10 +77,21 @@ typedef struct PUSHBLOCK_s {
   union {
     u32 flags; // 0xe4
     struct {
-      u32 flags_lo : 12;
+      u32 b0 : 1; // 0xe4 bit 0, pushed this frame
+      u32 b1 : 1; // pushed last frame
+      u32 b2 : 1;
+      u32 b3 : 1; // falling
+      u32 b4 : 1;
+      u32 b5 : 1;
+      u32 b6 : 1;
+      u32 b7 : 1;
+      u32 b8 : 1;
+      u32 b9 : 1;         // snapping
+      u32 b10 : 1;        // back to snap_origin
+      u32 b11 : 1;        // landed
       u32 anim_count : 3; // 0xe4 bits 12-14
-      u32 flags_mid : 3;
-      u32 visible : 1; // 0xe4 bit 18
+      u32 snap_index : 3; // 0xe4 bits 15-17
+      u32 visible : 1;    // 0xe4 bit 18
       u32 b19 : 1;
       u32 b20 : 1;
       u32 b21 : 1;
@@ -300,7 +312,7 @@ extern i32 g_unk009604b0;
 // GLOBAL: LEGOBATMAN 0x00963050
 extern u16 g_unk00963050;
 // GLOBAL: LEGOBATMAN 0x00962f84
-extern f32 g_unk00962f84;
+static f32 g_unk00962f84 = 0.01f;
 int FUN_0070f780(nuhspecial_s *sp);
 int NuSpecialGetVisibilityFn(nuhspecial_s *sp);
 extern "C" void NuVecRotateY(nuvec_s *v, nuvec_s *v0, i32 a);
@@ -870,6 +882,514 @@ void FUN_0060a3a0(Unk60a3a0 *o, i32 bit) {
   if (o->player != NULL) {
     GameCam_HitRoll();
     NewBuzz(o->player->p112c->pad0, 0.1f, 0);
+  }
+}
+
+// The object that pushes, past what GameObject_s names.
+struct PushBlockPusher {
+  u8 pad0[0x1440];
+  nuvec_s target_velocity; // 0x1440
+};
+// The playback fields of nuinstanim_s.
+struct PushBlockAnim {
+  u8 pad0[0x40];
+  f32 tfactor; // 0x40
+  u8 pad44[0x4c - 0x44];
+  f32 ltime;         // 0x4c
+  u32 flags;         // 0x50, 1 playing
+  f32 saved_tfactor; // 0x54
+};
+
+// GLOBAL: LEGOBATMAN 0x009623c8
+extern TERRSURFACE_s TerSurface[32];
+// GLOBAL: LEGOBATMAN 0x00962748
+extern TERRSURFACE_s TerLayer[17];
+// GLOBAL: LEGOBATMAN 0x00a95fe0
+extern f32 FRAMETIME;
+// GLOBAL: LEGOBATMAN 0x00960d9c
+extern i32 PushBlockHintId;
+// GLOBAL: LEGOBATMAN 0x00962f98
+static f32 g_unk00962f98 = 20.0f; // slide slow-down
+// GLOBAL: LEGOBATMAN 0x0096305c
+static f32 g_unk0096305c = 10.0f; // falling speed
+// GLOBAL: LEGOBATMAN 0x00963060
+static f32 g_unk00963060 = 1.0f; // velocity seek rate
+// GLOBAL: LEGOBATMAN 0x00963064
+static f32 g_unk00963064 = -0.001f; // ground probe offset
+// GLOBAL: LEGOBATMAN 0x00963068
+static f32 g_unk00963068 = -0.006f; // corner inset
+
+extern "C" {
+nuvec_s *NuSpecialGetDrawPos(nuhspecial_s *sp);
+void PlatOnOff(i32 index, i32 enabled);
+i32 ShadowInfo(void);
+i32 EShadowInfo(void);
+void NewTerrPlatformsOff(void);
+}
+f32 GameShadow(GameObject_s *object, nuvec_s *position, f32 probe_height,
+               i32 terrain_mask);
+f32 SeekValF(f32 current, f32 target, f32 rate);
+void GizObstacles_AddTrigger(nuvec_s *pos, i32 type);
+f32 NuSpecialGetAnimEndFrame(nuhspecial_s *special);
+void GameAudio_PlaySfx(i32 sfx, nuvec_s *position, i32 flags, i32 volume);
+i32 GameAudio_GetPlrSfxBits(void *object);
+void Hint_SetComplete(i32 id);
+void AddShoveObject(nuhspecial_s *special, i16 platform_id);
+
+// Mac: UpdatePushBlocks. Snaps, pushes, drops and animates every block.
+// STUB: LEGOBATMAN 0x0060a410
+void PushBlocks_Update(void *world_ptr, void *unused, f32 dt) {
+  // GLOBAL: LEGOBATMAN 0x0096306c
+  static f32 snap_time = 0.5f;
+  WORLDINFO_s *world = (WORLDINFO_s *)world_ptr;
+  i32 target_seen = 0;
+  f32 direction = -1.0f;
+  if (world == NULL || world->pushblock_count == 0 ||
+      world->pushblocks == NULL) {
+    return;
+  }
+  PUSHBLOCK *p;
+  i32 index;
+  f32 z;
+  f32 x;
+  i32 safe;
+  snap_time = 0.25f;
+  for (index = 0; index < world->pushblock_count; ++index) {
+    p = &world->pushblocks[index];
+    p->visible = NuSpecialGetVisibilityFn(&p->special);
+    if (p->visible == 0) {
+      continue;
+    }
+    GizObstacles_AddTrigger(p->position, 0);
+    if (p->b0 != 0 && p->b7 != 0) {
+      p->b6 = 0;
+      p->b7 = 0;
+    }
+    if (p->b7) {
+      p->b6 = 1;
+    }
+    if ((p->b8 || p->b25)) {
+      continue;
+    }
+    if (p->snap_positions != NULL) {
+      if (p->b9) {
+        if (p->snap_timer <= snap_time) {
+          f32 fraction = p->snap_timer / snap_time;
+          nuvec_s *position = p->position;
+          fraction = NuCosApprox((i32)(fraction * 16384.0 + 49152.0));
+          position->x = p->snap_origin.x + (p->snap_positions[p->snap_index].x -
+                                            p->snap_origin.x) *
+                                               fraction;
+          position->y = p->snap_origin.y + (p->snap_positions[p->snap_index].y -
+                                            p->snap_origin.y) *
+                                               fraction;
+          position->z = p->snap_origin.z + (p->snap_positions[p->snap_index].z -
+                                            p->snap_origin.z) *
+                                               fraction;
+          NuSpecialUpdate(&p->special);
+          for (i32 j = 0; j < p->num_parts; ++j) {
+            nuvec_s *translation =
+                (nuvec_s *)&NuSpecialGetInstanceMtx(&p->parts[j])->m30;
+            nuvec_s *target = &p->snap_positions[p->snap_index];
+            z = (target->z - p->snap_origins[j].z) * fraction;
+            x = (target->x - p->snap_origins[j].x) * fraction;
+            translation->x = x + p->snap_origins[j].x;
+            translation->z = p->snap_origins[j].z + z;
+            NuSpecialUpdate(&p->parts[j]);
+          }
+          p->snap_timer += FRAMETIME;
+          continue;
+        }
+        FUN_0060a3a0((Unk60a3a0 *)p, p->snap_index);
+      } else {
+        for (i32 j = 1; j < (i32)p->anim_count; ++j) {
+          nuvec_s *position = p->position;
+          x = p->snap_positions[j].x - position->x;
+          f32 y = p->snap_positions[j].y - position->y;
+          z = p->snap_positions[j].z - position->z;
+          f32 y_squared = y * y;
+          if (!((f64)x * x + y_squared + (f64)z * z < (f64)p->f40 * p->f40)) {
+            continue;
+          }
+          if (FUN_0060a2f0(world, p, &p->snap_positions[j], index) != 0) {
+            continue;
+          }
+          target_seen = 1;
+          if (p->b28 ||
+              FUN_0060a190(world, p, &p->snap_positions[j], index) != 0) {
+            continue;
+          }
+          p->b9 = 1;
+          if ((p->flags & 0x20000000u) != 0) {
+            p->b28 = 1;
+          }
+          p->snap_origin.x = position->x;
+          p->snap_origin.z = position->z;
+          for (i32 k = 0; k < p->num_parts; ++k) {
+            p->snap_origins[k] = *NuSpecialGetDrawPos(&p->parts[k]);
+          }
+          p->snap_index = j;
+          p->snap_timer = FRAMETIME;
+          break;
+        }
+        if (target_seen == 0) {
+          if (p->b29) {
+            p->b28 = 0;
+            p->snap_index = 0;
+          }
+          if (!p->b30) {
+            p->complete = 0;
+          }
+        }
+      }
+    }
+    nuvec_s *position = p->position;
+    if (p->b6 == 0 &&
+        ((p->b1 && p->b0 == 0) || p->snap_origin.x != position->x ||
+         p->snap_origin.z != position->z)) {
+      p->velocity.x = p->velocity.z = p->target_velocity.x =
+          p->target_velocity.z = 0.0f;
+    }
+    if (p->b0 == 0 && !p->b3 && p->b6 == 0) {
+      continue;
+    }
+    if (p->b0 != 0 || p->b6 != 0) {
+      u32 surface = p->terrain_info[0];
+      if (p->terrain_info[1] == surface && p->terrain_info[2] == surface &&
+          p->terrain_info[3] == surface) {
+        if (surface <= 31 && (TerSurface[surface].flags & 0x20000) != 0) {
+          p->b6 = 1;
+        } else {
+          p->b6 = 0;
+        }
+      }
+      if (p->pushing_object != NULL) {
+        PushBlockPusher *pusher = (PushBlockPusher *)p->pushing_object;
+        if (!p->b6) {
+          p->target_velocity.x = p->target_velocity.z = 0.0f;
+        }
+        if (PushblocksFabs(pusher->target_velocity.x) >
+            PushblocksFabs(pusher->target_velocity.z)) {
+          p->target_velocity.x = FRAMETIME * pusher->target_velocity.x;
+          p->target_velocity.z = p->velocity.z = 0.0f;
+          direction = p->target_velocity.x < 0.0f ? -1.0f : 1.0f;
+        } else {
+          p->target_velocity.x = p->velocity.x = 0.0f;
+          p->target_velocity.z = FRAMETIME * pusher->target_velocity.z;
+          direction = p->target_velocity.z < 0.0f ? -1.0f : 1.0f;
+        }
+      } else {
+        i8 type = p->terrain_info[0];
+        if (type == p->terrain_info[1] && type == p->terrain_info[2] &&
+            type == p->terrain_info[3]) {
+          f32 rate = TerSurface[type].f0 * g_unk00962f98;
+          p->target_velocity.x = SeekValF(p->target_velocity.x, 0.0f, rate);
+          p->target_velocity.z = SeekValF(p->target_velocity.z, 0.0f, rate);
+        } else {
+          p->velocity.z = p->target_velocity.z = p->velocity.x =
+              p->target_velocity.x = 0.0f;
+        }
+      }
+      f32 seek = g_unk00963060;
+      p->velocity.x = SeekValF(p->velocity.x, p->target_velocity.x, seek);
+      p->velocity.z = SeekValF(p->velocity.z, p->target_velocity.z, seek);
+      f32 stop_speed = (30.0 / (1.0 / (f64)FRAMETIME)) * (f64)0.00001f;
+      if (p->velocity.x == 0.0f) {
+        if (PushblocksFabs(p->velocity.z) <= stop_speed) {
+          p->target_velocity.z = p->velocity.z = 0.0f;
+          p->b6 = 0;
+          p->b7 = 0;
+        }
+      } else {
+        if (PushblocksFabs(p->velocity.x) <= stop_speed) {
+          p->target_velocity.x = p->velocity.x = 0.0f;
+          p->b6 = 0;
+          p->b7 = 0;
+        }
+      }
+    }
+    if (p->b3) {
+      p->target_velocity.x = 0.0f;
+      p->target_velocity.y = g_unk0096305c * FRAMETIME;
+      p->velocity.x = p->target_velocity.z = 0.0f;
+      p->velocity.y =
+          SeekValF(p->velocity.y, p->target_velocity.y, g_unk00963060);
+      p->velocity.z = 0.0f;
+    } else {
+      p->target_velocity.y = 0.0f;
+    }
+  }
+  for (index = 0; index < world->pushblock_count; ++index) {
+    p = &world->pushblocks[index];
+    if (!p->visible || (p->b8 || p->b25 || p->b26)) {
+      continue;
+    }
+    if ((p->b0 || p->b3 || p->b5 || p->b6)) {
+      FUN_00609cc0(world, p, index, &p->velocity);
+    }
+    for (i32 j = 0; j < p->num_parts; ++j) {
+      nuvec_s *part = NuSpecialGetDrawPos(&p->parts[j]);
+      nuvec_s position = *p->position;
+      part->x = p->origins[j].x + position.x;
+      part->y = p->origins[j].y + position.y;
+      part->z = p->origins[j].z + position.z;
+    }
+  }
+  for (index = 0; index < world->pushblock_count; ++index) {
+    p = &world->pushblocks[index];
+    if (!p->visible || p->b25) {
+      continue;
+    }
+    if (NuSpecialGetVisibilityFn(&p->special) == 0 ||
+        !p->b0 && !p->b2 && !p->b3 && !p->b6) {
+      continue;
+    }
+    f32 left = PushblocksFabs(p->bounds.min.x) + g_unk00963068;
+    f32 right = PushblocksFabs(p->bounds.max.x) + g_unk00963068;
+    f32 back = PushblocksFabs(p->bounds.min.z) + g_unk00963068;
+    f32 front = PushblocksFabs(p->bounds.max.z) + g_unk00963068;
+    nuvec_s corners[4];
+    corners[1] = corners[2] = corners[3] = corners[0] = *p->position;
+    corners[0].y =
+        (corners[0].y - PushblocksFabs(p->bounds.min.y)) - g_unk00963064;
+    corners[1].y = corners[2].y = corners[3].y = corners[0].y;
+    for (i32 j = 0; j < 4; ++j) {
+      corners[j].y += 0.025f;
+    }
+    corners[0].x -= left;
+    corners[0].z -= back;
+    corners[1].x += right;
+    corners[1].z = corners[1].z - back;
+    corners[2].x += right;
+    corners[2].z += front;
+    corners[3].x -= left;
+    corners[3].z += front;
+    PlatOnOff(p->platform_id, 0);
+    bool platforms_off =
+        p->supporting_block != NULL || p->previous_supporting_block != NULL;
+    f32 heights[4];
+    if (!platforms_off) {
+      heights[0] = GameShadow(NULL, &corners[0], 0.1f, -1);
+      p->terrain_info[0] = (i8)ShadowInfo();
+      p->extra_terrain_info.bytes[0] = (i8)EShadowInfo();
+      heights[1] = GameShadow(NULL, &corners[1], 0.1f, -1);
+      p->terrain_info[1] = (i8)ShadowInfo();
+      p->extra_terrain_info.bytes[1] = (i8)EShadowInfo();
+      heights[2] = GameShadow(NULL, &corners[2], 0.1f, -1);
+      p->terrain_info[2] = (i8)ShadowInfo();
+      p->extra_terrain_info.bytes[2] = (i8)EShadowInfo();
+      heights[3] = GameShadow(NULL, &corners[3], 0.1f, -1);
+    } else {
+      NewTerrPlatformsOff();
+      heights[0] = GameShadow(NULL, &corners[0], 0.1f, -1);
+      p->terrain_info[0] = (i8)ShadowInfo();
+      p->extra_terrain_info.bytes[0] = (i8)EShadowInfo();
+      NewTerrPlatformsOff();
+      heights[1] = GameShadow(NULL, &corners[1], 0.1f, -1);
+      p->terrain_info[1] = (i8)ShadowInfo();
+      p->extra_terrain_info.bytes[1] = (i8)EShadowInfo();
+      NewTerrPlatformsOff();
+      heights[2] = GameShadow(NULL, &corners[2], 0.1f, -1);
+      p->terrain_info[2] = (i8)ShadowInfo();
+      p->extra_terrain_info.bytes[2] = (i8)EShadowInfo();
+      NewTerrPlatformsOff();
+      heights[3] = GameShadow(NULL, &corners[3], 0.1f, -1);
+    }
+    p->terrain_info[3] = (i8)ShadowInfo();
+    p->extra_terrain_info.bytes[3] = (i8)EShadowInfo();
+    PlatOnOff(p->platform_id, 1);
+    FUN_006096c0(world, p, index, &p->supporting_block);
+    PUSHBLOCK *below = p->supporting_block;
+    if (below != NULL || p->previous_supporting_block != NULL) {
+      p->previous_supporting_block = below;
+      f32 support[4];
+      FUN_00609f20(world, p, corners, support);
+      for (i32 j = 0; j < 4; ++j) {
+        if (support[j] != -10000.0f) {
+          heights[j] = support[j];
+        }
+      }
+    } else {
+      p->previous_supporting_block = NULL;
+    }
+    nuvec_s *position = p->position;
+    f32 ground = p->ground_height;
+    if ((heights[0] < ground - g_unk00962f84 &&
+         heights[1] < ground - g_unk00962f84 &&
+         heights[2] < ground - g_unk00962f84 &&
+         heights[3] < ground - g_unk00962f84) ||
+        (heights[0] > ground + g_unk00962f84 &&
+         heights[1] > ground + g_unk00962f84 &&
+         heights[2] > ground + g_unk00962f84 &&
+         heights[3] > ground + g_unk00962f84)) {
+      f32 height =
+          ((heights[0] + heights[1]) + heights[2] + heights[3]) * 0.25 +
+          g_unk00962f84;
+      p->ground_height = height;
+      p->ground_offset = (position->y + p->bounds.min.y) - height;
+      p->b3 = 1;
+    }
+    if (below != NULL) {
+      p->ground_height = below->bounds.max.y + position->y;
+      p->ground_offset = (p->bounds.min.y + position->y) - p->ground_height;
+    }
+    if (p->ground_offset > g_unk00962f84 + 0.0) {
+      p->b3 = 1;
+    } else if (p->b3) {
+      p->settled_height = p->ground_height;
+      p->b3 = 0;
+      p->b11 = 1;
+    }
+    safe = 0;
+    for (i32 j = 0; j < 4; ++j) {
+      if (p->extra_terrain_info.bytes[j] >= 0 &&
+          p->extra_terrain_info.bytes[j] < 17 &&
+          (TerLayer[p->extra_terrain_info.bytes[j]].flags & 0x20000) != 0) {
+        ++safe;
+      }
+    }
+    if (safe < 4) {
+      p->b10 = 1;
+    }
+  }
+  for (index = 0; index < world->pushblock_count; ++index) {
+    p = &world->pushblocks[index];
+    if (p->c1) {
+      continue;
+    }
+    i32 playing;
+    if ((p->c3 && p->b0 && !p->b10) || p->c0 || (p->c2 && p->complete != 0)) {
+      playing = 1;
+    } else {
+      playing = 0;
+    }
+    for (i32 j = 0; j < p->num_parts; ++j) {
+      PushBlockAnim *anim = (PushBlockAnim *)NuSpecialGetInstAnim(&p->parts[j]);
+      if (anim != NULL) {
+        if (playing) {
+          f32 end = NuSpecialGetAnimEndFrame(&p->parts[j]);
+          f32 speed = direction;
+          if (p->c0) {
+            if (p->b31) {
+              speed = -1.0f;
+            } else {
+              speed = 1.0f;
+            }
+          } else if (speed < 0.0f) {
+            if (p->b31) {
+              speed = 1.0f;
+            }
+          } else if (p->b31) {
+            speed = -1.0f;
+          }
+          if (speed < 0.0f) {
+            if (anim->ltime <= 1.0f) {
+              anim->ltime = end;
+            }
+          } else {
+            if (anim->ltime >= end) {
+              anim->ltime = 1.0f;
+            }
+          }
+          anim->flags |= 1;
+          anim->tfactor = anim->saved_tfactor * p->fe0 * speed;
+        } else {
+          anim->flags &= ~1;
+          anim->tfactor = 0.0f;
+        }
+      }
+    }
+  }
+  for (index = 0; index < world->pushblock_count; ++index) {
+    p = &world->pushblocks[index];
+    if (!p->visible || (p->b8 || p->b25)) {
+      continue;
+    }
+    if (!p->b10 && p->b0) {
+      GameAudio_PlaySfx(0x6a, p->position,
+                        GameAudio_GetPlrSfxBits(p->pushing_object), 0);
+    }
+    const u32 snapped = p->b10;
+    if (snapped != 0 || p->b11) {
+      nuvec_s *position = p->position;
+      if (snapped != 0) {
+        position->x = p->snap_origin.x;
+        position->z = p->snap_origin.z;
+        p->extra_terrain_info.word = p->previous_extra_terrain_info;
+        p->b6 = 0;
+        p->b7 = 0;
+        p->velocity.z = p->velocity.x = p->target_velocity.z =
+            p->target_velocity.x = 0.0f;
+        NuSpecialUpdate(&p->special);
+        for (i32 j = 0; j < p->num_parts; ++j) {
+          if (NuSpecialExistsFn(&p->parts[j]) != 0) {
+            nuvec_s *translation =
+                (nuvec_s *)&NuSpecialGetInstanceMtx(&p->parts[j])->m30;
+            if (translation != NULL) {
+              translation->x = p->origins[j].x + p->position->x;
+              translation->z = p->position->z + p->origins[j].z;
+              NuSpecialUpdate(&p->parts[j]);
+            }
+          }
+        }
+        p->b0 = 0;
+        p->b10 = 0;
+      }
+      if (p->b11) {
+        p->velocity.y = p->target_velocity.y = 0.0f;
+        p->b3 = 0;
+        p->b11 = 0;
+        f32 settled = p->settled_height;
+        p->ground_height = settled;
+        f32 settled_y = settled - p->bounds.min.y;
+        position->y = settled_y;
+        p->ground_offset = (settled_y + p->bounds.min.y) - p->ground_height;
+        NuSpecialUpdate(&p->special);
+      }
+    } else if (p->b0) {
+      if (!p->b1 && p->pushing_object != NULL) {
+        GameAudio_PlaySfx(0x69, &((GameObject_s *)p->pushing_object)->v80,
+                          GameAudio_GetPlrSfxBits(p->pushing_object), 0);
+      }
+      if (PushBlockHintId != -1 && p->pushing_object != NULL &&
+          (((GameObject_s *)p->pushing_object)->flags1fc & 1) != 0 &&
+          (((GameObject_s *)p->pushing_object)->flags1fc & 0x80) != 0) {
+        Hint_SetComplete(PushBlockHintId);
+      }
+    }
+  }
+  for (index = 0; index < world->pushblock_count; ++index) {
+    p = &world->pushblocks[index];
+    if (!p->visible) {
+      continue;
+    }
+    if (p->pushing_object != NULL) {
+      if (p->platform_id != -1 && (p->b0 || p->b3)) {
+        ((GameObject_s *)p->pushing_object)->flags1410 |= 0x10;
+        AddShoveObject(&p->special, (i16)p->platform_id);
+      } else {
+        ((GameObject_s *)p->pushing_object)->flags1410 &= ~0x10;
+      }
+    }
+    if (!p->b5 && !p->b9) {
+      safe = 0;
+      for (i32 j = 0; j < 4; ++j) {
+        if (p->extra_terrain_info.bytes[j] >= 0 &&
+            p->extra_terrain_info.bytes[j] < 17 &&
+            (TerLayer[p->extra_terrain_info.bytes[j]].flags & 0x20000) != 0) {
+          ++safe;
+        }
+      }
+      if (safe == 4) {
+        p->previous_extra_terrain_info = p->extra_terrain_info.word;
+        p->snap_origin = *p->position;
+      }
+    }
+    p->b1 = p->b0;
+    p->b4 = p->b3;
+    p->b0 = 0;
+    p->b2 = 0;
+    p->pushing_object = NULL;
   }
 }
 
