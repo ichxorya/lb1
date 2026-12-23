@@ -2549,19 +2549,14 @@ void Bolts_Update(BTWorld_s *world) {
   }
 }
 
-// STUB: LEGOBATMAN 0x005ecdc0
+// FUNCTION: LEGOBATMAN 0x005ecdc0
 void Bolt_Shoot(BoltObj_s *object, i32 type_id, i32 fire_flags) {
   i32 bolts[5];
-  i32 bolt_count;
-  i32 used_locator;
-  u32 used_locators;
-  i32 sound_count;
-  BoltTypeKw_s *type;
-  bolt_count = 0;
-  sound_count = 0;
-  used_locator = 0;
-  used_locators = 0;
-  type = BoltType_FindByID(type_id, WORLD);
+  i32 bolt_count = 0;
+  i32 used_locator = 0;
+  u32 used_locators = 0;
+  BoltTypeKw_s *type = BoltType_FindByID(type_id, WORLD);
+  i32 sound_count = 0;
   unsigned __int64 flags = type->flags;
   f32 speed = type->speed;
   f32 duration = type->duration;
@@ -2578,7 +2573,7 @@ void Bolt_Shoot(BoltObj_s *object, i32 type_id, i32 fire_flags) {
   i16 sounds[8];
   NUVEC sound_positions[8];
   i32 index;
-  i32 heading;
+  u16 heading;
 
   if (object->flags_1fc & 0x80) {
     flags |= 0x20;
@@ -2591,7 +2586,7 @@ void Bolt_Shoot(BoltObj_s *object, i32 type_id, i32 fire_flags) {
     flags |= 0x40;
   aimed_position = object->attack_target_position;
   BoltSys->shoot_origin(object, &origin);
-  heading = (u16)BoltSys->shoot_direction(object, &direction, type);
+  heading = BoltSys->shoot_direction(object, &direction, type);
   if ((i8)object->character_context != -1 &&
       object->context_animation != 0xffff) {
     u32 anim_flags = g_unk00a94780[(i16)object->context_animation].flags;
@@ -2673,6 +2668,7 @@ void Bolt_Shoot(BoltObj_s *object, i32 type_id, i32 fire_flags) {
         if (index != 0 && (fire_flags != 2 || used_locator != 0))
           continue;
         shot_position = &object->hand_position;
+        used_locator = 1;
       } else {
         locator = object->char_data->game_character->weapon_shoot_joints[index];
         if (locator == -1 || object->model->points_of_interest[locator] == NULL)
@@ -2681,10 +2677,10 @@ void Bolt_Shoot(BoltObj_s *object, i32 type_id, i32 fire_flags) {
           continue;
         if (used_locators & (1 << locator))
           continue;
-        used_locators |= 1 << locator;
         shot_position = (NUVEC *)&object->locator_matrices[locator].m30;
+        used_locators |= 1 << locator;
+        used_locator = 1;
       }
-      used_locator = 1;
       if (shot_position == NULL)
         continue;
     }
