@@ -81,28 +81,6 @@ int NuSpecialFind(nugscn_s *scene, nuhspecial_s *out, char *name) {
 
 extern int special_debug;
 void FUN_006fced0(...);
-// FUNCTION: LEGOBATMAN 0x0070f0a0
-static int NuSpecialFindMulti(nuhspecial_s *dest, nugscn_s *scene,
-                              char *pattern, int capacity, int flags) {
-  int count = 0;
-  int index = 0;
-  NUDISPLAYSPECIAL *special = scene->display_list->specials;
-  for (; index < scene->display_list->nspecials; index++, special++) {
-    if (NuStrIStr(special->name, pattern) != NULL) {
-      dest->scene = scene;
-      dest->display_special = special;
-      dest->special = NULL;
-      count++;
-      dest++;
-      if (count >= capacity)
-        return count;
-    }
-  }
-  if (flags != 0 && special_debug != 0)
-    FUN_006fced0(pattern);
-  return count;
-}
-
 extern "C" int NuStrICmpWC(const char *pattern, const char *name,
                            const char *wildcards);
 
@@ -138,18 +116,77 @@ static int NuSpecialFindMultiWC(nuhspecial_s *dest, nugscn_s *scene,
     FUN_006fced0(pattern);
   return count;
 }
-// Keeps NuSpecialFindMultiWC alive and static until its caller (0x0070efa0)
-// is in this file.
-int Unk_InlineUser_0070eee0(nuhspecial_s *dest, nugscn_s *scene,
-                            char (*wildcards)[20], char *pattern, int capacity,
-                            int flags) {
-  return NuSpecialFindMultiWC(dest, scene, wildcards, pattern, capacity, flags);
+// FUNCTION: LEGOBATMAN 0x0070efa0
+int NuSpecialFindWildcards(nugscn_s *scene, nuhspecial_s *dest,
+                           char (*wildcards)[20], char *pattern, int capacity,
+                           int flags) {
+  int count;
+  NUDISPLAYSPECIAL *display_special = NULL;
+  if (scene != NULL) {
+    nuspecial_s *special;
+    int index;
+    if (scene->display_list != NULL)
+      return NuSpecialFindMultiWC(dest, scene, wildcards, pattern, capacity,
+                                  flags);
+    special = scene->specials;
+    count = 0;
+    for (index = 0; index < scene->numspecial;
+         ++index, ++special, ++display_special) {
+      int result;
+      if (wildcards != NULL) {
+        result = NuStrICmpWC(pattern, special->name, *wildcards);
+      } else {
+        result = NuStrICmpWC(pattern, special->name, NULL);
+      }
+      if (result == 0) {
+        if (dest != NULL) {
+          dest->scene = scene;
+          dest->special = special;
+          dest->display_special =
+              scene->display_list != NULL ? display_special : NULL;
+          ++dest;
+        }
+        if (wildcards != NULL) {
+          ++wildcards;
+        }
+        if (++count >= capacity)
+          return count;
+      }
+    }
+    if (flags != 0 && special_debug != 0)
+      FUN_006fced0(pattern);
+    return count;
+  }
+  FUN_006fced0();
+  return 0;
 }
 
-// STUB: LEGOBATMAN 0x0070f130
+// FUNCTION: LEGOBATMAN 0x0070f0a0
+static int NuSpecialFindMulti(nuhspecial_s *dest, nugscn_s *scene,
+                              char *pattern, int capacity, int flags) {
+  int count = 0;
+  int index = 0;
+  NUDISPLAYSPECIAL *special = scene->display_list->specials;
+  for (; index < scene->display_list->nspecials; index++, special++) {
+    if (NuStrIStr(special->name, pattern) != NULL) {
+      dest->scene = scene;
+      dest->display_special = special;
+      dest->special = NULL;
+      count++;
+      dest++;
+      if (count >= capacity)
+        return count;
+    }
+  }
+  if (flags != 0 && special_debug != 0)
+    FUN_006fced0(pattern);
+  return count;
+}
+
+// FUNCTION: LEGOBATMAN 0x0070f130
 int NuSpecialFindSubstr(nugscn_s *scene, nuhspecial_s *dest, char *pattern,
                         int capacity, int flags) {
-  int count = 0;
+  int count;
   NUDISPLAYSPECIAL *display_special = NULL;
   if (scene != NULL) {
     nuspecial_s *special;
@@ -157,16 +194,16 @@ int NuSpecialFindSubstr(nugscn_s *scene, nuhspecial_s *dest, char *pattern,
     if (scene->display_list != NULL)
       return NuSpecialFindMulti(dest, scene, pattern, capacity, flags);
     special = scene->specials;
+    count = 0;
     for (index = 0; index < scene->numspecial;
-         index++, special++, display_special++) {
+         ++index, ++special, ++display_special) {
       if (NuStrIStr(special->name, pattern) != NULL) {
         dest->scene = scene;
         dest->special = special;
         dest->display_special =
             scene->display_list != NULL ? display_special : NULL;
-        count++;
-        dest++;
-        if (count >= capacity)
+        ++dest;
+        if (++count >= capacity)
           return count;
       }
     }
@@ -1187,63 +1224,58 @@ extern u8 g_unk029f3f38;
 extern f32 g_NuSpecialF_009a6dc8;
 u16 NuQFntEncodeUnicodeChar(VUFNT *font, u16 character);
 
-// STUB: LEGOBATMAN 0x007105a0
+// FUNCTION: LEGOBATMAN 0x007105a0
 f32 NuQFntStringWidthUnk(QFntViewUnk *font, u16 *str) {
-  f32 zero;
-  f32 sum;
-  f32 w;
+  VUFNT *vufnt;
+  f32 length;
+  f32 x_scale;
   u16 c;
+  f32 width;
   if (font == NULL) {
     font = g_unk029f3f30;
     if (font == NULL) {
       return 0.0f;
     }
   }
-  zero = 0.0f;
-  sum = *font->x_scale;
-  c = *str;
-  if (c != 0) {
-    do {
-      i32 ch = c;
-      str++;
-      switch (ch) {
-      case 0x20:
-        if (g_unk029f3f2c == 0.0f) {
-          w = g_unk029f3f2c;
-        } else {
-          w = font->glyphs[ch].width;
-        }
-        break;
-      case 0x30:
-      case 0x31:
-      case 0x32:
-      case 0x33:
-      case 0x34:
-      case 0x35:
-      case 0x36:
-      case 0x37:
-      case 0x38:
-      case 0x39:
-        if (g_unk029f3f38 & 1) {
-          w = font->glyphs[NuQFntEncodeUnicodeChar((VUFNT *)font, '0')].width;
-        } else {
-          w = font->glyphs[ch].width;
-        }
-        break;
-      case 0xffff:
-        w = zero;
-        break;
-      default:
-        w = font->glyphs[ch].width;
+  vufnt = (VUFNT *)font;
+  length = 0.0f;
+  x_scale = *vufnt->x_scale;
+  while (*str != 0) {
+    c = *str++;
+    switch (c) {
+    case ' ':
+      if (g_unk029f3f2c != 0.0f) {
+        width = g_unk029f3f2c;
         break;
       }
-      c = *str;
-      w += font->spacing;
-      f32 sp = font->spacing;
-      sum = w + sp + sum;
-    } while (c != 0);
+      width = vufnt->glyphs[c].width;
+      break;
+    case '0':
+    case '1':
+    case '2':
+    case '3':
+    case '4':
+    case '5':
+    case '6':
+    case '7':
+    case '8':
+    case '9':
+      if ((g_unk029f3f38 & 1) != 0) {
+        width = vufnt->glyphs[NuQFntEncodeUnicodeChar(vufnt, '0')].width;
+      } else {
+        width = vufnt->glyphs[c].width;
+      }
+      break;
+    case 0xffff:
+      width = 0.0f;
+      break;
+    default:
+      width = vufnt->glyphs[c].width;
+      break;
+    }
+    length += width + vufnt->ic_gap;
   }
-  return g_NuSpecialF_009a6dc8 * zero * sum;
+  return length * g_NuSpecialF_009a6dc8 * x_scale;
 }
 
 struct QFntUtf8Unk {
@@ -1258,34 +1290,36 @@ struct QFntUtf8Unk {
   VUCHARIDX *unicode_map; // 0x38
 };
 
-// STUB: LEGOBATMAN 0x007106b0
+// FUNCTION: LEGOBATMAN 0x007106b0
 f32 NuQFntStringWidthUTF8Unk(QFntUtf8Unk *font, char *str) {
-  f32 scale;
-  f32 sum;
-  f32 w;
-  u16 c;
-  u16 idx;
+  VUFNT *vufnt;
+  f32 length;
+  f32 x_scale;
   if (font == NULL) {
     font = (QFntUtf8Unk *)g_unk029f3f30;
     if (font == NULL) {
       return 0.0f;
     }
   }
-  sum = 0.0f;
-  scale = *font->x_scale;
+  vufnt = (VUFNT *)font;
+  length = 0.0f;
+  x_scale = *vufnt->x_scale;
   while (*str != 0) {
+    u16 c;
+    u16 idx;
+    f32 w;
     str = (char *)NuUnicodeCharFromUTF8(&c, (u8 *)str);
-    idx = UnicodeToIndexFast(font->unicode_map, font->unicode_count, c);
+    idx = NuQFntEncodeUnicodeChar(vufnt, c);
     if (idx == 0xffff) {
-      idx = NuQFntEncodeUnicodeChar((VUFNT *)font, '?');
+      idx = NuQFntEncodeUnicodeChar(vufnt, '?');
     }
     switch (c) {
     case 0x20:
       if (g_unk029f3f2c != 0.0f) {
         w = g_unk029f3f2c;
-      } else {
-        w = font->glyphs[idx].width;
+        break;
       }
+      w = vufnt->glyphs[idx].width;
       break;
     case 0x30:
     case 0x31:
@@ -1297,19 +1331,20 @@ f32 NuQFntStringWidthUTF8Unk(QFntUtf8Unk *font, char *str) {
     case 0x37:
     case 0x38:
     case 0x39:
-      if (g_unk029f3f38 & 1) {
-        w = font->glyphs[NuQFntEncodeUnicodeChar((VUFNT *)font, '0')].width;
+      if ((g_unk029f3f38 & 1) != 0) {
+        idx = NuQFntEncodeUnicodeChar(vufnt, '0');
+        w = vufnt->glyphs[idx].width;
       } else {
-        w = font->glyphs[idx].width;
+        w = vufnt->glyphs[idx].width;
       }
       break;
     default:
-      w = font->glyphs[idx].width;
+      w = vufnt->glyphs[idx].width;
       break;
     }
-    sum = font->spacing + (w + sum);
+    length += w + vufnt->ic_gap;
   }
-  return g_NuSpecialF_009a6dc8 * sum * scale;
+  return length * g_NuSpecialF_009a6dc8 * x_scale;
 }
 
 // from saga-pc nu2api/nu3d_includes.cpp
