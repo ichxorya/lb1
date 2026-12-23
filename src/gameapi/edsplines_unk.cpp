@@ -4,15 +4,7 @@
 #include <stddef.h>
 #include <string.h>
 
-// STUB: LEGOBATMAN 0x005b0510
-// nearest-point search over a spline, same arguments as 0x5b0690 (pos,
-// SPLINEPOS_s *, spline, looping, i16, i16); not attempted. Not
-// InitSplinePosition (that is 0x5b2c20, utilities_unk.cpp).
-#if 0
-void Unk005b0510(nuvec_s *pos, SPLINEPOS_s *position, nugspline_s *spline,
-                 i32 looping, i16 first, i16 last) {}
-#endif
-
+#include "../nu2api/numath/nuinline_unk.h"
 #include "../nu2api/numath/nuvec.h"
 typedef nuvec_s NUVEC;
 typedef struct nugspline_s {
@@ -40,14 +32,86 @@ f32 XZLinesClosest(NUVEC *a0, NUVEC *a1, NUVEC *b0, NUVEC *b1, f32 *ta,
                    f32 *tb);
 void MoveSplinePosition(SPLINEPOS_s *position, f32 distance);
 f32 NuVecDist(nuvec_s *v0, nuvec_s *v1, nuvec_s *d);
+float NuVecDistSqr(nuvec_s *a, nuvec_s *b, nuvec_s *d);
 
-// STUB: LEGOBATMAN 0x005b0690
+// Nearest control point of a spline to a position.
+// FUNCTION: LEGOBATMAN 0x005b0510
+void Unk005b0510(nuvec_s *origin, SPLINEPOS_s *result, nugspline_s *spline,
+                 i32 looping, i16 first_point, i16 last_point) {
+  f32 nearest = g_unk00851344;
+  i32 logical_count;
+  i32 index;
+  i32 stride;
+  NUVEC *point;
+  NUVEC *current;
+  NUVEC *next;
+  NUVEC offset;
+
+  if (result == NULL) {
+    return;
+  }
+  memset(result, 0, sizeof(*result));
+  if (origin == NULL || spline == NULL || spline->length <= 1) {
+    return;
+  }
+  result->spline = spline;
+  result->looping = (u8)looping;
+  logical_count = result->looping ? spline->length + 1 : spline->length;
+  if (first_point >= 0) {
+    index = first_point;
+    if (index >= logical_count) {
+      return;
+    }
+  } else {
+    index = 0;
+  }
+  if (last_point < 0) {
+    last_point = spline->length;
+  } else if (last_point > spline->length) {
+    last_point = spline->length;
+  }
+  point = (NUVEC *)((u8 *)spline->pts + index * spline->pt_size);
+  do {
+    f32 distance = NuVecDistSqr(origin, point, &offset);
+    if (distance < nearest) {
+      nearest = distance;
+      result->segment = (i16)index;
+    }
+    point = (NUVEC *)((u8 *)point + result->spline->pt_size);
+    index++;
+  } while (index < last_point);
+
+  spline = result->spline;
+  stride = spline->pt_size;
+  current = (NUVEC *)((u8 *)spline->pts + result->segment * stride);
+  next = (NUVEC *)((u8 *)spline->pts +
+                   ((result->segment + 1) % spline->length) * stride);
+  result->distance = 0.0f;
+  result->segment_length = NuVecDist(next, current, &offset);
+  result->position = *current;
+  result->along =
+      (NuFdiv(result->distance, result->segment_length) + result->segment) /
+      (logical_count - 1);
+}
+
+// FUNCTION: LEGOBATMAN 0x005b0690
 void GetNearestSplinePos(nugspline_s *sa, i32 loop_a, SPLINEPOS_s *pa,
                          nugspline_s *sb, i32 loop_b, SPLINEPOS_s *pb) {
-  f32 best = g_unk00851344;
-  i32 i, j, count_a, count_b;
-  NUVEC tmp;
-  f32 ta, tb;
+  f32 closest = g_unk00851344;
+  i32 first_count;
+  i32 second_count;
+  i32 i;
+  i32 j;
+  i32 first_segment;
+  i32 second_segment;
+  NUVEC *first_start;
+  NUVEC *first_end;
+  NUVEC *second_start;
+  NUVEC *second_end;
+  f32 distance;
+  f32 first_fraction;
+  f32 second_fraction;
+  NUVEC direction;
 
   memset(pa, 0, sizeof(*pa));
   memset(pb, 0, sizeof(*pb));
@@ -58,41 +122,44 @@ void GetNearestSplinePos(nugspline_s *sa, i32 loop_a, SPLINEPOS_s *pa,
   if (sa == NULL || sb == NULL || sa->length == 0 || sb->length == 0) {
     return;
   }
-  count_a = sa->length;
+  first_count = sa->length;
   if (loop_a) {
-    count_a++;
+    first_count++;
   }
-  count_b = sb->length;
+  second_count = sb->length;
   if (loop_b) {
-    count_b++;
+    second_count++;
   }
-  for (i = 0; i < count_a - 1; i++) {
-    i32 ia = i % sa->length;
-    NUVEC *a0 = &sa->pts[ia];
-    NUVEC *a1 = &sa->pts[(i + 1) % sa->length];
-    for (j = 0; j < count_b; j++) {
-      i32 k = j % sb->length;
-      NUVEC *b0 = &sb->pts[k];
-      NUVEC *b1 = &sb->pts[(j + 1) % sb->length];
-      f32 d = XZLinesClosest(a0, a1, b0, b1, &ta, &tb);
-      if (d < best) {
-        best = d;
-        pa->segment = (i16)ia;
-        pa->distance = ta;
-        pb->segment = (i16)k;
-        pb->distance = tb;
-        if (best == 0.0f) {
+  for (i = 0; i < first_count - 1; ++i) {
+    first_segment = i % sa->length;
+    first_start = &sa->pts[first_segment];
+    first_end = &sa->pts[(i + 1) % sa->length];
+    for (j = 0; j < second_count; ++j) {
+      second_segment = j % sb->length;
+      second_start = &sb->pts[second_segment];
+      second_end = &sb->pts[(j + 1) % sb->length];
+      distance = XZLinesClosest(first_start, first_end, second_start,
+                                second_end, &first_fraction, &second_fraction);
+      if (distance < closest) {
+        closest = distance;
+        pa->segment = (i16)first_segment;
+        pa->distance = first_fraction;
+        pb->segment = (i16)second_segment;
+        pb->distance = second_fraction;
+        if (distance == 0.0f) {
           break;
         }
       }
     }
   }
-  pa->segment_length = NuVecDist(&sa->pts[(pa->segment + 1) % sa->length],
-                                 &sa->pts[pa->segment], &tmp);
+  first_start = &sa->pts[pa->segment];
+  first_end = &sa->pts[(pa->segment + 1) % sa->length];
+  pa->segment_length = NuVecDist(first_end, first_start, &direction);
   pa->distance *= pa->segment_length;
   MoveSplinePosition(pa, g_unk0085eab8);
-  pb->segment_length = NuVecDist(&sb->pts[(pb->segment + 1) % sb->length],
-                                 &sb->pts[pb->segment], &tmp);
+  second_start = &sb->pts[pb->segment];
+  second_end = &sb->pts[(pb->segment + 1) % sb->length];
+  pb->segment_length = NuVecDist(second_end, second_start, &direction);
   pb->distance *= pb->segment_length;
   MoveSplinePosition(pb, g_unk0085eab8);
 }
