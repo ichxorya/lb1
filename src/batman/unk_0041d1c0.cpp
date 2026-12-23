@@ -2210,9 +2210,11 @@ void FUN_004208f0(GameObject_s *obj) {
             (object->velocity.x != 0.0f || object->velocity.z != 0.0f)) {
           nuvec_s next_position;
 
-          next_position.x = object->position.x + object->velocity.x * FRAMETIME;
+          next_position.x =
+              object->position.x + (object->velocity.x * FRAMETIME);
           next_position.y = object->position.y;
-          next_position.z = object->position.z + object->velocity.z * FRAMETIME;
+          next_position.z =
+              object->position.z + (object->velocity.z * FRAMETIME);
           floor = GameShadow(obj, &next_position, g_unk009ca98c,
                              terrain_mask | 0x1f);
           if (floor != 2000000.0f && ShadNorm.y > slope) {
@@ -2223,9 +2225,9 @@ void FUN_004208f0(GameObject_s *obj) {
             if ((GAMECHAR(object)->flags13c & 0x4000000) == 0 &&
                 EShadowInfo() == 6 && object->ground_layer != 6) {
               f32 water = EShadY;
-              if (water < object->character_top * object->origin_scale +
+              if (water < (object->character_top * object->origin_scale) +
                               object->position.y &&
-                  object->character_bottom * object->origin_scale +
+                  (object->character_bottom * object->origin_scale) +
                           object->position.y - 0.1f <
                       water) {
                 object->velocity.x = object->velocity.z = 0.0f;
@@ -6530,7 +6532,7 @@ i32 AvailableToPlayer(u32 character_flags, u32 ability_flags, u32 flags1144,
                       i32 weapon, i32 (*fn)(GAMECHARACTERDATA_s *),
                       i32 require_all);
 struct Unk5b1ec0Obj;
-void DrawText_WOBBLE(Unk5b1ec0Obj *obj, char *text, u32 colour, u8 flag,
+void DrawText_WOBBLE(Unk5b1ec0Obj *obj, char *text, i32 colour, u8 flag,
                      f32 scale, f32 dz);
 void FUN_00401bae(void *position, f32 radius, i32 model, f32 alpha,
                   void *object);

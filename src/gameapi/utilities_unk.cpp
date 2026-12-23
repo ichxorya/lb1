@@ -2086,7 +2086,7 @@ extern i32 g_unk009604c0;
 void *AddGameMsg(Unk5b1ec0Msg *message);
 
 // FUNCTION: LEGOBATMAN 0x005b1ec0
-void DrawText_WOBBLE(Unk5b1ec0Obj *obj, char *text, u32 colour, u8 flag,
+void DrawText_WOBBLE(Unk5b1ec0Obj *obj, char *text, i32 colour, u8 flag,
                      f32 scale, f32 dz) {
   WORLDINFO_s *world = WorldInfo_CurrentlyActive();
   Unk5b1ec0Msg msg = AddGameMsg_Default;
@@ -2094,9 +2094,9 @@ void DrawText_WOBBLE(Unk5b1ec0Obj *obj, char *text, u32 colour, u8 flag,
   f32 factor = area ? area->fb8 : 1.0f;
   f32 size = (factor + factor) * scale;
   u8 r = colour;
-  u8 g = (i32)colour >> 8;
-  u8 b = (i32)colour >> 16;
-  u8 a = (i32)colour >> 24;
+  u8 g = colour >> 8;
+  u8 b = colour >> 16;
+  u8 a = colour >> 24;
   NUVEC pos;
   if (obj->f1158 != 0 && g_unk009604c0 != -1 &&
       obj->f1158->b9db == g_unk009604c0) {
