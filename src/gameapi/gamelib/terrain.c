@@ -190,24 +190,6 @@ typedef struct TERRAIN_AXIS_FREEDOM_SHAPE {
   f32 radius;
 } TERRAIN_AXIS_FREEDOM_SHAPE;
 
-typedef struct PLATSKININFO {
-  void *matrix;
-  void *skin_data;
-  struct nuvec4_s *matrix_data; // 0x08
-  f32 scale;
-  void *terrain_data; // 0x10
-  i16 terrain_group;
-  i16 cache_slot;
-  i16 flags;
-  i16 mirrored;
-} PLATSKININFO;
-
-typedef struct SKINMEMINFO {
-  i32 last_use;   // TerrainUpadteCnt when the slot was last used
-  i16 skin_index; // PlatSkinInfo index in the slot, or -1
-  i16 pad;
-} SKINMEMINFO;
-
 typedef struct nuvec4_s {
   f32 x;
   f32 y;
@@ -221,6 +203,24 @@ typedef struct TERRAIN_SKIN_BLEND {
   u8 pad_0x4c[4];              // 0x4c
   NUVEC translation_amplitude; // 0x50
 } TERRAIN_SKIN_BLEND;
+
+typedef struct PLATSKININFO {
+  NUMTX *matrix;
+  TERRAIN_SKIN_BLEND *skin_data;
+  NUVEC4 (*matrix_data)[11]; // 0x08
+  f32 scale;
+  void *terrain_data; // 0x10
+  i16 terrain_group;
+  i16 cache_slot;
+  i16 flags;
+  i16 mirrored;
+} PLATSKININFO;
+
+typedef struct SKINMEMINFO {
+  i32 last_use;   // TerrainUpadteCnt when the slot was last used
+  i16 skin_index; // PlatSkinInfo index in the slot, or -1
+  i16 pad;
+} SKINMEMINFO;
 
 extern f32 NuTrigTable[32768];
 
@@ -1927,95 +1927,96 @@ NUVEC *TerrainSkin(NUVEC *result, PLATSKININFO *info, NUVEC *position,
     points[0].y = position->y;
     points[0].z = position->z;
     points[0].w = 1.0f;
-    NuVec4MtxTransformVU0(&points[0], &points[0], info->matrix);
+    NuVec4MtxTransformVU0(points, points, info->matrix);
     break;
   default:
     if (weight < 0.0f) {
       weight = position->z / info->scale;
-      if (weight < 0.0f)
+      if (weight < 0.0f) {
         weight = 0.0f;
+      }
     }
-    if (weight > 1.0f)
+    if (weight > 1.0f) {
       weight = 1.0f;
+    }
     points[0].x = points[1].x = position->x;
     points[0].y = points[1].y = position->y;
-    if (info->matrix_data != NULL)
-      weight = (i32)(weight * 8.0 + 0.5) * 0.125;
-    else
+    if (info->matrix_data != NULL) {
+      weight = (i32)(weight * 8.0 + 0.5) / 8.0f;
+    } else {
       weight = (i32)(weight * 10.0 + 0.5) / 10.0f;
+    }
     points[0].z = points[1].z = position->z - info->scale * weight;
     points[0].w = points[1].w = 1.0f;
     if (info->matrix_data != NULL) {
       i32 sample = (i32)(weight * -8.0);
-      matrix.m00 = info->matrix_data[-sample].x;
-      matrix.m01 = info->matrix_data[-sample].y;
-      matrix.m02 = info->matrix_data[-sample].z;
-      matrix.m03 = info->matrix_data[-sample].w;
-      matrix.m10 = info->matrix_data[11 - sample].x;
-      matrix.m11 = info->matrix_data[11 - sample].y;
-      matrix.m12 = info->matrix_data[11 - sample].z;
-      matrix.m13 = info->matrix_data[11 - sample].w;
-      matrix.m20 = info->matrix_data[22 - sample].x;
-      matrix.m21 = info->matrix_data[22 - sample].y;
-      matrix.m22 = info->matrix_data[22 - sample].z;
-      matrix.m23 = info->matrix_data[22 - sample].w;
-      matrix.m30 = info->matrix_data[33 - sample].x;
-      matrix.m31 = info->matrix_data[33 - sample].y;
-      matrix.m32 = info->matrix_data[33 - sample].z;
-      matrix.m33 = info->matrix_data[33 - sample].w;
+      matrix.m00 = info->matrix_data[0][-sample].x;
+      matrix.m01 = info->matrix_data[0][-sample].y;
+      matrix.m02 = info->matrix_data[0][-sample].z;
+      matrix.m03 = info->matrix_data[0][-sample].w;
+      matrix.m10 = info->matrix_data[1][-sample].x;
+      matrix.m11 = info->matrix_data[1][-sample].y;
+      matrix.m12 = info->matrix_data[1][-sample].z;
+      matrix.m13 = info->matrix_data[1][-sample].w;
+      matrix.m20 = info->matrix_data[2][-sample].x;
+      matrix.m21 = info->matrix_data[2][-sample].y;
+      matrix.m22 = info->matrix_data[2][-sample].z;
+      matrix.m23 = info->matrix_data[2][-sample].w;
+      matrix.m30 = info->matrix_data[3][-sample].x;
+      matrix.m31 = info->matrix_data[3][-sample].y;
+      matrix.m32 = info->matrix_data[3][-sample].z;
+      matrix.m33 = info->matrix_data[3][-sample].w;
     } else {
       f32 sine = NuSinApprox((i32)(weight * 32768.0));
-      TERRAIN_SKIN_BLEND *blend = info->skin_data;
-      NUMTX *start = info->matrix;
-      matrix.m00 =
-          (weight * blend->end_matrix.m00 + start->m00 * (1.0f - weight)) *
-          (sine * blend->row_amplitude.x + 1.0f);
-      matrix.m01 =
-          (weight * blend->end_matrix.m01 + start->m01 * (1.0f - weight)) *
-          (sine * blend->row_amplitude.x + 1.0f);
-      matrix.m02 =
-          (weight * blend->end_matrix.m02 + start->m02 * (1.0f - weight)) *
-          (sine * blend->row_amplitude.x + 1.0f);
-      matrix.m03 =
-          (weight * blend->end_matrix.m03 + start->m03 * (1.0f - weight)) *
-          (sine * blend->row_amplitude.x + 1.0f);
-      matrix.m10 =
-          (weight * blend->end_matrix.m10 + start->m10 * (1.0f - weight)) *
-          (sine * blend->row_amplitude.y + 1.0f);
-      matrix.m11 =
-          (weight * blend->end_matrix.m11 + start->m11 * (1.0f - weight)) *
-          (sine * blend->row_amplitude.y + 1.0f);
-      matrix.m12 =
-          (weight * blend->end_matrix.m12 + start->m12 * (1.0f - weight)) *
-          (sine * blend->row_amplitude.y + 1.0f);
-      matrix.m13 =
-          (weight * blend->end_matrix.m13 + start->m13 * (1.0f - weight)) *
-          (sine * blend->row_amplitude.y + 1.0f);
-      matrix.m20 =
-          (weight * blend->end_matrix.m20 + start->m20 * (1.0f - weight)) *
-          (sine * blend->row_amplitude.z + 1.0f);
-      matrix.m21 =
-          (weight * blend->end_matrix.m21 + start->m21 * (1.0f - weight)) *
-          (sine * blend->row_amplitude.z + 1.0f);
-      matrix.m22 =
-          (weight * blend->end_matrix.m22 + start->m22 * (1.0f - weight)) *
-          (sine * blend->row_amplitude.z + 1.0f);
-      matrix.m23 =
-          (weight * blend->end_matrix.m23 + start->m23 * (1.0f - weight)) *
-          (sine * blend->row_amplitude.z + 1.0f);
-      matrix.m30 = weight * blend->end_matrix.m30 +
-                   start->m30 * (1.0f - weight) +
-                   sine * blend->translation_amplitude.x;
-      matrix.m31 = weight * blend->end_matrix.m31 +
-                   start->m31 * (1.0f - weight) +
-                   sine * blend->translation_amplitude.y;
-      matrix.m32 = weight * blend->end_matrix.m32 +
-                   start->m32 * (1.0f - weight) +
-                   sine * blend->translation_amplitude.z;
-      matrix.m33 =
-          weight * blend->end_matrix.m33 + start->m33 * (1.0f - weight);
+      matrix.m00 = (weight * info->skin_data->end_matrix.m00 +
+                    info->matrix->m00 * (1.0f - weight)) *
+                   (sine * info->skin_data->row_amplitude.x + 1.0f);
+      matrix.m01 = (weight * info->skin_data->end_matrix.m01 +
+                    info->matrix->m01 * (1.0f - weight)) *
+                   (sine * info->skin_data->row_amplitude.x + 1.0f);
+      matrix.m02 = (weight * info->skin_data->end_matrix.m02 +
+                    info->matrix->m02 * (1.0f - weight)) *
+                   (sine * info->skin_data->row_amplitude.x + 1.0f);
+      matrix.m03 = (weight * info->skin_data->end_matrix.m03 +
+                    info->matrix->m03 * (1.0f - weight)) *
+                   (sine * info->skin_data->row_amplitude.x + 1.0f);
+      matrix.m10 = (weight * info->skin_data->end_matrix.m10 +
+                    info->matrix->m10 * (1.0f - weight)) *
+                   (sine * info->skin_data->row_amplitude.y + 1.0f);
+      matrix.m11 = (weight * info->skin_data->end_matrix.m11 +
+                    info->matrix->m11 * (1.0f - weight)) *
+                   (sine * info->skin_data->row_amplitude.y + 1.0f);
+      matrix.m12 = (weight * info->skin_data->end_matrix.m12 +
+                    info->matrix->m12 * (1.0f - weight)) *
+                   (sine * info->skin_data->row_amplitude.y + 1.0f);
+      matrix.m13 = (weight * info->skin_data->end_matrix.m13 +
+                    info->matrix->m13 * (1.0f - weight)) *
+                   (sine * info->skin_data->row_amplitude.y + 1.0f);
+      matrix.m20 = (weight * info->skin_data->end_matrix.m20 +
+                    info->matrix->m20 * (1.0f - weight)) *
+                   (sine * info->skin_data->row_amplitude.z + 1.0f);
+      matrix.m21 = (weight * info->skin_data->end_matrix.m21 +
+                    info->matrix->m21 * (1.0f - weight)) *
+                   (sine * info->skin_data->row_amplitude.z + 1.0f);
+      matrix.m22 = (weight * info->skin_data->end_matrix.m22 +
+                    info->matrix->m22 * (1.0f - weight)) *
+                   (sine * info->skin_data->row_amplitude.z + 1.0f);
+      matrix.m23 = (weight * info->skin_data->end_matrix.m23 +
+                    info->matrix->m23 * (1.0f - weight)) *
+                   (sine * info->skin_data->row_amplitude.z + 1.0f);
+      matrix.m30 = weight * info->skin_data->end_matrix.m30 +
+                   info->matrix->m30 * (1.0f - weight) +
+                   sine * info->skin_data->translation_amplitude.x;
+      matrix.m31 = weight * info->skin_data->end_matrix.m31 +
+                   info->matrix->m31 * (1.0f - weight) +
+                   sine * info->skin_data->translation_amplitude.y;
+      matrix.m32 = weight * info->skin_data->end_matrix.m32 +
+                   info->matrix->m32 * (1.0f - weight) +
+                   sine * info->skin_data->translation_amplitude.z;
+      matrix.m33 = weight * info->skin_data->end_matrix.m33 +
+                   info->matrix->m33 * (1.0f - weight);
     }
-    NuVec4MtxTransformVU0(&points[0], &points[0], &matrix);
+    NuVec4MtxTransformVU0(points, points, &matrix);
     break;
   }
   result->x = points[0].x;
@@ -2084,9 +2085,9 @@ void SkinPlatform(TERRAIN_GROUP *group, u8 *stream, PLATSKININFO *info) {
             &transformed, info,
             &source->vectors[SkinFlipTab[vertex + info->mirrored * 4]], -1.0f,
             info->flags);
-        p->x = p->x - ((NUMTX *)info->matrix)->m30;
-        p->y = p->y - ((NUMTX *)info->matrix)->m31;
-        p->z = p->z - ((NUMTX *)info->matrix)->m32;
+        p->x = p->x - info->matrix->m30;
+        p->y = p->y - info->matrix->m31;
+        p->z = p->z - info->matrix->m32;
         z = p->z;
         if (p->x < min_x) {
           min_x = p->x;
@@ -2198,7 +2199,7 @@ NUVEC TerrainStaticMtx(PLATSKININFO *info, NUVEC *position) {
   point.y = position->y;
   point.z = position->z;
   point.w = 1.0f;
-  NuVec4MtxTransformVU0(&point, &point, info->matrix_data);
+  NuVec4MtxTransformVU0(&point, &point, (NUMTX *)info->matrix_data);
   result.x = point.x;
   result.y = point.y;
   result.z = point.z;
@@ -8410,9 +8411,9 @@ void TerrainSkinPrepareGroup(i32 group_index, u8 *stream, PLATSKININFO *info) {
               &transformed, info,
               &source->vectors[SkinFlipTab[vertex + info->mirrored * 4]], -1.0f,
               info->flags);
-          p->x = p->x - ((NUMTX *)info->matrix)->m30;
-          p->y = p->y - ((NUMTX *)info->matrix)->m31;
-          z = p->z - ((NUMTX *)info->matrix)->m32;
+          p->x = p->x - info->matrix->m30;
+          p->y = p->y - info->matrix->m31;
+          z = p->z - info->matrix->m32;
           p->z = z;
           if (p->x < min_x) {
             min_x = p->x;
@@ -8483,9 +8484,9 @@ void TerrainSkinPrepareGroup(i32 group_index, u8 *stream, PLATSKININFO *info) {
   } else {
     bytes = 0;
   }
-  group->origin.x = ((NUMTX *)info->matrix)->m30;
-  group->origin.y = ((NUMTX *)info->matrix)->m31;
-  group->origin.z = ((NUMTX *)info->matrix)->m32;
+  group->origin.x = info->matrix->m30;
+  group->origin.y = info->matrix->m31;
+  group->origin.z = info->matrix->m32;
   group->bounds_min.x = min_x - (f64)0.1f + group->origin.x;
   group->bounds_min.y = min_y - (f64)0.1f + group->origin.y;
   group->bounds_min.z = min_z - (f64)0.1f + group->origin.z;
@@ -8552,8 +8553,8 @@ i32 TerrainSkinCreateInfo(NUMTX *matrix, void *blend, void *sample_rows,
           ->groups[source_terrain->platforms[found].terrain_group_index];
   CurTerr->groups[CurTerr->group_count].chunk_type = 0;
   PlatSkinInfo[PlatSkinCnt].matrix = matrix;
-  PlatSkinInfo[PlatSkinCnt].skin_data = blend;
-  PlatSkinInfo[PlatSkinCnt].matrix_data = sample_rows;
+  PlatSkinInfo[PlatSkinCnt].skin_data = (TERRAIN_SKIN_BLEND *)blend;
+  PlatSkinInfo[PlatSkinCnt].matrix_data = (NUVEC4(*)[11])sample_rows;
   PlatSkinInfo[PlatSkinCnt].scale = scale;
   PlatSkinInfo[PlatSkinCnt].flags = mode;
   if (matrix->m20 * matrix->m02 - matrix->m22 * matrix->m00 > 0.0)
