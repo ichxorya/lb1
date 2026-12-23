@@ -14,6 +14,7 @@
 #include <string.h>
 
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
 
 struct NuFramebuffer;
 struct NuProxyAttachment;
@@ -4242,19 +4243,38 @@ extern f32 g_unk029f3f28;
 // GLOBAL: LEGOBATMAN 0x029f3f34
 extern i32 g_unk029f3f34;
 
-static inline void SetScaleY739a50(VUFNT *font, f32 y) { *font->y_scale = y; }
+static inline void SetICGap739a50(VUFNT *font, f32 ic_gap) {
+  font->ic_gap = ic_gap;
+}
 
-static inline void SetScale739a50(VUFNT *font, f32 x, f32 y) {
-  *font->x_scale = x;
+static inline void SetSpaceWidth739a50(VUFNT *font, f32 width) {
+  g_unk029f3f2c = width;
+}
+
+static inline f32 PrintLen739a50(VUFNT *font, u16 *text) {
+  return NuQFntStringWidthUnk((QFntViewUnk *)font, text);
+}
+
+static inline void SetMtx739a50(void *stream, VUFNT *font, NUMTX *matrix) {
+  font->render_data->matrix = *matrix;
+}
+
+static inline void SetScale739a50(void *stream, VUFNT *font, f32 x_scale,
+                                  f32 y_scale) {
+  VUFNT *vufnt = font;
+  *vufnt->x_scale = x_scale;
   if (g_unk029f3f38 & 4) {
-    SetScaleY739a50(font, y);
+    *vufnt->y_scale = y_scale;
   } else {
-    f32 half = (f32)(y * 0.5);
-    SetScaleY739a50(font, half);
+    *vufnt->y_scale = (f32)(y_scale * 0.5);
   }
 }
 
-static inline void Move739a50(VUFNT *font, f32 x, f32 y, f32 z) {
+static inline void SetColour739a50(void *stream, VUFNT *font, u32 colour) {
+  font->render_data->colour = colour;
+}
+
+static inline void Move739a50(void *stream, VUFNT *font, f32 x, f32 y, f32 z) {
   if (g_unk029f3f34 != 4) {
     x = x * g_unk009a6dc0 + g_unk029f3f24;
     y = y * g_unk009a6dc4 + g_unk029f3f28 - font->baseline * *font->y_scale;
@@ -4269,54 +4289,60 @@ static inline void Move739a50(VUFNT *font, f32 x, f32 y, f32 z) {
 f32 NuQFntPrintJustifiedRSW(void *stream, VUFNT *font, u16 *text, f32 x, f32 y,
                             f32 z, f32 sx, f32 sy, f32 width, f32 line_spacing,
                             u32 colour, NUMTX *matrix) {
-  f32 saved_space_width = g_unk029f3f2c;
-  f32 saved_ic_gap;
-  f32 space_width;
+  u16 line[256];
+  u16 *word_start;
+  u16 *line_start;
+  i32 length;
+  i32 words;
+  i32 line_number;
+  i32 punctuation_spaces;
+  i32 extra_spaces;
+  f32 word_width;
   f32 printed_space_width;
+  f32 words_width;
+  f32 line_height;
+  f32 space_width;
+  f32 saved_space_width;
+  f32 saved_ic_gap;
+  f32 scale;
+  u16 hyphen;
   {
+    // Scoped: the original shares this slot with word_start and scale.
     u16 encoded_space[2] = {0x20, 0};
+    saved_space_width = g_unk029f3f2c;
     saved_ic_gap = font->ic_gap;
-    space_width =
-        saved_space_width == 0.0f ? font->space_width : saved_space_width;
-    font->render_data->colour = colour;
-    SetScale739a50(font, sx, sy);
-    g_unk029f3f2c = space_width;
-    printed_space_width =
-        NuQFntStringWidthUnk((QFntViewUnk *)font, encoded_space);
+    space_width = g_unk029f3f2c == 0.0f ? font->space_width : g_unk029f3f2c;
+    SetColour739a50(stream, font, colour);
+    SetScale739a50(stream, font, sx, sy);
+    SetSpaceWidth739a50(font, space_width);
+    printed_space_width = PrintLen739a50(font, encoded_space);
   }
-  i32 line_number = 0;
+  line_number = 0;
   if (matrix != NULL) {
-    font->render_data->matrix = *matrix;
+    SetMtx739a50(stream, font, matrix);
   }
-  f32 line_height = font->height * *font->y_scale * g_NuSpecialF_009a6dcc;
-  u16 hyphen = UnicodeToIndexFast(font->unicode_map, font->unicode_count, '-');
+  line_height = font->height * *font->y_scale * g_NuSpecialF_009a6dcc;
+  hyphen = UnicodeToIndexFast(font->unicode_map, font->unicode_count, '-');
   do {
-    u16 line[256];
-    u16 *line_start;
-    i32 words = 0;
-    i32 punctuation_spaces = 0;
-    i32 length;
-    f32 words_width = 0.0f;
-    f32 scale;
-    font->ic_gap = saved_ic_gap;
+    words = 0;
+    words_width = 0.0f;
+    punctuation_spaces = 0;
     line_start = text;
-    SetScale739a50(font, sx, sy);
+    SetICGap739a50(font, saved_ic_gap);
+    SetScale739a50(stream, font, sx, sy);
     for (;;) {
-      u16 *word_start = text;
-      i32 extra_spaces = 0;
+      word_start = text;
       length = 0;
-      while (*text != 0 && *text != hyphen) {
+      extra_spaces = 0;
+      while (*text != 0 && *text != hyphen &&
+             (*text != 0x20 || text[1] == '!' || text[1] == '?' ||
+              text[1] == '.' || text[1] == ',')) {
         if (*text == 0x20) {
-          u16 following = text[1];
-          if (following != '!' && following != '?' && following != '.' &&
-              following != ',') {
-            break;
-          }
           ++extra_spaces;
         } else {
           line[length] = *text;
           line[length + 1] = 0;
-          if (NuQFntStringWidthUnk((QFntViewUnk *)font, line) > width) {
+          if (PrintLen739a50(font, line) > width) {
             line[length] = 0;
             break;
           }
@@ -4327,33 +4353,36 @@ f32 NuQFntPrintJustifiedRSW(void *stream, VUFNT *font, u16 *text, f32 x, f32 y,
       if (length > 256) {
         NuErrorUnk006fceb0();
       }
-      if (hyphen == *text) {
-        line[length++] = *text++;
+      if (*text == hyphen) {
+        line[length++] = hyphen;
+        ++text;
       }
       while (*text == 0x20) {
         ++text;
       }
       line[length] = 0;
-      f32 word_width = NuQFntStringWidthUnk((QFntViewUnk *)font, line);
-      if (words != 0 && !((f32)(words + punctuation_spaces + extra_spaces) *
-                                  printed_space_width +
-                              (word_width + words_width) <=
-                          width * g_unk009a6dd0)) {
+      word_width = PrintLen739a50(font, line);
+      if (words == 0 || (f32)(words + punctuation_spaces + extra_spaces) *
+                                    printed_space_width +
+                                (word_width + words_width) <=
+                            width * g_unk009a6dd0) {
+        words_width += word_width;
+        ++words;
+        punctuation_spaces += extra_spaces;
+      } else {
         text = word_start;
         break;
       }
-      words_width = word_width + words_width;
-      ++words;
-      punctuation_spaces += extra_spaces;
       if (*text == 0) {
+        word_start = text;
         break;
       }
     }
-    if (text - line_start > 256) {
+    if ((word_start - line_start) > 256) {
       NuErrorUnk006fceb0();
     }
     length = 0;
-    while (line_start < text) {
+    while (line_start < word_start) {
       if (*line_start == 0x20) {
         line[length++] = *line_start++;
         while (*line_start == 0x20) {
@@ -4365,30 +4394,30 @@ f32 NuQFntPrintJustifiedRSW(void *stream, VUFNT *font, u16 *text, f32 x, f32 y,
     }
     line[length] = 0;
     if (*text == 0) {
-      f32 ratio =
-          width / ((f32)(words - 1 + punctuation_spaces) * printed_space_width +
-                   words_width);
-      scale = 1.0f < ratio ? 1.0f : ratio;
+      scale = MIN(1.0f, width / ((f32)(words - 1 + punctuation_spaces) *
+                                     printed_space_width +
+                                 words_width));
     } else if (words == 1) {
       scale = width / words_width;
     } else {
-      f32 ratio =
-          width / ((f32)(words - 1 + punctuation_spaces) * printed_space_width +
-                   words_width);
-      scale = g_unk009a6dd4 < ratio ? g_unk009a6dd4 : ratio;
+      scale =
+          MIN(g_unk009a6dd4, width / ((f32)(words - 1 + punctuation_spaces) *
+                                          printed_space_width +
+                                      words_width));
     }
-    SetScale739a50(font, (f32)(scale * sx), sy);
+    SetScale739a50(stream, font, sx * scale, sy);
     words_width *= scale;
     if (*text == 0) {
-      g_unk029f3f2c = space_width * scale;
+      SetSpaceWidth739a50(font, space_width * scale);
     } else if (words == 1) {
-      g_unk029f3f2c = space_width;
+      SetSpaceWidth739a50(font, space_width);
     } else {
-      i32 spaces = words - 1 + punctuation_spaces;
-      g_unk029f3f2c = (width - words_width) * space_width /
-                      (scale * printed_space_width * (spaces < 0 ? 0 : spaces));
+      SetSpaceWidth739a50(font, (width - words_width) * space_width /
+                                    (scale * printed_space_width *
+                                     MAX(0, words - 1 + punctuation_spaces)));
     }
-    Move739a50(font, x, (f32)line_number * line_height * line_spacing + y, z);
+    Move739a50(stream, font, x,
+               (f32)line_number * line_height * line_spacing + y, z);
     if (matrix != NULL) {
       NuQFntPrintCharW(font, line, 4);
     } else {
@@ -4396,7 +4425,7 @@ f32 NuQFntPrintJustifiedRSW(void *stream, VUFNT *font, u16 *text, f32 x, f32 y,
     }
     ++line_number;
   } while (*text != 0);
-  g_unk029f3f2c = saved_space_width;
-  font->ic_gap = saved_ic_gap;
+  SetSpaceWidth739a50(font, saved_space_width);
+  SetICGap739a50(font, saved_ic_gap);
   return (f32)line_number * line_height * line_spacing;
 }
