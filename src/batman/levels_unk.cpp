@@ -5419,9 +5419,9 @@ static __forceinline f32 ShopFabs(f32 f) {
   return rv;
 }
 
-// STUB: LEGOBATMAN 0x00517290
+// FUNCTION: LEGOBATMAN 0x00517290
 void ShopComputer::FUN_00517290() {
-  char *base = (char *)this;
+  u32 col2;
   u32 menuIdx = FUN_004e8a30();
   i32 flag40;
   if (IsInteractiveMode() != 0 &&
@@ -5489,7 +5489,7 @@ void ShopComputer::FUN_00517290() {
         if (1.0 < e) {
           e = 1.0f;
         }
-        f32 sn = NuSinApprox(0x4000 - (i32)(i64)(e * -32768.0));
+        f32 sn = NuSinApprox(0x4000 - (i32)(e * -32768.0));
         f32 fade = 1.0f - ShopFabs(sn);
         u8 a = (u8)(i32)(fade * 128.0 * menu->f8);
         f32 savedDepth = depth;
@@ -5519,7 +5519,6 @@ void ShopComputer::FUN_00517290() {
           mat2 = (isMenu2 != 0) ? mat : menu_data[0].icons[0];
         }
         if (mat2 != 0) {
-          u32 col2;
           if (isMenu2 != 0 && available == 0) {
             col2 = Unk_00512cf0(0, 0, 0, a, (Unk00512cf0Mtl *)mat2, 1);
           } else {
@@ -5542,8 +5541,8 @@ void ShopComputer::FUN_00517290() {
   if (flag40 != 0 && icn != 0) {
     ShopTextVec pos(0.5f, f4a8, 0.0f, 1.0f);
     u32 col = Unk_00512cf0(0xff, 0xff, 0xff, 0x7f, (Unk00512cf0Mtl *)icn, 0);
-    RenderSquare(pos, *(f32 *)(base + 0x4ac) * 0.1f, col, (numtl_s *)icn,
-                 depth);
+    RenderSquare(pos, *(f32 *)(((char *)this) + 0x4ac) * 0.1f, col,
+                 (numtl_s *)icn, depth);
   }
 }
 

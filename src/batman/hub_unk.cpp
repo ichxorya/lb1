@@ -1565,7 +1565,7 @@ extern f32 g_unk0093f584;
 // GLOBAL: LEGOBATMAN 0x0093ea68
 static f32 g_unk0093ea68 = 0.16f;
 
-// STUB: LEGOBATMAN 0x004959d0
+// FUNCTION: LEGOBATMAN 0x004959d0
 static void HubDrawIconCursors(HubCursorCollection *collection,
                                i32 active_cursors, f32 alpha, f32 scale) {
   if (alpha <= 0.0f || scale < -0.0f) {
@@ -1590,8 +1590,7 @@ static void HubDrawIconCursors(HubCursorCollection *collection,
       if (g_unk00ab0578 != NULL && g_unk00ab0578[0xc] != 0) {
         size = (f32)(size * 0.875);
       }
-      const f64 ratio = collection->scale / 0.675000011920929;
-      size = (f32)(size * ratio);
+      size = (f32)(size * (collection->scale / 0.675000011920929));
       if (g_unk009c96b8[player] > 0.0f) {
         amount = g_unk009c96b8[player] / g_unk0093f584;
         if (g_unk009c911c[player] == 0) {
@@ -1605,8 +1604,8 @@ static void HubDrawIconCursors(HubCursorCollection *collection,
         size = 0.0f;
       }
       size *= scale;
-      if (0.0f < size) {
-        amount = (f32)(ratio * 0.009999999776482582);
+      if (size > 0.0f) {
+        amount = (f32)((collection->scale / 0.675000011920929) * (f64)0.01f);
         FUN_0061f8f0(model, NULL,
                      collection->list[index].grid_x +
                          amount * NuSinApprox(HubIconWibbleAngle[wibble]),
@@ -4779,8 +4778,8 @@ void Hub_UpdateMiniKits(WORLDINFO_s *wi) {
   }
 }
 
-// STUB: LEGOBATMAN 0x0049d190
-char *FUN_0049d190(i32 area, i32 mode) {
+// FUNCTION: LEGOBATMAN 0x0049d190
+static char *FUN_0049d190(i32 area, i32 mode) {
   char *list[72];
   i32 count;
   i32 i;
@@ -4807,9 +4806,9 @@ char *FUN_0049d190(i32 area, i32 mode) {
       }
     }
   for (i = 0; i < count; i++) {
-    u8 *v = (u8 *)(g_unk009c59cc + area * 12 + 0x77dc);
-    if (*v < *(u8 *)(list[i] + 0x7a) &&
-        (i == 0 || *v >= *(u8 *)(list[i - 1] + 0x7a))) {
+    if (*(u8 *)(g_unk009c59cc + area * 12 + 0x77dc) < *(u8 *)(list[i] + 0x7a) &&
+        (i == 0 || *(u8 *)(g_unk009c59cc + area * 12 + 0x77dc) >=
+                       *(u8 *)(list[i - 1] + 0x7a))) {
       if (mode == 0) {
         if (i == 0)
           return g_unk009ca3c0;
