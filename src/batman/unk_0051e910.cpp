@@ -3366,10 +3366,13 @@ void Fwd521f40View::AssignBinding(i32 action, i32 port, i32 kind, i32 value,
         if (bindings[i].kind == positive) {
           index += 2;
         }
-        if (commands[i].active == 2) {
+        i8 cmd_active = commands[i].active;
+        if (cmd_active == 2) {
           ++index;
-        }
-        if (commands[i].active == 3) {
+          if (commands[i].active == 3) {
+            index += 8;
+          }
+        } else if (cmd_active == 3) {
           index += 8;
         }
         bindings[i].kind = axis_remap[index];
