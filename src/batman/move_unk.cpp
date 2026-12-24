@@ -2422,12 +2422,16 @@ void FUN_004bc680(GameObject_s *go) {
   FUN_005de070(g_unk00960894, go);
 }
 
+struct Vec4Rot_492b00 {
+  f32 x, y, z, w;
+  Vec4Rot_492b00 *Rot(const Vec4Rot_492b00 *o);
+};
 struct __declspec(align(16)) NUVEC4 {
   f32 x, y, z, w;
   NUVEC4() {}
   NUVEC4(const nuvec_s &v);
   f32 Length() const;
-  nuvec_s operator-(const NUVEC4 &o) const;
+  NUVEC4 operator-(const NUVEC4 &o) const;
   void NormaliseXYZ();
 };
 void FUN_0062fd70(char *obj);
@@ -2440,6 +2444,7 @@ f32 SeekLinearF(f32 current, f32 target, f32 step);
 void APIObjectVelocities(GameObject_s *object);
 void GameObjectOrigin(GameObject_s *object);
 extern f32 g_942e18;
+extern Unk4b8340Vec g_unk00942ed0;
 extern f32 FRAMETIME;
 extern nuvec_s v000;
 
@@ -2448,12 +2453,14 @@ extern nuvec_s v000;
 // STUB: LEGOBATMAN 0x004bcae0
 // Rides a link: object o follows slot OF(0x1168) of the linked object.
 i32 FUN_004bcae0(char *o) {
+  if (o == 0 || OF(i32, 0x1164) != 2) {
+    return 0;
+  }
   char *link = OF(char *, 0x1160);
-  if (o == 0 || OF(i32, 0x1164) != 2 || link == 0 || OF(i32, 0x1168) == -1) {
+  if (link == 0 || OF(i32, 0x1168) == -1) {
     return 0;
   }
   void *pad = OF(void *, 0x112c);
-  i32 idx = OF(i32, 0x1168);
   if ((*(u32 *)(link + 0x1fc) & 0x1000) == 0) {
     KillGameObject((GameObject_s *)o, 4, 0);
     return 1;
@@ -2461,12 +2468,8 @@ i32 FUN_004bcae0(char *o) {
   if (*(u8 *)(link + 0x257) != 0) {
     OF(u8, 0x15bf) = 3;
   }
-  OF(f32, 0x8c) = OF(f32, 0x5c);
-  OF(f32, 0x90) = OF(f32, 0x60);
-  OF(f32, 0x94) = OF(f32, 0x64);
-  OF(f32, 0x98) = OF(f32, 0x80);
-  OF(f32, 0x9c) = OF(f32, 0x84);
-  OF(f32, 0xa0) = OF(f32, 0x88);
+  *(nuvec_s *)(o + 0x8c) = *(nuvec_s *)(o + 0x5c);
+  *(nuvec_s *)(o + 0x98) = *(nuvec_s *)(o + 0x80);
   u16 yaw = OF(u16, 0x246);
   OF(u8, 0x24d) = *(u8 *)(link + 0x24d);
   OF(u8, 0x24e) = OF(u8, 0x24d);
@@ -2480,45 +2483,40 @@ i32 FUN_004bcae0(char *o) {
   }
   FUN_0062fd70(o);
   Tag_Check((GameObject_s *)o);
-  if (*(i32 *)(*(char **)(link + 0x50) + 0x14 + idx * 4) != 0) {
-    i32 a = OF(i32, 0x116c);
-    if (a > -1) {
-      NUVEC4 p0(*(nuvec_s *)(link + 0xbc8 + idx * 64));
+  if (*(i32 *)(*(char **)(link + 0x50) + 0x14 + OF(i32, 0x1168) * 4) != 0) {
+    if (OF(i32, 0x116c) > -1) {
+      Vec4Rot_492b00 p0;
+      p0.Rot((Vec4Rot_492b00 *)(link + 0xbc8 + OF(i32, 0x1168) * 64));
       NUVEC4 pos(*(nuvec_s *)(o + 0x5c));
-      NUVEC4 p1(*(nuvec_s *)(o + 0xbc8 + a * 64));
-      nuvec_s d1 = p1 - p0;
-      nuvec_s d2 = pos - p0;
-      NUVEC4 n1(d1);
-      n1.NormaliseXYZ();
-      NUVEC4 n2(d2);
-      f32 len = n2.Length();
-      nuvec_s dir = pos - p1;
-      NUVEC4 nd(dir);
-      nd.NormaliseXYZ();
-      Unk4b8340Vec scaled;
-      FUN_004b8380(&scaled, 1.0f / len, (Unk4b8340Vec *)&nd);
-      f32 dot = scaled.Dot((Unk4b8340Vec *)&n1);
+      Vec4Rot_492b00 p1;
+      p1.Rot((Vec4Rot_492b00 *)(o + 0xbc8 + OF(i32, 0x116c) * 64));
+      p1.x = pos.x;
+      p0.x = pos.x;
+      NUVEC4 d1 = *(NUVEC4 *)&p1 - pos;
+      NUVEC4 t2 = pos - d1;
+      NUVEC4 n = *(NUVEC4 *)&p0 - t2;
+      n.NormaliseXYZ();
+      Unk4b8340Vec v;
+      FUN_004b8380(&v, d1.Length(), (Unk4b8340Vec *)&n);
+      NUVEC4 d2 = *(NUVEC4 *)&p0 - *(NUVEC4 *)&p1;
+      f32 inv_len = 1.0f / d2.Length();
+      Unk4b8340Vec out;
+      ((Unk4b8340Vec *)&d2)->Scale(&out, inv_len);
       i32 sign = -1;
-      if (0.0f < dot) {
+      if (!(out.x < 0.0f)) {
         sign = 1;
       }
-      i16 ang = Jumping_AcosFromSin(dot);
-      OF(f32, 0x5c) = n1.x;
-      OF(f32, 0x60) = n1.y;
-      OF(f32, 0x64) = n1.z;
-      u16 v = (u16)(ang * sign);
-      OF(u16, 0x246) = v;
-      OF(u16, 0x58) = v;
-      OF(u16, 0x5a) = v;
+      i32 ang = Jumping_AcosFromSin(out.Dot(&g_unk00942ed0));
+      *(nuvec_s *)(o + 0x5c) = *(nuvec_s *)&t2;
+      i32 w = ang * sign;
+      OF(u16, 0x246) = (u16)w;
+      OF(u16, 0x58) = (u16)w;
+      OF(u16, 0x5a) = (u16)w;
     } else {
-      char *src = link + idx * 64;
-      OF(f32, 0x5c) = *(f32 *)(src + 0xbc8);
-      OF(f32, 0x60) = *(f32 *)(src + 0xbcc);
-      OF(f32, 0x64) = *(f32 *)(src + 0xbd0);
+      char *src = link + OF(i32, 0x1168) * 64;
+      *(nuvec_s *)(o + 0x5c) = *(nuvec_s *)(src + 0xbc8);
       OF(u8, 0x15c2) = 5;
-      for (i32 i = 0; i < 16; i++) {
-        OF(u32, 0x1098 + i * 4) = *(u32 *)(src + 0xb98 + i * 4);
-      }
+      *(numtx_s *)(o + 0x1098) = *(numtx_s *)(src + 0xb98);
       NuMtxPreRotateY((numtx_s *)(o + 0x1098), OF(u16, 0x246) + 0x8000);
     }
   }
@@ -2531,25 +2529,26 @@ i32 FUN_004bcae0(char *o) {
   OF(u16, 0x12f8) = input;
   u16 diff = (u16)(input - *(u16 *)(link + 0x5a));
   if (OF(u8, 0x1fc) & 0x80) {
-    if (!(0.0f < *(f32 *)((char *)pad + 0x28))) {
+    if (*(f32 *)((char *)pad + 0x28) <= 0.0f) {
       diff = OF(u16, 0x58);
     }
+    f32 k = 0.25f;
     i32 rd = RotDiff(OF(u16, 0x58), diff);
-    f32 q = (f32)rd * g_942e18 / 2730.0;
+    f32 q = (f32)(rd * g_942e18) / 2730.0;
     if (q < (-1.0f)) {
       q = (-1.0f);
     } else if (q > 1.0f) {
       q = 1.0f;
     }
     i32 ad = abs(rd);
-    f32 k = 0.25f;
     if (ad < 0xaaa) {
       k = (f32)(ad / 2730.0 * 0.25);
     }
     f32 s = SeekLinearF(OF(f32, 0x1340), q, (f32)(FRAMETIME * 3.0));
     OF(f32, 0x1340) = s;
     OF(u16, 0x5a) += (u16)(s * (k * 65536.0) * FRAMETIME);
-  } else if (*(i32 *)(*(char **)(link + 0x50) + 0x14 + idx * 4) != 0) {
+  } else if (*(i32 *)(*(char **)(link + 0x50) + 0x14 + OF(i32, 0x1168) * 4) !=
+             0) {
     OF(u16, 0x5a) = 0;
   } else {
     OF(u16, 0x5a) = diff;
@@ -2560,15 +2559,9 @@ i32 FUN_004bcae0(char *o) {
   OF(u32, 0x1410) &= 0xffffbfff;
   OF(u16, 0x5a) = OF(u16, 0x58);
   OF(u16, 0x15ba) = 0xffff;
-  OF(f32, 0x68) = v000.x;
-  OF(f32, 0x6c) = v000.y;
-  OF(f32, 0x70) = v000.z;
-  OF(f32, 0x74) = OF(f32, 0x68);
-  OF(f32, 0x78) = OF(f32, 0x6c);
-  OF(f32, 0x7c) = OF(f32, 0x70);
-  OF(f32, 0x1440) = OF(f32, 0x68);
-  OF(f32, 0x1444) = OF(f32, 0x6c);
-  OF(f32, 0x1448) = OF(f32, 0x70);
+  *(nuvec_s *)(o + 0x68) = v000;
+  *(nuvec_s *)(o + 0x74) = *(nuvec_s *)(o + 0x68);
+  *(nuvec_s *)(o + 0x1440) = *(nuvec_s *)(o + 0x68);
   OF(u32, 0x1fc) &= 0xfffffffb;
   APIObjectVelocities((GameObject_s *)o);
   GameObjectOrigin((GameObject_s *)o);

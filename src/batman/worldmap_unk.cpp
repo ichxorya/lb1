@@ -929,52 +929,42 @@ extern u8 g_unk00945f61;
 extern u8 g_unk00945f62;
 char *NuIToA(i32 value, char *buffer, i32 radix);
 
+static __forceinline u32 MtlColourRGB(WMSquareMtl *mtl, u8 r, u8 g, u8 b,
+                                      u8 a) {
+  i32 dyn = DynamicMaterialManager::IsDynamicMaterial((numtl_s *)mtl);
+  if (mtl && !dyn) {
+    r = (u8)(mtl->r * r);
+    g = (u8)(mtl->g * g);
+    b = (u8)(mtl->b * b);
+  }
+  return (((a << 8) | b) << 8 | g) << 8 | r;
+}
+
+static __forceinline f32 BeaconProgress(WMBEACON_s *b) {
+  return b->fc > 0.0f ? b->f8 / b->fc : 0.0f;
+}
+
 // STUB: LEGOBATMAN 0x00518b70
 void WorldMap::RenderLocations() {
-  for (i32 i = 0; i < location_count; i++) {
+  i32 count = location_count;
+  for (i32 i = 0; i < count; i++) {
     WMBEACON_s *b = &beacons[i];
     WMLOCATION_s *loc = b->location;
     if (loc->area == 0 || i == current_location ||
         (loc->open == 0 && loc->complete == 0)) {
       continue;
     }
-    WMMTL_s *m = mtl974;
     u8 s20 = (u8)((1.0 - b->f4) * 16.0);
     u8 s24 = (u8)((1.0 - b->f4) * 95.0);
-    u8 g62 = g_unk00945f62;
-    volatile u8 v14 = g62;
-    volatile u8 v18 = g62;
-    volatile u8 v1c = g62;
-    u8 r1, g1, b1;
-    if (m != 0 && !DynamicMaterialManager::IsDynamicMaterial((numtl_s *)m)) {
-      r1 = (u8)(((WMSquareMtl *)m)->r * (i32)v14);
-      g1 = (u8)(((WMSquareMtl *)m)->g * (i32)s24);
-      b1 = (u8)(((WMSquareMtl *)m)->b * (i32)v18);
-    } else {
-      r1 = v14;
-      g1 = s24;
-      b1 = v18;
-    }
-    u32 col1 = (((v1c << 8) | b1) << 8 | g1) << 8 | r1;
+    u32 col1 = MtlColourRGB((WMSquareMtl *)mtl974, g_unk00945f62, g_unk00945f62,
+                            g_unk00945f62, s20);
+    u32 col2 = MtlColourRGB((WMSquareMtl *)mtl974, g_unk00945f61, g_unk00945f61,
+                            g_unk00945f61, s24);
 
-    u8 w18 = g_unk00945f61;
-    u8 w14 = g_unk00945f61;
-    u8 w1c = g_unk00945f61;
-    u8 r2, g2, b2;
-    if (m != 0 && !DynamicMaterialManager::IsDynamicMaterial((numtl_s *)m)) {
-      r2 = (u8)(((WMSquareMtl *)m)->r * (i32)w18);
-      g2 = (u8)(((WMSquareMtl *)m)->g * (i32)s24);
-      b2 = (u8)(((WMSquareMtl *)m)->b * (i32)w14);
-    } else {
-      r2 = w18;
-      g2 = s24;
-      b2 = w14;
-    }
-    u32 col2 = (((s20 << 8) | b2) << 8 | g2) << 8 | r2;
-
-    FUN_005c5070(loc, (f32)(b->f4 * 0.35f), 0.005f, 0x40, mtl974, col2);
-    FUN_005c5070(loc, (f32)(b->f4 * 0.35f - 0.005f), 0.005f, 0x40, mtl974,
-                 col2);
+    f32 r = (f32)(b->f4 * 0.35f);
+    FUN_005c5070(loc, r, 0.005f, 0x40, mtl974, col2);
+    f32 r2 = (f32)(b->f4 * 0.35f);
+    FUN_005c5070(loc, (f32)(r2 - 0.005f), 0.005f, 0x40, mtl974, col2);
     f32 d1 = (f32)(depth + 0.05f);
     depth = d1;
     u8 hi;
@@ -983,26 +973,28 @@ void WorldMap::RenderLocations() {
     } else {
       hi = 0x80;
     }
-    u32 haz = hi;
-    u32 c3 = loc->complete == 0 ? FUN_00401776(haz) : FUN_004028bf(haz);
+    u32 c3 = loc->complete == 0 ? FUN_00401776(hi) : FUN_004028bf(hi);
     RenderSquare(loc->pos, 0.06f, &c3, mtl998, d1);
-    depth = (f32)(depth - 0.05f);
+    f32 d_pop = (f32)(depth - 0.05f);
+    depth = d_pop;
 
-    f32 q = b->fc > 0.0f ? b->f8 / b->fc : 0.0f;
-    f32 u = (f32)(1.0 - q);
-    f32 sv = NuSinApprox((i32)((b->fc > 0.0f ? b->f8 / b->fc : 0.0f) * 360.0 *
-                               182.0444444f * 3.0)) < 0.0f
-                 ? 0.0f
-                 : NuSinApprox((i32)((b->fc > 0.0f ? b->f8 / b->fc : 0.0f) *
-                                     360.0 * 182.0444444f * 3.0));
+    f32 u = (f32)(1.0 - BeaconProgress(b));
+    f32 sv = NuSinApprox(
+        (i32)(BeaconProgress(b) * 360.0 * 182.04444885253906 * 3.0));
+    if (sv < 0.0f) {
+      sv = 0.0f;
+    } else {
+      sv = NuSinApprox(
+          (i32)(BeaconProgress(b) * 360.0 * 182.04444885253906 * 3.0));
+    }
     f32 v = sv * u;
     u32 c4;
     if (loc->complete == 0) {
-      c4 = FUN_00401776((u32)(u8)(i32)(hi * v));
+      c4 = FUN_00401776((u8)(i32)(hi * v));
     } else {
-      c4 = FUN_004028bf((u32)(u8)(i32)(hi * v));
+      c4 = FUN_004028bf((u8)(i32)(hi * v));
     }
-    RenderSquare(loc->pos, 0.089999996f, &c4, mtl99c, depth);
+    RenderSquare(loc->pos, 0.089999996f, &c4, mtl99c, d_pop);
 
     f32 d2 = depth;
     depth = (f32)(depth + 0.05f);
