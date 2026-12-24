@@ -6331,13 +6331,16 @@ struct Unk739020Light {
   i32 count;
 };
 
+struct Vec4_739020 {
+  f32 x, y, z, w;
+};
+
 struct Unk739020Out {
   i32 type;
   u8 b4, b5, pad6[2];
   nuvec_s pos;
   nuvec_s dir;
-  nuvec_s tpos;
-  u32 pad2c;
+  Vec4_739020 tpos;
   nuvec_s tdir;
   u32 pad3c;
   f32 f40, f44, f48, f4c, f50;
@@ -6347,8 +6350,8 @@ struct Unk739020Out {
   u8 pad99[3];
   f32 i9c, ia0, ia4;
   f32 fa8, fac, fb0;
-  nuvec_s v_b4;
-  f32 fc0, fc4, fc8, fcc, fd0, fd4, fd8, fdc, fe0;
+  Vec4_739020 v_b4;
+  f32 fc4, fc8, fcc, fd0, fd4, fd8, fdc, fe0;
   numtx_s sm;
   i32 count;
   i32 *arr;
@@ -6383,7 +6386,7 @@ void FUN_00739020(Unk739020Light *l, char **cursor, i32 arg, void **arr,
     d->b4 = 1;
     d->b5 = 0;
     d->pos = l->pos;
-    NuVecMtxTransform(&d->tpos, &l->pos, &l->m60);
+    NuVecMtxTransform((nuvec_s *)&d->tpos, &l->pos, &l->m60);
     d->f40 = l->f30;
     d->f44 = l->f34;
     *(i32 *)&d->i9c = *(i32 *)&l->i48;
@@ -6393,7 +6396,7 @@ void FUN_00739020(Unk739020Light *l, char **cursor, i32 arg, void **arr,
     d->fac = l->f58;
     d->fb0 = l->f5c;
     d->v_b4 = d->tpos;
-    d->fc0 = 1.0f / (d->f44 - d->f40);
+    d->v_b4.w = 1.0f / (d->f44 - d->f40);
     d->fc4 = d->i9c;
     d->fc8 = d->ia0;
     d->fcc = d->ia4;
@@ -6411,10 +6414,8 @@ void FUN_00739020(Unk739020Light *l, char **cursor, i32 arg, void **arr,
       f32 fovy, aspect, zn, zf;
       NuMtxInv(&invm, &item->m0);
       NuMtxGetPerspectiveD3D(&item->proj, &fovy, &aspect, &zn, &zf);
-      f32 half = (f32)(fovy * g_unk00851018);
-      i32 ang = (i32)(half * g_unk00856f30);
-      f64 t = NuSinApprox(ang) * zn;
-      f32 h = (f32)(t / NuSinApprox(ang + 0x4000));
+      i32 ang = (i32)((f32)(fovy * g_unk00851018) * g_unk00856f30);
+      f32 h = (f32)((NuSinApprox(ang) * zn) / NuSinApprox(ang + 0x4000));
       f32 w = h * aspect;
       f32 r = zf / zn;
       nuvec_s pts[8];
@@ -6456,7 +6457,7 @@ void FUN_00739020(Unk739020Light *l, char **cursor, i32 arg, void **arr,
       d->dir.x = *(f32 *)((u8 *)item + 0x00);
       d->dir.y = *(f32 *)((u8 *)item + 0x10);
       d->dir.z = *(f32 *)((u8 *)item + 0x20);
-      NuVecMtxTransform(&d->tpos, &l->pos, &l->m60);
+      NuVecMtxTransform((nuvec_s *)&d->tpos, &l->pos, &l->m60);
       NuVecMtxRotate(&d->tdir, &d->dir, &l->m60);
       d->f40 = l->f30;
       d->f44 = l->f34;
@@ -6473,7 +6474,7 @@ void FUN_00739020(Unk739020Light *l, char **cursor, i32 arg, void **arr,
       d->inv = invm;
       d->v_b4 = d->tpos;
       d->b98 = 1;
-      d->fc0 = 1.0f / (d->f44 - d->f40);
+      d->v_b4.w = 1.0f / (d->f44 - d->f40);
       d->fc4 = d->i9c;
       d->fc8 = d->ia0;
       d->fcc = d->ia4;
@@ -7951,47 +7952,48 @@ i32 FUN_0073c990(f32 value);
 void *NuScratchAlloc128(i32 size);
 extern "C" void NuScratchRelease(void);
 
-// STUB: LEGOBATMAN 0x0073ab20
+// FUNCTION: LEGOBATMAN 0x0073ab20
 i32 FUN_0073ab20(Unk73ab20Hier *hier, NUMTX *world, i32 render_count,
                  i16 *render_indices, NUMTX *joints, void **weights,
                  i32 flags) {
   NUMTX matrix;
   NUVEC min, max;
   i32 scratch_depth = 0;
-  void *blend = NULL;
-  void *skin = NULL;
-  i32 drawn = 0;
-  i32 index = 0;
+  void *blend;
+  void *skin;
+  i32 drawn;
+  i32 index;
   i32 shadow;
   i32 clip;
   i32 old_clip;
-  i32 remap = 0;
   Unk73ab20Hier *src = hier;
+  i32 remap = 0;
   u8 *remap_table = NULL;
   i32 i;
 
-  clip = nuspecial_clip_state;
-  if (clip == -1) {
+  if (nuspecial_clip_state != -1) {
+    clip = nuspecial_clip_state;
+  } else {
     clip = FUN_00719db0((NUHGOBJ_EVAL *)hier, world, joints);
   }
   if (nuspecial_nshadowlights <= 0) {
     shadow = 0;
   } else {
-    min.x = min.y = min.z = 3.402823466e+38f;
-    max.x = max.y = max.z = -3.402823466e+38f;
+    min.z = min.y = min.x = 3.402823466e+38f;
+    max.z = max.y = max.x = -3.402823466e+38f;
     for (i = 0; i < hier->joint_count; i++) {
       NuMtxMulVU0(&matrix, &joints[i], world);
-      if (matrix.m30 <= min.x)
+      if (!(min.x < matrix.m30))
         min.x = matrix.m30;
-      if (matrix.m31 <= min.y)
+      if (!(min.y < matrix.m31))
         min.y = matrix.m31;
-      if (matrix.m32 <= min.z)
+      if (!(min.z < matrix.m32))
         min.z = matrix.m32;
-      if (matrix.m30 >= max.x)
+      if (!(matrix.m30 < max.x))
         max.x = matrix.m30;
-      if (matrix.m31 >= max.y)
+      if (!(matrix.m31 < max.y))
         max.y = matrix.m31;
-      if (matrix.m32 >= max.z)
+      if (!(matrix.m32 < max.z))
         max.z = matrix.m32;
     }
     const f64 grid = 0.2f;
@@ -8028,6 +8030,7 @@ i32 FUN_0073ab20(Unk73ab20Hier *hier, NUMTX *world, i32 render_count,
         }
       }
     }
+    drawn = 0;
     for (index = 0; index < render_count; index++) {
       i32 layer;
       if (render_indices != NULL) {
@@ -8081,17 +8084,21 @@ i32 FUN_0073ab20(Unk73ab20Hier *hier, NUMTX *world, i32 render_count,
         wcopy = *world;
         h = hier->parts[layer].smooth;
         if (h != NULL) {
-          drawn |= (h->scene != NULL && h->display_special != NULL)
-                       ? NuDisplayListRndrSpecial(h, &wcopy, 2, (int)skin,
-                                                  (int)blend)
-                       : 0;
+          drawn |= (h->scene == NULL)
+                       ? 0
+                       : ((h->display_special == NULL)
+                              ? 0
+                              : NuDisplayListRndrSpecial(
+                                    h, &wcopy, 2, (int)skin, (int)blend));
         }
         h = hier->parts[layer].alt_smooth;
         if (h != NULL) {
-          drawn |= (h->scene != NULL && h->display_special != NULL)
-                       ? NuDisplayListRndrSpecial(h, &wcopy, 2, (int)skin,
-                                                  (int)blend)
-                       : 0;
+          drawn |= (h->scene == NULL)
+                       ? 0
+                       : ((h->display_special == NULL)
+                              ? 0
+                              : NuDisplayListRndrSpecial(
+                                    h, &wcopy, 2, (int)skin, (int)blend));
         }
       }
       if (scratch_depth > 0) {
@@ -8100,9 +8107,11 @@ i32 FUN_0073ab20(Unk73ab20Hier *hier, NUMTX *world, i32 render_count,
       }
     }
     nuspecial_clip_state = old_clip;
+    nuspecial_shadowLightHaveClipOverrides = 0;
+    return drawn;
   }
   nuspecial_shadowLightHaveClipOverrides = 0;
-  return drawn;
+  return 0;
 }
 
 struct Unk73b110Entry {
