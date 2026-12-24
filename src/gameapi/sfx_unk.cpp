@@ -2258,15 +2258,14 @@ int FUN_00675b60(char *obj, i32 a2, i32 a3, i32 a4) {
   signed char hold = *(signed char *)(obj + 0x9db);
   if (hold != -1 && (hold == g_unk009605a8 || hold == g_unk009605ac))
     return 0;
-  char *link = *(char **)(obj + 0x54);
-  i32 *tab = *(i32 **)(obj + 0x50);
   if (a3 != 0) {
     if (!(*(u8 *)(obj + 0x1fc) & 0x80))
       return 0;
     if (g_unk00960574 == -1 || hold != g_unk00960574)
       return 0;
-    signed char s = *(signed char *)(*(char **)(link + 0x24) + 0x214);
-    if (s == -1 || tab[s + 5] == 0)
+    signed char s =
+        *(signed char *)(*(char **)(*(char **)(obj + 0x54) + 0x24) + 0x214);
+    if (s == -1 || (*(i32 **)(obj + 0x50))[s + 5] == 0)
       return 0;
     vals[0] = 0.075f;
     ptrs[0] = obj + s * 64 + 0xbc8;
@@ -2279,12 +2278,8 @@ int FUN_00675b60(char *obj, i32 a2, i32 a3, i32 a4) {
     flags[0] = 1;
     n = 1;
   } else {
-    bool go = a4 != 0;
-    if (!go) {
-      go = (*(u8 *)(obj + 0x1fc) & 0x80) && g_unk00960528 != -1 &&
-           hold == g_unk00960528;
-    }
-    if (go) {
+    if (a4 != 0 || ((*(u8 *)(obj + 0x1fc) & 0x80) && g_unk00960528 != -1 &&
+                    hold == g_unk00960528 && *(u8 *)(obj + 0x9d9) != -1)) {
       char *held = *(char **)(obj + 0x9a8);
       if (held != 0 && (*(u8 *)(held + 0x1310) & 0x20)) {
         signed char s = *(
@@ -2302,11 +2297,11 @@ int FUN_00675b60(char *obj, i32 a2, i32 a3, i32 a4) {
   }
   if ((*(u8 *)(obj + 0x1fc) & 0x80) &&
       *(u16 *)(obj + 0x15b0) == g_unk0093648c && g_unk00aca588 != 0) {
-    u8 *p = *(u8 **)(obj + 0x114c);
-    if (p != 0 && p[0] != 0 && *(f32 *)(p + 8) >= 0.4) {
-      for (i32 k = 0; k < p[0]; k++) {
+    if (*(u8 **)(obj + 0x114c) != 0 && (*(u8 **)(obj + 0x114c))[0] != 0 &&
+        *(f32 *)(*(u8 **)(obj + 0x114c) + 8) >= 0.4f) {
+      for (i32 k = 0; k < (*(u8 **)(obj + 0x114c))[0]; k++) {
         if (n < 8) {
-          ptrs[n] = p + (n * 3 + 15) * 4;
+          ptrs[n] = *(u8 **)(obj + 0x114c) + (n * 3 + 15) * 4;
           vals[n] = 0.0f;
           flags[n] = 2;
           kind[n] = 1;
@@ -2328,15 +2323,17 @@ int FUN_00675b60(char *obj, i32 a2, i32 a3, i32 a4) {
       continue;
     i32 mode = 1;
     if (*(u16 *)(obj + 0x15bc) != 0xffff) {
-      signed char s = *(signed char *)(*(char **)(link + 0x24) + 0x222);
-      if (s != -1 && tab[s + 0] != 0)
+      signed char s =
+          *(signed char *)(*(char **)(*(char **)(obj + 0x54) + 0x24) + 0x222);
+      if (s != -1 && (*(i32 **)(obj + 0x50))[s + 5] != 0)
         mode = 0x21;
     }
     PushAway((NUVEC *)p, vals[i], 0, 0, 0, (i32)list2, count2, 2.0f, mode);
     if (flags[i] == 0)
       continue;
     if (!(*(u8 *)(obj + 0x1fc) & 0x80) && !(*(u32 *)(obj + 0x1414) & 0x400) &&
-        !(*(u32 *)(*(char **)(link + 0x24) + 0x14c) & 0x1000)) {
+        !(*(u32 *)(*(char **)(*(char **)(obj + 0x54) + 0x24) + 0x14c) &
+          0x1000)) {
       if (*(i32 *)(obj + 0x1164) != 2 || *(i32 *)(obj + 0x1160) == 0)
         continue;
     }
@@ -2371,7 +2368,7 @@ int FUN_00675b60(char *obj, i32 a2, i32 a3, i32 a4) {
         if (ClimbType_Allowed(obj, NewRayCastGetImpactTerrainType()) != 0)
           continue;
         t = Obj_GetAnimSpeed((Obj0065cc10 *)obj) /
-            *(f32 *)(*(char **)(link + 0x24) + 0xb0) * 1.25;
+            *(f32 *)(*(char **)(*(char **)(obj + 0x54) + 0x24) + 0xb0) * 1.25;
       }
       char *who = obj;
       if (*(i32 *)(obj + 0x1164) == 2 && *(char **)(obj + 0x1160) != 0)
@@ -3133,11 +3130,14 @@ extern f32 g_unk00968a78;
 // GLOBAL: LEGOBATMAN 0x00968a7c
 extern i32 g_unk00968a7c;
 
+// GLOBAL: LEGOBATMAN 0x00ab056c
+extern nuvec_s g_unkab056c;
+
 // Steps the puzzle `obj` is using (its part at +0x9bc): moves the cursor with
 // the pad, then slides the picked piece / plays the solve animation.
 // STUB: LEGOBATMAN 0x00676a00
 static void FUN_00676a00(char *obj, char *part) {
-  nuvec_s delta;
+  nuvec_s delta = g_unkab056c;
   char *pad;
   i32 left, right, up, down;
   u32 flags;
@@ -3160,16 +3160,11 @@ static void FUN_00676a00(char *obj, char *part) {
   if (left && right) {
     left = 0;
     right = 0;
-    up = ((SF_AT(pad, 0x10, u32) & g_unk0095f740) ||
-          (SF_AT(pad, 8, u32) & g_unk0095f740))
-             ? 1
-             : 0;
-  } else {
-    up = ((SF_AT(pad, 0x10, u32) & g_unk0095f740) ||
-          (SF_AT(pad, 8, u32) & g_unk0095f740))
-             ? 1
-             : 0;
   }
+  up = ((SF_AT(pad, 0x10, u32) & g_unk0095f740) ||
+        (SF_AT(pad, 8, u32) & g_unk0095f740))
+           ? 1
+           : 0;
   down = ((SF_AT(pad, 0x10, u32) & g_unk0095f744) ||
           (SF_AT(pad, 8, u32) & g_unk0095f744))
              ? 1
@@ -3211,11 +3206,11 @@ static void FUN_00676a00(char *obj, char *part) {
       i32 ny = oy;
       if (g_unk00968a7c != 0) {
         if (left) {
-          nx = ox - 1 > 0 ? ox - 1 : 0;
+          nx = ox - 1 <= 0 ? 0 : ox - 1;
         } else if (right) {
           nx = ox + 1 < 2 ? ox + 1 : 2;
         } else if (up) {
-          ny = oy - 1 > 0 ? oy - 1 : 0;
+          ny = oy - 1 <= 0 ? 0 : oy - 1;
         } else if (down) {
           ny = oy + 1 < 2 ? oy + 1 : 2;
         } else {
@@ -3225,11 +3220,11 @@ static void FUN_00676a00(char *obj, char *part) {
         if (left) {
           nx = ox + 1 < 2 ? ox + 1 : 2;
         } else if (right) {
-          nx = ox - 1 > 0 ? ox - 1 : 0;
+          nx = ox - 1 <= 0 ? 0 : ox - 1;
         } else if (up) {
           ny = oy + 1 < 2 ? oy + 1 : 2;
         } else if (down) {
-          ny = oy - 1 > 0 ? oy - 1 : 0;
+          ny = oy - 1 <= 0 ? 0 : oy - 1;
         } else {
           return;
         }
@@ -3248,65 +3243,77 @@ static void FUN_00676a00(char *obj, char *part) {
     }
     break;
   case 1:
-    if (flags & 0x20) {
-      if (SF_AT(part, 0x50, f32) <= 0.0f) {
-        SF_AT(part, 0x54, u16) = flags & 0xffdf;
-        SF_AT(part, 0x50, f32) = 0.0f;
-        SF_AT(part, 0x8b, u8) = 0;
-        return;
-      }
-      {
+    switch ((flags >> 5) & 1) {
+    case 1:
+      if (SF_AT(part, 0x50, f32) > 0.0f) {
         f32 t = SF_AT(part, 0x50, f32) - FRAMETIME;
         SF_AT(part, 0x50, f32) = t;
-        if (g_unk00968a78 * 0.5 >= t) {
+        if (t <= g_unk00968a78 * 0.5) {
           u8 sel = SF_AT(part, 0x8b, u8);
-          if (sel != 0xff && !(g_unk00ad2a70 & (1 << sel))) {
-            g_unk00ad2a70 |= 1 << sel;
-            GameAudio_PlaySfx(0xa2, (nuvec_s *)(part + 0x10), 0, 0);
+          if (sel != 0xff) {
+            u8 bit = (u8)(1 << sel);
+            if (!(g_unk00ad2a70 & bit)) {
+              g_unk00ad2a70 |= bit;
+              GameAudio_PlaySfx(0xa2, (nuvec_s *)(part + 0x10), 0, 0);
+            }
           }
         }
-        if (t > 0.0f) {
-          return;
-        }
-        {
+        if (SF_AT(part, 0x50, f32) <= 0.0f) {
           u8 sel = SF_AT(part, 0x8b, u8);
           if (sel == 0xff) {
             SF_AT(part, 0x50, f32) = g_unk00968a78;
             SF_AT(part, 0x8b, u8) = 0;
-            return;
+          } else {
+            sel++;
+            SF_AT(part, 0x8b, u8) = sel;
+            if (sel == ((SF_AT(part, 0x54, u16) >> 10) & 0xf)) {
+              SF_AT(part, 0x54, u16) =
+                  (SF_AT(part, 0x54, u16) & 0x3fdf) | 0x4000;
+              SF_AT(part, 0x8b, u8) = 0;
+              SF_AT(part, 0x50, f32) = g_unk00968a70 * 0.5;
+              SF_AT(part, 0x8c, u8) = 1;
+              SF_AT(part, 0x8d, u8) = 1;
+            } else {
+              SF_AT(part, 0x50, f32) = g_unk00968a78;
+            }
           }
-          sel++;
-          SF_AT(part, 0x8b, u8) = sel;
-          if (sel == ((SF_AT(part, 0x54, u16) >> 10) & 0xf)) {
-            SF_AT(part, 0x54, u16) = (SF_AT(part, 0x54, u16) & 0x3fdf) | 0x4000;
-            SF_AT(part, 0x8b, u8) = 0;
-            SF_AT(part, 0x50, f32) = g_unk00968a70 * 0.5;
-            SF_AT(part, 0x8c, u8) = 1;
-            SF_AT(part, 0x8d, u8) = 1;
-            return;
-          }
-          SF_AT(part, 0x50, f32) = g_unk00968a78;
         }
+      } else {
+        SF_AT(part, 0x54, u16) = flags & 0xffdf;
+        SF_AT(part, 0x50, f32) = 0.0f;
+        SF_AT(part, 0x8b, u8) = 0;
       }
-    } else {
+      break;
+    case 0:
       if (!(flags & 0x4000)) {
-        i32 ox = SF_AT(part, 0x8c, i8);
-        i32 oy = SF_AT(part, 0x8d, i8);
-        i32 nx = ox;
-        i32 ny = oy;
         if (left) {
-          nx = ox - 1 > 0 ? ox - 1 : 0;
+          i32 ox = SF_AT(part, 0x8c, i8);
+          i32 nx = ox - 1 <= 0 ? 0 : ox - 1;
+          SF_AT(part, 0x8c, i8) = (i8)nx;
+          if (ox != nx) {
+            GameAudio_PlaySfx(0xa6, (nuvec_s *)(part + 0x10), 0, 0);
+          }
         } else if (right) {
-          nx = ox + 1 < 2 ? ox + 1 : 2;
+          i32 ox = SF_AT(part, 0x8c, i8);
+          i32 nx = ox + 1 < 2 ? ox + 1 : 2;
+          SF_AT(part, 0x8c, i8) = (i8)nx;
+          if (ox != nx) {
+            GameAudio_PlaySfx(0xa6, (nuvec_s *)(part + 0x10), 0, 0);
+          }
         } else if (up) {
-          ny = oy - 1 > 0 ? oy - 1 : 0;
+          i32 oy = SF_AT(part, 0x8d, i8);
+          i32 ny = oy - 1 <= 0 ? 0 : oy - 1;
+          SF_AT(part, 0x8d, i8) = (i8)ny;
+          if (oy != ny) {
+            GameAudio_PlaySfx(0xa6, (nuvec_s *)(part + 0x10), 0, 0);
+          }
         } else if (down) {
-          ny = oy + 1 < 2 ? oy + 1 : 2;
-        }
-        SF_AT(part, 0x8c, i8) = (i8)nx;
-        SF_AT(part, 0x8d, i8) = (i8)ny;
-        if (ox != nx || oy != ny) {
-          GameAudio_PlaySfx(0xa6, (nuvec_s *)(part + 0x10), 0, 0);
+          i32 oy = SF_AT(part, 0x8d, i8);
+          i32 ny = oy + 1 < 2 ? oy + 1 : 2;
+          SF_AT(part, 0x8d, i8) = (i8)ny;
+          if (oy != ny) {
+            GameAudio_PlaySfx(0xa6, (nuvec_s *)(part + 0x10), 0, 0);
+          }
         }
       }
       if (SF_AT(part, 0x50, f32) > 0.0f) {
@@ -3338,6 +3345,7 @@ static void FUN_00676a00(char *obj, char *part) {
       if (SF_AT(part, 0x50, f32) == 0.0f && (SF_AT(part, 0x54, u16) & 0x8000)) {
         SF_AT(part, 0x54, u16) = (SF_AT(part, 0x54, u16) & 0xfffe) | 4;
       }
+      break;
     }
     break;
   }

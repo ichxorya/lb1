@@ -108,7 +108,6 @@ extern f32 g_unk0085cc50;
 // STUB: LEGOBATMAN 0x005a1770
 void CamPadSway_005a1770(CamResetView *cam) {
   f32 n;
-  f32 *p;
   if (cam == 0) {
     cam = GameCam;
   }
@@ -116,43 +115,56 @@ void CamPadSway_005a1770(CamResetView *cam) {
   cam->f22c = 0.0f;
   n = 0.0f;
   if (g_unk009c5828 == 0) {
-    Unk5a1770Pl **pp;
-    for (pp = g_unk00ab3960; pp < g_unk00ab3960 + 2; pp++) {
-      Unk5a1770Pl *pl = *pp;
+    for (i32 i = 0; i < 2; i++) {
+      Unk5a1770Pl *pl = g_unk00ab3960[i];
       if (pl != 0 && (pl->flags & 0x80) && pl->pad->raw != 0) {
-        f32 xv, yv;
         i32 mode = 1;
         if (g_unk00a96094 != 0)
           mode = g_unk00a96094(pl);
-        if (mode == 2 || mode == 1) {
-          Unk5a1770Pad *pad = (*pp)->pad;
-          if (mode == 2 && pad->type == 1) {
-            u32 m = pad->btn & (g_unk0095f74c | g_unk0095f748);
+        if (mode == 2) {
+          Unk5a1770Pad *pad = g_unk00ab3960[i]->pad;
+          f32 xv, yv;
+          if (pad->type == 1) {
+            u32 btn = pad->btn;
+            u32 m = btn & (g_unk0095f74c | g_unk0095f748);
             if (m == g_unk0095f748)
               xv = -1.0f;
             else if (m == g_unk0095f74c)
               xv = 1.0f;
             else
               xv = 0.0f;
-            m = pad->btn & (g_unk0095f744 | g_unk0095f740);
+            m = btn & (g_unk0095f744 | g_unk0095f740);
             if (m == g_unk0095f740)
               yv = -1.0f;
             else if (m == g_unk0095f744)
               yv = 1.0f;
             else
               yv = 0.0f;
-          } else if (mode == 2) {
-            xv = (f32)((f32)pad->raw->rx - 127.5f) * (1.0f / 127.5f);
-            yv = ((f32)pad->raw->ry - 127.5f) * (1.0f / 127.5f);
           } else {
-            xv = (f32)((f32)((*pp)->pad)->raw->lx - 127.5f) * (1.0f / 127.5f);
-            yv = ((f32)pad->raw->ly - 127.5f) * (1.0f / 127.5f);
+            Unk5a1770Raw *raw = pad->raw;
+            xv = (f32)(raw->rx - 127.5);
+            xv = xv * (1.0f / 127.5f);
+            yv = (f32)(raw->ry - 127.5);
+            yv = yv * (1.0f / 127.5f);
           }
+          Unk5a1770Wx *wx = WORLD->f12c;
           cam->f228 =
-              ((g_unk0095f630 << 16) / 360) * yv * WORLD->f12c->fc8 + cam->f228;
+              (f32)((g_unk0095f630 << 16) / 360) * yv * wx->fc8 + cam->f228;
           cam->f22c =
-              ((g_unk0095f634 << 16) / 360) * xv * WORLD->f12c->fcc + cam->f22c;
-          n = n + 1.0f;
+              (f32)((g_unk0095f634 << 16) / 360) * xv * wx->fcc + cam->f22c;
+          n = n + 1.0;
+        } else if (mode == 1) {
+          Unk5a1770Raw *raw = g_unk00ab3960[i]->pad->raw;
+          Unk5a1770Wx *wx = WORLD->f12c;
+          f32 xv = (f32)(raw->lx - 127.5);
+          xv = xv * (1.0f / 127.5f);
+          f32 yv = (f32)(raw->ly - 127.5);
+          yv = yv * (1.0f / 127.5f);
+          cam->f228 =
+              yv * (f32)((g_unk0095f630 << 16) / 360) * wx->fc8 + cam->f228;
+          cam->f22c =
+              (f32)((g_unk0095f634 << 16) / 360) * xv * wx->fcc + cam->f22c;
+          n = n + 1.0;
         }
         if (n > 1.0f) {
           f32 inv = 1.0f / n;
@@ -163,17 +175,18 @@ void CamPadSway_005a1770(CamResetView *cam) {
     }
   }
   {
-    f32 dt = FRAMETIME;
-    f32 c1, c2, s3;
+    f32 c1 = cam->f228;
+    f32 c2 = cam->f22c;
+    f32 s3;
     if (g_unk00869d58 > NuFabs(cam->f228) &&
         g_unk00869d58 > NuFabs(cam->f22c) && g_unk00851084 <= g_unk00ab399c &&
         g_unk00851084 <= g_unk00ab39a0) {
-      cam->f218 = cam->f218 + dt;
-      if (ParticlesPerSecond(g_unk00859dc4, dt) > 0) {
+      cam->f218 = cam->f218 + FRAMETIME;
+      if (ParticlesPerSecond(g_unk00859dc4, FRAMETIME) > 0) {
         f32 a = (g_unk0095f630 << 16) / 360;
-        cam->f21c = a * 2.0f - qrand() * 1.5259021893143654e-5 * a;
+        cam->f21c = qrand() * 1.5259021893143654e-5 * a * 2.0 - a;
         f32 b = (g_unk0095f634 << 16) / 360;
-        cam->f220 = b * 2.0f - qrand() * 1.5259021893143654e-5 * b;
+        cam->f220 = qrand() * 1.5259021893143654e-5 * b * 2.0 - b;
         if (g_unk00851084 > cam->f218) {
           f32 s = cam->f218 / 10.0;
           cam->f21c = cam->f21c * s;
@@ -182,22 +195,20 @@ void CamPadSway_005a1770(CamResetView *cam) {
       }
       c1 = cam->f21c;
       c2 = cam->f220;
-      s3 = dt * 3.0;
+      s3 = FRAMETIME * 3.0;
       cam->f224 = SeekLinearF(cam->f224, g_unk0085cc50, s3);
     } else {
       cam->f218 = 0.0f;
       cam->f21c = 0.0f;
       cam->f220 = 0.0f;
-      c1 = 0.0f;
-      c2 = 0.0f;
-      s3 = dt * 1.5;
+      s3 = FRAMETIME * 1.5;
       cam->f224 = SeekLinearF(cam->f224, 1.0f, s3);
     }
     s3 = cam->f224 * 3.0;
-    cam->f230 =
-        SeekLinearF(cam->f230, c1, ((g_unk0095f630 << 16) / 360) * dt * 2.0f);
-    cam->f234 =
-        SeekLinearF(cam->f234, c2, ((g_unk0095f634 << 16) / 360) * dt * 2.0f);
+    cam->f230 = SeekLinearF(cam->f230, c1,
+                            ((g_unk0095f630 << 16) / 360) * FRAMETIME * 2.0f);
+    cam->f234 = SeekLinearF(cam->f234, c2,
+                            ((g_unk0095f634 << 16) / 360) * FRAMETIME * 2.0f);
     cam->f238 = SeekValF(cam->f238, cam->f230, s3);
     cam->f23c = SeekValF(cam->f23c, cam->f234, s3);
   }
