@@ -1531,7 +1531,7 @@ extern i32 g_unk009a6ddc;
 // GLOBAL: LEGOBATMAN 0x00adf6d8
 extern i32 g_unk00adf6d8;
 // GLOBAL: LEGOBATMAN 0x029f3f48
-extern Unk00731b70Prog *g_texAnmProgs;
+static Unk00731b70Prog *g_texAnmProgs = 0;
 // GLOBAL: LEGOBATMAN 0x00adf6d4
 extern int DAT_00adf6d4;
 
@@ -1739,23 +1739,26 @@ static Unk00731b70Scene *FUN_00731b70(char *path, u32 *buf, variptr_u end,
       scene->idtab[i] = (u16)scene->tids[index];
     }
   }
-  for (i = 0; i < scene->nanim; i++) {
-    Unk00731b70Anim *anim = &scene->anims[i];
-    Unk00731b70Prog *prog = g_texAnmProgs;
-    const char *name;
-    anim->next = 0;
-    anim->prev = 0;
-    anim->ids = (u32)(scene->idtab + anim->ids);
-    anim->flags = 0;
-    anim->mtl = scene->mtls[anim->mtl];
-    name = anim->progname;
-    while (prog != 0) {
-      if (NuStrICmp(name, prog->name) == 0) {
-        break;
+  if (scene->nanim > 0) {
+    for (i = 0; i < scene->nanim; i++) {
+      Unk00731b70Anim *anim = &scene->anims[i];
+      Unk00731b70Prog *prog = g_texAnmProgs;
+      const char *name;
+      anim->next = 0;
+      anim->prev = 0;
+      anim->ids = (u32)(scene->idtab + anim->ids);
+      anim->flags = 0;
+      anim->mtl = scene->mtls[anim->mtl];
+      name = anim->progname;
+      while (prog != 0) {
+        if (NuStrICmp(name, prog->name) == 0) {
+          break;
+        }
+        prog = prog->next;
       }
-      prog = prog->next;
+      anim->env =
+          NuTexAnimEnvCreate((int *)buf, anim->mtl, anim->ids, (int)prog);
     }
-    anim->env = NuTexAnimEnvCreate((int *)buf, anim->mtl, anim->ids, (int)prog);
   }
   for (i = 0; i < scene->nanim - 1; i++) {
     scene->anims[i].next = &scene->anims[i + 1];
