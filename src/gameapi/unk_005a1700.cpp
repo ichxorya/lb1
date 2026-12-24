@@ -107,14 +107,13 @@ extern f32 g_unk0085cc50;
 
 // STUB: LEGOBATMAN 0x005a1770
 void CamPadSway_005a1770(CamResetView *cam) {
-  f32 n;
   if (cam == 0) {
     cam = GameCam;
   }
   cam->f228 = 0.0f;
   cam->f22c = 0.0f;
-  n = 0.0f;
   if (g_unk009c5828 == 0) {
+    f32 n = 0.0f;
     for (i32 i = 0; i < 2; i++) {
       Unk5a1770Pl *pl = g_unk00ab3960[i];
       if (pl != 0 && (pl->flags & 0x80) && pl->pad->raw != 0) {
@@ -178,16 +177,15 @@ void CamPadSway_005a1770(CamResetView *cam) {
     f32 c1 = cam->f228;
     f32 c2 = cam->f22c;
     f32 s3;
-    if (g_unk00869d58 > NuFabs(cam->f228) &&
-        g_unk00869d58 > NuFabs(cam->f22c) && g_unk00851084 <= g_unk00ab399c &&
-        g_unk00851084 <= g_unk00ab39a0) {
+    if (NuFabs(cam->f228) < 182.0f && NuFabs(cam->f22c) < 182.0f &&
+        g_unk00ab399c >= 10.0f && g_unk00ab39a0 >= 10.0f) {
       cam->f218 = cam->f218 + FRAMETIME;
       if (ParticlesPerSecond(g_unk00859dc4, FRAMETIME) > 0) {
         f32 a = (g_unk0095f630 << 16) / 360;
         cam->f21c = qrand() * 1.5259021893143654e-5 * a * 2.0 - a;
         f32 b = (g_unk0095f634 << 16) / 360;
         cam->f220 = qrand() * 1.5259021893143654e-5 * b * 2.0 - b;
-        if (g_unk00851084 > cam->f218) {
+        if (cam->f218 < 10.0f) {
           f32 s = cam->f218 / 10.0;
           cam->f21c = cam->f21c * s;
           cam->f220 = cam->f220 * s;

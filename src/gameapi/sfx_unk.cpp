@@ -3176,70 +3176,66 @@ static void FUN_00676a00(char *obj, char *part) {
   flags = SF_AT(part, 0x54, u16);
   switch ((flags >> 6) & 0xf) {
   case 0:
-    if (SF_AT(part, 0x50, f32) > 0.0f) {
-      f32 t = SF_AT(part, 0x50, f32) - FRAMETIME;
-      SF_AT(part, 0x50, f32) = t;
-      if (!(flags & 4)) {
-        if (t > 0.0f) {
-          return;
-        }
-        SF_AT(part, 0x62 + SF_AT(part, 0x90, i8), u8) = SF_AT(part, 0x91, u8);
-        SF_AT(part, 0x8a, u8) = SF_AT(part, 0x8b, u8);
-        SF_AT(part, 0x62 + SF_AT(part, 0x8b, i8), u8) = 0xff;
-        SF_AT(part, 0x50, f32) = 0.0f;
-        SF_AT(part, 0x91, u8) = 0xff;
-        if (((Unk676750Obj *)part)->Check()) {
-          SF_AT(part, 0x54, u16) |= 4;
-          SF_AT(part, 0x50, f32) = g_unk00968a6c;
-        }
-      } else {
-        if (t > 0.0f) {
-          return;
-        }
-        SF_AT(part, 0x50, f32) = 0.0f;
-        SF_AT(part, 0x54, u16) = flags & 0xfffe;
-      }
-    } else {
+    if (SF_AT(part, 0x50, f32) <= 0.0f) {
       i8 ox = SF_AT(part, 0x8c, i8);
       i8 oy = SF_AT(part, 0x8d, i8);
-      i32 nx = ox;
-      i32 ny = oy;
       if (g_unk00968a7c != 0) {
         if (left) {
-          nx = ox - 1 <= 0 ? 0 : ox - 1;
+          SF_AT(part, 0x8c, i8) = (i8)(ox - 1 <= 0 ? 0 : ox - 1);
         } else if (right) {
-          nx = ox + 1 < 2 ? ox + 1 : 2;
+          SF_AT(part, 0x8c, i8) = (i8)(ox + 1 < 2 ? ox + 1 : 2);
         } else if (up) {
-          ny = oy - 1 <= 0 ? 0 : oy - 1;
+          SF_AT(part, 0x8d, i8) = (i8)(oy - 1 <= 0 ? 0 : oy - 1);
         } else if (down) {
-          ny = oy + 1 < 2 ? oy + 1 : 2;
+          SF_AT(part, 0x8d, i8) = (i8)(oy + 1 < 2 ? oy + 1 : 2);
         } else {
           return;
         }
       } else {
         if (left) {
-          nx = ox + 1 < 2 ? ox + 1 : 2;
+          SF_AT(part, 0x8c, i8) = (i8)(ox + 1 < 2 ? ox + 1 : 2);
         } else if (right) {
-          nx = ox - 1 <= 0 ? 0 : ox - 1;
+          SF_AT(part, 0x8c, i8) = (i8)(ox - 1 <= 0 ? 0 : ox - 1);
         } else if (up) {
-          ny = oy + 1 < 2 ? oy + 1 : 2;
+          SF_AT(part, 0x8d, i8) = (i8)(oy + 1 < 2 ? oy + 1 : 2);
         } else if (down) {
-          ny = oy - 1 <= 0 ? 0 : oy - 1;
+          SF_AT(part, 0x8d, i8) = (i8)(oy - 1 <= 0 ? 0 : oy - 1);
         } else {
           return;
         }
       }
-      SF_AT(part, 0x8c, i8) = (i8)nx;
-      SF_AT(part, 0x8d, i8) = (i8)ny;
-      if (nx == ox && ny == oy) {
+      if (SF_AT(part, 0x8c, i8) == ox && SF_AT(part, 0x8d, i8) == oy) {
         return;
       }
       SF_AT(part, 0x50, f32) = g_unk00968a6c;
       SF_AT(part, 0x8e, i8) = ox;
       SF_AT(part, 0x8f, i8) = oy;
-      SF_AT(part, 0x91, u8) = SF_AT(part, 0x62 + ny * 3 + nx, u8);
+      SF_AT(part, 0x91, u8) = SF_AT(
+          part, 0x62 + SF_AT(part, 0x8d, i8) * 3 + SF_AT(part, 0x8c, i8), u8);
       SF_AT(part, 0x90, u8) = SF_AT(part, 0x8a, u8);
-      SF_AT(part, 0x8b, u8) = (u8)(ny * 3 + nx);
+      SF_AT(part, 0x8b, u8) =
+          (u8)(SF_AT(part, 0x8d, i8) * 3 + SF_AT(part, 0x8c, i8));
+    } else {
+      f32 t = SF_AT(part, 0x50, f32) - FRAMETIME;
+      SF_AT(part, 0x50, f32) = t;
+      if (!(flags & 4)) {
+        if (t <= 0.0f) {
+          SF_AT(part, 0x62 + SF_AT(part, 0x90, i8), u8) = SF_AT(part, 0x91, u8);
+          SF_AT(part, 0x8a, u8) = SF_AT(part, 0x8b, u8);
+          SF_AT(part, 0x62 + SF_AT(part, 0x8b, i8), u8) = 0xff;
+          SF_AT(part, 0x50, f32) = 0.0f;
+          SF_AT(part, 0x91, u8) = 0xff;
+          if (((Unk676750Obj *)part)->Check()) {
+            SF_AT(part, 0x54, u16) |= 4;
+            SF_AT(part, 0x50, f32) = g_unk00968a6c;
+          }
+        }
+      } else {
+        if (t <= 0.0f) {
+          SF_AT(part, 0x50, f32) = 0.0f;
+          SF_AT(part, 0x54, u16) = flags & 0xfffe;
+        }
+      }
     }
     break;
   case 1:
@@ -3288,30 +3284,26 @@ static void FUN_00676a00(char *obj, char *part) {
       if (!(flags & 0x4000)) {
         if (left) {
           i32 ox = SF_AT(part, 0x8c, i8);
-          i32 nx = ox - 1 <= 0 ? 0 : ox - 1;
-          SF_AT(part, 0x8c, i8) = (i8)nx;
-          if (ox != nx) {
+          SF_AT(part, 0x8c, i8) = (i8)(ox - 1 <= 0 ? 0 : ox - 1);
+          if (ox != SF_AT(part, 0x8c, i8)) {
             GameAudio_PlaySfx(0xa6, (nuvec_s *)(part + 0x10), 0, 0);
           }
         } else if (right) {
           i32 ox = SF_AT(part, 0x8c, i8);
-          i32 nx = ox + 1 < 2 ? ox + 1 : 2;
-          SF_AT(part, 0x8c, i8) = (i8)nx;
-          if (ox != nx) {
+          SF_AT(part, 0x8c, i8) = (i8)(ox + 1 < 2 ? ox + 1 : 2);
+          if (ox != SF_AT(part, 0x8c, i8)) {
             GameAudio_PlaySfx(0xa6, (nuvec_s *)(part + 0x10), 0, 0);
           }
         } else if (up) {
           i32 oy = SF_AT(part, 0x8d, i8);
-          i32 ny = oy - 1 <= 0 ? 0 : oy - 1;
-          SF_AT(part, 0x8d, i8) = (i8)ny;
-          if (oy != ny) {
+          SF_AT(part, 0x8d, i8) = (i8)(oy - 1 <= 0 ? 0 : oy - 1);
+          if (oy != SF_AT(part, 0x8d, i8)) {
             GameAudio_PlaySfx(0xa6, (nuvec_s *)(part + 0x10), 0, 0);
           }
         } else if (down) {
           i32 oy = SF_AT(part, 0x8d, i8);
-          i32 ny = oy + 1 < 2 ? oy + 1 : 2;
-          SF_AT(part, 0x8d, i8) = (i8)ny;
-          if (oy != ny) {
+          SF_AT(part, 0x8d, i8) = (i8)(oy + 1 < 2 ? oy + 1 : 2);
+          if (oy != SF_AT(part, 0x8d, i8)) {
             GameAudio_PlaySfx(0xa6, (nuvec_s *)(part + 0x10), 0, 0);
           }
         }
