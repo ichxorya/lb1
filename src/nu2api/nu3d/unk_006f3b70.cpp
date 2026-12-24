@@ -7313,10 +7313,10 @@ void FUN_006f9060(Unk6f9060Obj *obj) {
   } else {
     peel = &g_unk009a1928;
   }
-  f32 step = 100.0f;
   f32 ratio;
   f32 end;
   f32 depth;
+  f32 step;
   bool layered;
   if (!NuInstSurfGeom_GetUnk009a2464()) {
     layered = false;

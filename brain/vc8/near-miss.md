@@ -819,3 +819,10 @@ the diff shows. Right: what the source was. All seen on the address given.
 - [confirmed] **A flag set next to a struct copy**: `saved = 1; block = *source;` and the
   reverse order give the same instructions there but other registers in the whole function
   (0x5c2250, 22 spots to exact).
+- [confirmed] **95 to 99 with several unrelated spots left and a saga-pc twin**: port the whole twin again with
+  real struct types and full member paths, in place of raw offsets and cached locals (0x00409a20, exact on the
+  first compile after piecemeal spellings had failed).
+- [confirmed] **Two register arguments load in the wrong order**: check the static callee's parameter order
+  against its twin (0x004c6ae0 calling 0x004c69f0).
+- [confirmed] **A shared tail kept in the wrong arm of a long `if` chain**: the chain was an inlined helper with
+  early returns (0x0051d280).

@@ -3135,86 +3135,86 @@ static __forceinline i32 Unk_00729d50_Ang(f32 turns) {
   return (i32)(turns * 10430.378f);
 }
 
-// STUB: LEGOBATMAN 0x00729d50
+// FUNCTION: LEGOBATMAN 0x00729d50
 void FUN_00729d50(Unk_00704140_buf *buf, NUMTX *out, f32 dt) {
   Unk_00729d50_wind *wind = (Unk_00729d50_wind *)g_unk00adf6cc;
   f32 speed = !wind ? 0.0f : wind->speed;
-  f32 time = speed * dt;
+  f32 time = (speed * dt);
   nuvec_s windDir;
-  FUN_0071f3f0((Unk71f3f0View *)g_unk00adf6cc, &windDir.x, buf->src->p170->m30,
-               buf->src->p170->m32);
-
+  NUMTX *root = buf->src->p170;
+  FUN_0071f3f0((Unk71f3f0View *)g_unk00adf6cc, &windDir.x, root->m30,
+               root->m32);
   for (u8 i = 0; i < buf->src->count; i++) {
+    Unk_00704140_src *src = buf->src;
     NUMTX *mtx = &out[i];
     NUMTX *bind = &buf->src->p170[i];
     Unk_00704140_item *item = &buf->items[i];
     if (buf->src->p16c[i].parent == 0xff) {
       *mtx = *bind;
-      continue;
+    } else {
+      Unk_00704140_bone *bones = src->p16c;
+      nuvec_s arm = {1.0f, 0.0f, 0.0f};
+      nuvec_s torque = {0.0f, 0.0f, 0.0f};
+      f32 damping = 0.0f;
+      f32 drag = 0.0f;
+      f32 stiffness = 0.0f;
+      f32 weight = 0.0f;
+      f32 strength = 0.0f;
+      NUMTX *parent = &out[bones[i].parent];
+      NuMtxMulVU0(mtx, bind, parent);
+      nuvec_s offset;
+      NuVecSub(&offset, (nuvec_s *)&parent->m30, (nuvec_s *)&bind->m30);
+      arm.x *= NuVecMag(&offset);
+
+      if (buf->src->p1f0->stiffness[i] > 0.0f) {
+        nuvec_s gust;
+        FUN_0071f6b0((Unk71f3f0View *)g_unk00adf6cc, &gust.x, mtx->m30,
+                     mtx->m32);
+        strength = NuVecMag(&gust);
+        NuVecInvMtxRotate(&gust, &gust, bind);
+        NuVecInvMtxRotate(&gust, &gust, parent);
+        NuVecCross(&torque, &arm, &gust);
+      }
+
+      nuvec_s local;
+      NuVecInvMtxRotate(&local, &windDir, bind);
+      NuVecInvMtxRotate(&local, &local, parent);
+      nuvec_s push;
+      NuVecCross(&push, &arm, &local);
+
+      if (g_unk00adf6cc) {
+        Unk_00729d50_wind *w = (Unk_00729d50_wind *)g_unk00adf6cc;
+        damping = w->damping;
+        drag = w->drag;
+        stiffness = buf->src->p1f0->stiffness[i];
+        weight = w->weight * mtx->m31 / 10.0f;
+      }
+
+      nuvec_s acc;
+      acc.x = (strength * 0.1f - item->angle.x + push.x * weight) * damping -
+              drag * item->velocity.x + torque.x * stiffness;
+      acc.y = (strength * 0.1f - item->angle.y + push.y * weight) * damping -
+              drag * item->velocity.y + torque.y * stiffness;
+      acc.z = (strength * 0.1f - item->angle.z + push.z * weight) * damping -
+              drag * item->velocity.z + torque.z * stiffness;
+
+      item->velocity.x += acc.x * time;
+      item->velocity.y += acc.y * time;
+      item->velocity.z += acc.z * time;
+      item->angle.x += item->velocity.x * time;
+      item->angle.y += item->velocity.y * time;
+      item->angle.z += item->velocity.z * time;
+
+      NuAngVecUnk ang;
+      ang.x = Unk_00729d50_Ang(item->angle.x / 6.2831855f);
+      ang.y = Unk_00729d50_Ang(item->angle.y / 6.2831855f);
+      ang.z = Unk_00729d50_Ang(item->angle.z / 6.2831855f);
+
+      NUMTX rot;
+      NuMtxSetRotateXYZUnk(&rot, &ang);
+      NuMtxMulVU0(&rot, bind, &rot);
+      NuMtxMulVU0(mtx, &rot, parent);
     }
-    Unk_00704140_src *src = buf->src;
-    Unk_00704140_bone *bones = src->p16c;
-    NUMTX *parent = &out[bones[i].parent];
-    nuvec_s arm = {1.0f, 0.0f, 0.0f};
-    nuvec_s torque = {0.0f, 0.0f, 0.0f};
-    f32 damping = 0.0f;
-    f32 drag = 0.0f;
-    f32 stiffness = 0.0f;
-    f32 weight = 0.0f;
-    f32 strength = 0.0f;
-    NuMtxMulVU0(mtx, bind, parent);
-
-    nuvec_s offset;
-    NuVecSub(&offset, (nuvec_s *)&parent->m30, (nuvec_s *)&bind->m30);
-    arm.x *= NuVecMag(&offset);
-
-    if (buf->src->p1f0->stiffness[i] > 0.0f) {
-      nuvec_s gust;
-      FUN_0071f6b0((Unk71f3f0View *)g_unk00adf6cc, &gust.x, mtx->m30, mtx->m32);
-      strength = NuVecMag(&gust);
-      NuVecInvMtxRotate(&gust, &gust, bind);
-      NuVecInvMtxRotate(&gust, &gust, parent);
-      NuVecCross(&torque, &arm, &gust);
-    }
-
-    nuvec_s local;
-    NuVecInvMtxRotate(&local, &windDir, bind);
-    NuVecInvMtxRotate(&local, &local, parent);
-    nuvec_s push;
-    NuVecCross(&push, &arm, &local);
-
-    if (g_unk00adf6cc) {
-      Unk_00729d50_wind *w = (Unk_00729d50_wind *)g_unk00adf6cc;
-      damping = w->damping;
-      drag = w->drag;
-      stiffness = buf->src->p1f0->stiffness[i];
-      weight = w->weight * mtx->m31 / 10.0f;
-    }
-
-    nuvec_s acc;
-    acc.x = (strength * 0.1f - item->angle.x + push.x * weight) * damping -
-            drag * item->velocity.x + torque.x * stiffness;
-    acc.y = (strength * 0.1f - item->angle.y + push.y * weight) * damping -
-            drag * item->velocity.y + torque.y * stiffness;
-    acc.z = (strength * 0.1f - item->angle.z + push.z * weight) * damping -
-            drag * item->velocity.z + torque.z * stiffness;
-
-    item->velocity.x += acc.x * time;
-    item->velocity.y += acc.y * time;
-    item->velocity.z += acc.z * time;
-    item->angle.x += item->velocity.x * time;
-    item->angle.y += item->velocity.y * time;
-    item->angle.z += item->velocity.z * time;
-
-    NuAngVecUnk ang;
-    ang.x = Unk_00729d50_Ang(item->angle.x / 6.2831855f);
-    ang.y = Unk_00729d50_Ang(item->angle.y / 6.2831855f);
-    ang.z = Unk_00729d50_Ang(item->angle.z / 6.2831855f);
-
-    NUMTX rot;
-    NuMtxSetRotateXYZUnk(&rot, &ang);
-    NuMtxMulVU0(&rot, bind, &rot);
-    NuMtxMulVU0(mtx, &rot, parent);
   }
 }
 
