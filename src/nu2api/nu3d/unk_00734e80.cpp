@@ -7995,12 +7995,14 @@ i32 FUN_0073ab20(Unk73ab20Hier *hier, NUMTX *world, i32 render_count,
     max.x += 0.2f;
     max.y += 0.2f;
     max.z += 0.2f;
-    min.x = (f32)FUN_0073c990((min.x - 0.12f) / 0.2f) * 0.2f;
-    min.y = (f32)FUN_0073c990((min.y - 0.12f) / 0.2f) * 0.2f;
-    min.z = (f32)FUN_0073c990((min.z - 0.12f) / 0.2f) * 0.2f;
-    max.x = (f32)FUN_0073c990((max.x + 0.12f) / 0.2f) * 0.2f;
-    max.y = (f32)FUN_0073c990((max.y + 0.12f) / 0.2f) * 0.2f;
-    max.z = (f32)FUN_0073c990((max.z + 0.12f) / 0.2f) * 0.2f;
+    const f64 grid = 0.2f;
+    const f64 pad = grid * 0.6f;
+    min.x = (f32)FUN_0073c990((min.x - pad) / grid) * 0.2f;
+    min.y = (f32)FUN_0073c990((min.y - pad) / grid) * 0.2f;
+    min.z = (f32)FUN_0073c990((min.z - pad) / grid) * 0.2f;
+    max.x = (f32)FUN_0073c990((max.x + pad) / grid) * 0.2f;
+    max.y = (f32)FUN_0073c990((max.y + pad) / grid) * 0.2f;
+    max.z = (f32)FUN_0073c990((max.z + pad) / grid) * 0.2f;
     shadow = _NuSpecialClipTestShadowLights((ClipV3 *)&min, (ClipV3 *)&max, 1);
   }
   if (clip == 0 && shadow == 0) {

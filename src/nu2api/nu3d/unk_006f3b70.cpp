@@ -4257,7 +4257,7 @@ void FUN_006f5590(void) {
     PCDeviceSetPixelShaderConstantsF(0x85, c, 1);
     PCDeviceSetRenderState(0x3a, 0x20);
     ((CD3DCoreB *)&g_d3dCoreGrab)->FUN_0052b200();
-    c[2] = 0.3333333f;
+    c[2] = 0.33333334f;
     PCDeviceSetPixelShaderConstantsF(0x85, c, 1);
     PCDeviceSetRenderState(0x3a, 0x10);
     ((CD3DCoreB *)&g_d3dCoreGrab)->FUN_0052b200();
@@ -7617,7 +7617,7 @@ static void FUN_006f9820(Unk6f9820Obj *obj, char skip_post) {
     return;
   }
   if (obj->count == 0) {
-    if (g_unk0085caec > Unk6f9820Abs(v - 1.0)) {
+    if (Unk6f9820Abs(v - 1.0) < g_unk0085caec) {
       return;
     }
   }
