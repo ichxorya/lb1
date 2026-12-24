@@ -5407,7 +5407,7 @@ void ShopComputer::FUN_00517290() {
   u32 menuIdx = FUN_004e8a30();
   i32 flag40;
   if (IsInteractiveMode() != 0 &&
-      (g_unk0085caec <= *(f32 *)(base + 0x3a8) ||
+      (*(f32 *)(base + 0x3a8) > g_unk0085caec ||
        *(f32 *)(base + 0x394) <= (f64)0.999f) &&
       menuIdx <= 5) {
     flag40 = 1;
@@ -5459,7 +5459,7 @@ void ShopComputer::FUN_00517290() {
             Unk00515dd0Mtl *mt = (Unk00515dd0Mtl *)mtls[k];
             mat = mt;
             mt->col =
-                (tmp == 0) ? g_unk0085f694 : *(Unk00515dd0Col *)&g_unk0085f688;
+                (tmp != 0) ? *(Unk00515dd0Col *)&g_unk0085f688 : g_unk0085f694;
             mt->f70 = ic->f70;
             i16 s = (i16)(*(u16 *)((char *)ic + 0x74));
             mt->s74 = (s != 0) ? s : (i16)ic->fb8;
@@ -5474,7 +5474,7 @@ void ShopComputer::FUN_00517290() {
         f32 d = t - 0.5;
         f32 ad = d;
         *(u32 *)&ad &= 0x7fffffff;
-        if (!(0.325f < ad)) {
+        if (ad <= 0.325f) {
           ShopTextVec pos(t, 0.5f, 0.0f, 1.0f);
           f32 e = (d + (f64)0.325f) / (f64)0.65f;
           if (e < 0.0) {

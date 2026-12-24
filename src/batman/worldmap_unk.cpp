@@ -939,13 +939,12 @@ void WorldMap::RenderLocations() {
       continue;
     }
     WMMTL_s *m = mtl974;
-    f32 inv = (f32)(1.0 - b->f4);
-    volatile u8 s20 = (u8)(inv * 16.0);
+    u8 s20 = (u8)((1.0 - b->f4) * 16.0);
+    u8 s24 = (u8)((1.0 - b->f4) * 95.0);
     u8 g62 = g_unk00945f62;
     volatile u8 v14 = g62;
     volatile u8 v18 = g62;
     volatile u8 v1c = g62;
-    volatile u8 s24 = (u8)(inv * 95.0);
     u8 r1, g1, b1;
     if (m != 0 && !DynamicMaterialManager::IsDynamicMaterial((numtl_s *)m)) {
       r1 = (u8)(((WMSquareMtl *)m)->r * (i32)v14);
@@ -953,15 +952,14 @@ void WorldMap::RenderLocations() {
       b1 = (u8)(((WMSquareMtl *)m)->b * (i32)v18);
     } else {
       r1 = v14;
-      b1 = r1;
       g1 = s24;
+      b1 = v18;
     }
     u32 col1 = (((v1c << 8) | b1) << 8 | g1) << 8 | r1;
 
-    u8 g61 = g_unk00945f61;
-    volatile u8 w18 = g61;
-    volatile u8 w14 = g61;
-    volatile u8 w1c = g61;
+    u8 w18 = g_unk00945f61;
+    u8 w14 = g_unk00945f61;
+    u8 w1c = g_unk00945f61;
     u8 r2, g2, b2;
     if (m != 0 && !DynamicMaterialManager::IsDynamicMaterial((numtl_s *)m)) {
       r2 = (u8)(((WMSquareMtl *)m)->r * (i32)w18);
@@ -969,8 +967,8 @@ void WorldMap::RenderLocations() {
       b2 = (u8)(((WMSquareMtl *)m)->b * (i32)w14);
     } else {
       r2 = w18;
-      b2 = r2;
       g2 = s24;
+      b2 = w14;
     }
     u32 col2 = (((s20 << 8) | b2) << 8 | g2) << 8 | r2;
 
@@ -979,14 +977,14 @@ void WorldMap::RenderLocations() {
                  col2);
     f32 d1 = (f32)(depth + 0.05f);
     depth = d1;
-    volatile u8 hi;
+    u8 hi;
     if (loc9b0 != 0 && loc9b0->area != loc->area) {
       hi = (u8)(f9b8 * 128.0);
     } else {
       hi = 0x80;
     }
     u32 haz = hi;
-    u32 c3 = loc->complete != 0 ? FUN_004028bf(haz) : FUN_00401776(haz);
+    u32 c3 = loc->complete == 0 ? FUN_00401776(haz) : FUN_004028bf(haz);
     RenderSquare(loc->pos, 0.06f, &c3, mtl998, d1);
     depth = (f32)(depth - 0.05f);
 
@@ -1004,12 +1002,12 @@ void WorldMap::RenderLocations() {
     } else {
       c4 = FUN_004028bf((u32)(u8)(i32)(hi * v));
     }
-    RenderSquare(loc->pos, 0.09f, &c4, mtl99c, depth);
+    RenderSquare(loc->pos, 0.089999996f, &c4, mtl99c, depth);
 
     f32 d2 = depth;
     depth = (f32)(depth + 0.05f);
     RenderSolidCircle(loc, (f32)(b->f4 * 0.35f), 0x40, mtl974, col1);
-    char buf[16];
+    char buf[4];
     NuIToA(((i32)((i8)((u8 *)loc->area)[0x8f])) + 1, buf, 10);
     depth = f988;
     f32 s = (f32)(v * 0.012f * u + 0.03f);
