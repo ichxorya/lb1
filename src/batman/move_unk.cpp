@@ -7549,7 +7549,7 @@ struct Unk4c6e90V3 {
   i32 a, b, c;
 };
 // FUNCTION: LEGOBATMAN 0x004c69f0
-static void FUN_004c69f0(JObj *object, u8 *animation, JForce *force) {
+static void FUN_004c69f0(JObj *object, JForce *force, u8 *animation) {
   object->flags_130c |= 0x100000;
   if (animation != NULL) {
     object->glow_pending = (u32)animation;
@@ -7585,94 +7585,84 @@ extern f64 g_851558;
 extern f64 g_852380;
 #define JF(T, o) (*(T *)(obj + (o)))
 
-// STUB: LEGOBATMAN 0x004c6ae0
-// Original takes obj in ecx, a in eax, c on the stack (/GL register
-// convention); only caller is in another file, so this is written with stack
-// args.
-static void FUN_004c6ae0(char *obj, i32 a, i32 c) {
-  u32 flags = JF(u32, 0x1414);
-  i32 wasset = (flags >> 22) & 1;
-  JF(u32, 0x1414) = flags & 0xffbfffff;
-  u8 state = JF(u8, 0x9db);
-  if (state == 8) {
-    i8 none = -1;
-    i32 ok = 1;
-    if (a == 0 && (*(u8 *)(JF(char *, 0x112c) + 0x5a) & 4) == 0) {
-      ok = 0;
-    } else if (JF(char *, 0x1618) == 0) {
-      ok = 0;
-    }
-    if (ok) {
-      if (Giz_Check_004875b0(JF(char *, 0x1618)) != 0) {
-        a = 0;
+// The "use the Force" move: hold to work the targeted object, otherwise look
+// for a target. Shape from saga-pc legogame/move.cpp ForceCode.
+// FUNCTION: LEGOBATMAN 0x004c6ae0
+static void FUN_004c6ae0(char *obj, i32 held, i32 pressed) {
+  i32 previous = (JF(u32, 0x1414) >> 22) & 1;
+  i32 start = 0;
+  i32 can_use;
+  JForce *force;
+  JF(u32, 0x1414) &= ~0x400000u;
+  if (JF(i8, 0x9db) == 8) {
+    if ((held || (*(u8 *)(JF(char *, 0x112c) + 0x5a) & 4)) &&
+        JF(char *, 0x1618) != NULL) {
+      if (Giz_Check_004875b0(JF(char *, 0x1618))) {
+        can_use = 0;
       } else {
-        a = Unk_HasMatchingListId(JF(char *, 0x1618), obj) == 0;
+        can_use = !Unk_HasMatchingListId(JF(char *, 0x1618), obj);
       }
       AiSetAlert(obj, (nuvec_s *)(obj + 0x80), 0);
-      if (a != 0) {
-        if (!((JF(u8, 0x1fc) & 0x80) && JF(u8, 0x254) != 0 &&
-              JF(f32, 0x10f8) > 0.0f &&
-              (JF(f32, 0x10f0) < g_852380 || JF(f32, 0x10f0) > g_851558))) {
+      if (can_use) {
+        if ((JF(u8, 0x1fc) & 0x80) && JF(u8, 0x254) != 0 &&
+            JF(f32, 0x10f8) > 0.0f &&
+            (JF(f32, 0x10f0) < g_852380 || JF(f32, 0x10f0) > g_851558)) {
+          can_use = 0;
+        }
+        if (can_use) {
           *(char **)(JF(char *, 0x1618) + 0x38) = obj;
           JF(u16, 0x12f6) = GizForces_AngleToForce((nuvec_s *)(obj + 0x5c),
                                                    JF(char *, 0x1618));
           AiSetAlert(obj, (nuvec_s *)(obj + 0x80), 0);
-          FUN_004c69f0((JObj *)obj, (u8 *)JF(u32, 0x1624),
-                       (JForce *)JF(char *, 0x1618));
-          goto check;
+          FUN_004c69f0((JObj *)obj, JF(JForce *, 0x1618), JF(u8 *, 0x1624));
         }
       }
-      JF(char *, 0x1618) = 0;
+      if (!can_use) {
+        JF(char *, 0x1618) = NULL;
+        JF(i8, 0x9db) = -1;
+      }
+    } else {
+      JF(i8, 0x9db) = -1;
     }
-    JF(u8, 0x9db) = none;
-  check:
-    if (JF(i8, 0x9db) == none) {
+    if (JF(i8, 0x9db) == -1) {
       GameCam_Blend(GameCam, 0.5f, 0.0f, 1);
     }
     return;
   }
-  {
-    char *gc = *(char **)(*(char **)(obj + 0x54) + 0x24);
-    if ((*(u32 *)(gc + 0x144) & 0x8000000) || (JF(u32, 0x130c) & 0x4000000) ||
-        state == 0x12) {
-      return;
+  if ((*(u32 *)(*(char **)(*(char **)(obj + 0x54) + 0x24) + 0x144) &
+       0x8000000) != 0 ||
+      (JF(u32, 0x130c) & 0x4000000) != 0 || JF(i8, 0x9db) == 0x12) {
+    return;
+  }
+  if (JF(u8, 0x24d) != 0 &&
+      (JF(i8, 0x9db) == -1 ||
+       (((CInfoEntry *)CInfo)[JF(i8, 0x9db)].flags & 4) != 0)) {
+    if (((JF(u8, 0x1fc) & 0x80) && pressed) ||
+        (*(u8 *)(JF(char *, 0x112c) + 0x5a) & 4) || (previous && held)) {
+      start = 1;
     }
-    if (JF(u8, 0x24d) != 0) {
-      if (state == 0xff || (((CInfoEntry *)CInfo)[(i8)state].flags & 4) != 0) {
-        if ((JF(u8, 0x1fc) & 0x80) && c != 0) {
-          goto engage;
-        }
-        if ((*(u8 *)(JF(char *, 0x112c) + 0x5a) & 4) != 0) {
-          goto engage;
-        }
-        if (wasset != 0 && a != 0) {
-        engage:
-          if (!((*(u8 *)(JF(char *, 0x112c) + 0x5a) & 4) &&
-                JF(char *, 0x1618) != 0)) {
-            FUN_00489c60(*(void **)(*(char **)&WORLD + 0x47bc), obj);
-          }
-          if (JF(char *, 0x1618) != 0) {
-            JF(f32, 0x98c) = 0.5f;
-            JF(u8, 0x9db) = 8;
-            NewRumble(*(struct nupad_s **)JF(char *, 0x112c), 0.6f, 0);
-            *(char **)(JF(char *, 0x1618) + 0x38) = obj;
-            GameCam_Blend(GameCam, 0.5f, 0.0f, 1);
-            JF(u16, 0x12f6) = GizForces_AngleToForce((nuvec_s *)(obj + 0x5c),
-                                                     JF(char *, 0x1618));
-          }
-          goto tail;
-        }
-      }
-    }
-    if (JF(u8, 0x1fc) & 0x80) {
+  }
+  if (start) {
+    if (!(*(u8 *)(JF(char *, 0x112c) + 0x5a) & 4) ||
+        JF(char *, 0x1618) == NULL) {
       FUN_00489c60(*(void **)(*(char **)&WORLD + 0x47bc), obj);
     }
-  tail:
-    if (JF(char *, 0x1618) != 0 && (JF(u8, 0x1fc) & 0x80) &&
-        (JF(u32, 0x130c) & 0x100000) == 0 && JF(u8, 0x24d) != 0) {
-      FUN_004c69f0((JObj *)obj, (u8 *)JF(u32, 0x1624),
-                   (JForce *)JF(char *, 0x1618));
+    if (JF(char *, 0x1618) != NULL) {
+      JF(f32, 0x98c) = 0.5f;
+      JF(i8, 0x9db) = 8;
+      NewRumble(*(struct nupad_s **)JF(char *, 0x112c), 0.6f, 0);
+      *(char **)(JF(char *, 0x1618) + 0x38) = obj;
+      GameCam_Blend(GameCam, 0.5f, 0.0f, 1);
+      JF(u16, 0x12f6) =
+          GizForces_AngleToForce((nuvec_s *)(obj + 0x5c), JF(char *, 0x1618));
     }
+  } else if (JF(u8, 0x1fc) & 0x80) {
+    FUN_00489c60(*(void **)(*(char **)&WORLD + 0x47bc), obj);
+  }
+  force = JF(JForce *, 0x1618);
+  if (force != NULL && (JF(u8, 0x1fc) & 0x80) &&
+      (JF(u32, 0x130c) & 0x100000) == 0 && JF(u8, 0x24d) != 0) {
+    FUN_004c69f0((JObj *)obj, force, JF(u8 *, 0x1624));
   }
 }
 #undef JF
@@ -7783,7 +7773,7 @@ i32 Unk_InlineUser_jumping_unk(JObj *o, i32 a, i32 *b, i32 *c) {
   FUN_004c65f0(o, a, *b);
   Unk_PlaySfx59((char *)o);
   FUN_004b8420(o);
-  FUN_004c69f0(o, (u8 *)b, (JForce *)c);
+  FUN_004c69f0(o, (JForce *)c, (u8 *)b);
   FUN_004c0be0(o, (JBolt *)b, a, a);
   FUN_004b92d0(o);
   if (MovementWalkingSpeedPC(o, 1.0f) > 0.0f)
@@ -8772,8 +8762,8 @@ static void ForceThrowCode(MoveObj *object, i32 pressed) {
             }
           }
         } else {
-          FUN_004c69f0((JObj *)object, (u8 *)object->gizforce_target_object,
-                       (JForce *)force);
+          FUN_004c69f0((JObj *)object, (JForce *)force,
+                       (u8 *)object->gizforce_target_object);
           object->force_heading =
               FUN_00487520(&object->position, object->gizforce_target);
         }

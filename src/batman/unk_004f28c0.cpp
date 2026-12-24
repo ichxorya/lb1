@@ -486,7 +486,7 @@ extern Unk004f37e0CInfo *g_unk0094176c;
 #define U8(o, off) (*(u8 *)((o) + (off)))
 #define PTR(o, off) (*(char **)((o) + (off)))
 
-// STUB: LEGOBATMAN 0x004f37e0
+// FUNCTION: LEGOBATMAN 0x004f37e0
 void FUN_004f37e0(void *w, GameObject_s *o2) {
   char *obj = (char *)o2;
   char *world = (char *)w;
@@ -519,7 +519,8 @@ void FUN_004f37e0(void *w, GameObject_s *o2) {
     if (F32(obj, 0x998) < 0.2f &&
         (*(u32 *)(PTR(obj, 0x112c) + 4) & g_unk0095f730))
       F32(obj, 0x998) = 0.2f;
-    if ((F32(obj, 0x998) = t = F32(obj, 0x998) - FRAMETIME) <= 0.0f) {
+    F32(obj, 0x998) -= FRAMETIME;
+    if (F32(obj, 0x998) <= 0.0f) {
       U8(obj, 0x9db) = 0xff;
       goto done;
     }
@@ -615,22 +616,18 @@ void FUN_004f37e0(void *w, GameObject_s *o2) {
     }
   } else if (U8(obj, 0x24d) != 0 && ObjLandReady(obj) != 0 &&
              (*(u32 *)(PTR(obj, 0x112c) + 8) & g_unk0095f730)) {
-    u16 id, id2;
     U8(obj, 0x9db) = 0x54;
     if (Cheat_IsOn(&g_unk00937280) && g_unk00961b14 != -1 &&
         *(i32 *)(PTR(PTR(obj, 0x50), 0xc) + g_unk00961b14 * 4) != 0) {
-      id = g_unk00961b14;
-      id2 = g_unk00961b14;
+      U16(obj, 0x9d0) = g_unk00961b14;
       U8(obj, 0x9df) = 2;
     } else {
-      id = g_unk00961b10;
-      id2 = g_unk00961b10;
+      U16(obj, 0x9d0) = g_unk00961b10;
       U8(obj, 0x9df) = 1;
     }
+    U16(obj, 0x9d2) = U16(obj, 0x9d0);
     F32(obj, 0x98c) = 0.0f;
     F32(obj, 0x998) = 0.3f;
-    U16(obj, 0x9d0) = id2;
-    U16(obj, 0x9d2) = id;
     if (*(u32 *)(PTR(PTR(obj, 0x54), 0x24) + 0x148) & 0x800000)
       F32(obj, 0x988) = 4.8f;
     else
