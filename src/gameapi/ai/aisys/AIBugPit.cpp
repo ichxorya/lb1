@@ -15895,7 +15895,7 @@ void BugPitProcNode::FUN_006bca40(void *owner) {
     }
   }
   i32 tries = 3;
-  bool bad;
+  i32 bad;
   AIVec p;
   do {
     i32 base = g_unk0099e2c4 + mx;
@@ -15934,36 +15934,42 @@ void BugPitProcNode::FUN_006bca40(void *owner) {
       tmp.x = x + rx;
       tmp.y = y + g_unk00851130;
       tmp.z = z + rz;
-      p = tmp;
+      p.x = tmp.x;
+      p.y = tmp.y;
+      p.z = tmp.z;
+      p.w = tmp.w;
     } else {
       f32 *c = (f32 *)cells[pick];
       AIVec tmp;
       tmp.x = c[0] + rx;
       tmp.y = c[1] + g_unk00851130;
       tmp.z = c[2] + rz;
-      p = tmp;
+      p.x = tmp.x;
+      p.y = tmp.y;
+      p.z = tmp.z;
+      p.w = tmp.w;
     }
-    BugPitPoly4 *box = &o->lo;
+    BioSpline *box = (BioSpline *)&o->lo;
     if (box == 0) {
-      bad = false;
+      bad = 0;
     } else {
-      bad = !(((f32 *)box)[0] < p.x && p.x < ((f32 *)box)[4] &&
-              ((f32 *)box)[1] < p.y && p.y < ((f32 *)box)[5] &&
-              ((f32 *)box)[2] < p.z && p.z < ((f32 *)box)[6] &&
-              FUN_006b00e0(o->f90, o->f44, (BugPitLerpVec *)&p) != 0);
+      bad = !(box->min.x < p.x && p.x < box->max.x && box->min.y < p.y &&
+              p.y < box->max.y && box->min.z < p.z && p.z < box->max.z &&
+              FUN_006b00e0((BugPitPoly4 *)box->points, box->count,
+                           (BugPitLerpVec *)&p) != 0);
     }
     if (bad && tries <= 1) {
       AIVec out;
-      f32 tt = FUN_006afa10((BioSpline *)box, &p, 1);
+      f32 tt = FUN_006afa10(box, &p, 1);
       if (tt < 0.0f) {
         tt = 0.0f;
       }
-      f32 f = (f32)(o->f44 - 1);
+      f32 f = (f32)(box->count - 1);
       if (tt > f) {
         tt = f - g_unk00867ec8;
       }
-      FUN_006b0560((BugPitLerpVec *)&out, (BugPitLerpVec *)o->f90, tt,
-                   o->f44 - 1, 1);
+      FUN_006b0560((BugPitLerpVec *)&out, (BugPitLerpVec *)box->points, tt,
+                   box->count - 1, 1);
       p.y = out.y;
       p.z = out.z;
       p.w = out.w;
@@ -15973,7 +15979,7 @@ void BugPitProcNode::FUN_006bca40(void *owner) {
     if (gi >= 0 && gi < g3->cellCount) {
       BugPitProcCell *pc = (BugPitProcCell *)((char *)g3->cells + gi * 0x30);
       if (pc != 0 && pc->pos != 0) {
-        bad = true;
+        bad = 1;
       }
     }
     tries--;
