@@ -368,10 +368,6 @@ i32 Missions_PickupsOff(MISSIONSYS_s *ms);
 extern f32 g_unk00a96020;
 // GLOBAL: LEGOBATMAN 0x00a96028
 extern f32 g_unk00a96028;
-struct Unk633ef0Cam {
-  u8 pad0[0xb8];
-  numtx_s *mtx_b8_placeholder;
-};
 // GLOBAL: LEGOBATMAN 0x0095f624
 extern u8 *GameCam;
 struct Unk633ef0Bits {

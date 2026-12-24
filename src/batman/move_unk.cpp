@@ -1450,13 +1450,13 @@ f32 FUN_004ba060(GameObject_s *go, f32 x) {
 }
 
 // GLOBAL: LEGOBATMAN 0x0094176c
-extern struct CInfoEntry *CInfo;
+extern CHARCONTEXTINFO *CInfo;
 // GLOBAL: LEGOBATMAN 0x00aca574
 extern i32 g_unk00aca574;
 // GLOBAL: LEGOBATMAN 0x009cf40c
 extern JObj *g_unk009cf40c;
 // GLOBAL: LEGOBATMAN 0x00936544
-extern i16 g_unk00936544;
+extern u16 g_unk00936544;
 // GLOBAL: LEGOBATMAN 0x00943428
 extern nuvec_s g_unk00943428;
 // GLOBAL: LEGOBATMAN 0x009677f4
@@ -1472,7 +1472,7 @@ extern struct VehiclePadObstacle *g_unk009ca184;
 // GLOBAL: LEGOBATMAN 0x009ca854
 extern void *g_unk009ca854;
 // GLOBAL: LEGOBATMAN 0x009ca8d8
-extern void *g_unk009ca8d8;
+extern struct Unk4cd9a0Area *g_unk009ca8d8;
 // GLOBAL: LEGOBATMAN 0x009cb090
 extern f32 g_unk009cb090;
 // GLOBAL: LEGOBATMAN 0x0095f728
@@ -1536,7 +1536,7 @@ i32 FUN_005d0910(JObj *object);
 void FUN_005f9e70(JObj *object, f32 *vec);
 void FUN_006757a0(JObj *object, nuvec_s *out);
 int FUN_005e5a20(Unk5e5a20Obj *o);
-void FUN_005de070(void *w, GameObject_s *o);
+i32 FUN_005de070(void *w, GameObject_s *o);
 i32 FUN_00419f90(GameObject_s *object);
 struct gameobject_s *GetOtherActivePlayer(struct gameobject_s *object);
 i32 OutSideSplineArea(nuvec_s *position, nugspline_s *spline, nuvec_s *edge_end,
