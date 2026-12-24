@@ -9813,7 +9813,7 @@ i32 SuperWeirdo(GameObject_s *object);
 struct Unk5e6220Target;
 void PlayGruntSfx(GameObject_s *object);
 
-// STUB: LEGOBATMAN 0x004c83e0
+// FUNCTION: LEGOBATMAN 0x004c83e0
 // from saga-pc legogame/move.cpp FindForcePushTarget
 void FindForcePushTarget(MoveObj *object, i32 activate, i32 target_filter) {
   i32 second_style;
@@ -9829,11 +9829,9 @@ void FindForcePushTarget(MoveObj *object, i32 activate, i32 target_filter) {
   nuvec_s delta;
   i32 candidate_choke;
   i32 candidate_direct;
-  i32 target_special;
   i32 candidate_second;
   MoveObj *candidate;
   f32 distance;
-  u16 forced;
 
   if (object->character_context == 0x1b ||
       (object->flags_e20 & 0x100000) != 0 ||
@@ -9842,11 +9840,10 @@ void FindForcePushTarget(MoveObj *object, i32 activate, i32 target_filter) {
     return;
   }
 
-  forced = (object->pad->runtime_flags >> 4) & 1;
-  if (forced) {
+  if (object->pad->wbits.forced_flag) {
     activate = 1;
   }
-  if (!(object->flags_1fc & 0x80) && forced == 0) {
+  if (!(object->flags_1fc & 0x80) && object->pad->wbits.forced_flag == 0) {
     return;
   }
   if (object->ground_flags == 0) {
@@ -9867,37 +9864,39 @@ void FindForcePushTarget(MoveObj *object, i32 activate, i32 target_filter) {
     best = object->force_action_target;
     candidate_direct = 0;
     candidate_choke = choke_style;
-    selected_second = second_style;
-    target_special = best->character_data->model_flags & 0x10;
-    if (target_special == 0 &&
+    candidate_second = second_style;
+    if ((best->character_data->model_flags & 0x10) == 0 &&
         (best->character_data->config->flags_13c & 0x40) != 0 &&
         best->model->data->i104 != 0) {
       candidate_direct = 1;
     } else if (choke_style == 0 && second_style == 0) {
-      if (target_special == 0 && best->model->data->i104 != 0) {
+      if ((best->character_data->model_flags & 0x10) == 0 &&
+          best->model->data->i104 != 0) {
         candidate_direct = 1;
       } else if (best->model->data->i0ac == 0 &&
-                 (target_special == 0 || best->model->data->i14 == 0)) {
+                 ((best->character_data->model_flags & 0x10) == 0 ||
+                  best->model->data->i14 == 0)) {
         return;
       }
     } else if (second_style != 0) {
       if (best->model->data->i150 == 0) {
-        if (target_special == 0) {
+        if ((best->character_data->model_flags & 0x10) == 0) {
           return;
         }
         candidate_direct = 0;
+        candidate_second = 0;
         candidate_choke = 0;
-        selected_second = 0;
       }
     } else if (best->model->data->i14c == 0) {
-      if (target_special == 0) {
+      if ((best->character_data->model_flags & 0x10) == 0) {
         return;
       }
       candidate_direct = 0;
+      candidate_second = 0;
       candidate_choke = 0;
-      selected_second = 0;
     }
     selected_direct = candidate_direct;
+    selected_second = candidate_second;
     selected_choke = candidate_choke;
   } else {
     super_weirdo = SuperWeirdo((GameObject_s *)object);
@@ -9985,17 +9984,17 @@ void FindForcePushTarget(MoveObj *object, i32 activate, i32 target_filter) {
           if ((candidate->character_data->model_flags & 0x10) == 0) {
             continue;
           }
-          candidate_choke = 0;
-          candidate_second = 0;
           candidate_direct = 0;
+          candidate_second = 0;
+          candidate_choke = 0;
         }
       } else if (candidate->model->data->i14c == 0) {
         if ((candidate->character_data->model_flags & 0x10) == 0) {
           continue;
         }
-        candidate_choke = 0;
-        candidate_second = 0;
         candidate_direct = 0;
+        candidate_second = 0;
+        candidate_choke = 0;
       }
 
       distance = NuVecDistSqr(&object->collision_position,

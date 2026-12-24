@@ -433,15 +433,19 @@ extern Unk009cf3bc g_disco009cf3bc;
 
 // Both callers in the original test ai->p1698's mask, whichever slot they
 // checked first.
-static __forceinline i32 Unk0050cc30AreaSeen(Unk0050cc30AiSys *ai, void *area) {
-  return area != 0 && ((1i64 << ((Unk0050cc30Area *)area - ai->areas)) &
-                       ai->p1698->area_mask) != 0;
+static __forceinline i32 Unk0050cc30AreaSeen(WORLDINFO_s *world_, void *area) {
+  return area != 0 &&
+         ((1i64 << ((Unk0050cc30Area *)area -
+                    ((Unk0050cc30AiSys *)((Unk50c100World *)world_)->ai_sys)
+                        ->areas)) &
+          ((Unk0050cc30AiSys *)((Unk50c100World *)world_)->ai_sys)
+              ->p1698->area_mask) != 0;
 }
 
 // STUB: LEGOBATMAN 0x0050cc30
 void FUN_0050cc30(WORLDINFO_s *world_) {
   i32 i;
-  nuvec_s *pos = 0;
+  nuvec_s *pos;
   i32 tile;
   i32 on[2];
   g_unk009cf402 = 0;
@@ -461,6 +465,7 @@ void FUN_0050cc30(WORLDINFO_s *world_) {
     break;
   case 1:
     tile = -1;
+    pos = 0;
     for (i = 0; i < 2; i++) {
       i32 old = g_disco009cf3bc.tile[g_disco009cf3bc.select[i]];
       g_disco009cf3bc.tile[g_disco009cf3bc.select[i]] = 1;
@@ -544,10 +549,12 @@ void FUN_0050cc30(WORLDINFO_s *world_) {
     if (IsByte71Two((Byte71View *)g_9c9fc0) &&
         IsByte71Two((Byte71View *)g_9c9fc4) &&
         IsByte71Two((Byte71View *)g_9c9fc8)) {
-      Unk0050cc30AiSys *ai =
-          (Unk0050cc30AiSys *)((Unk50c100World *)world_)->ai_sys;
-      if ((ai->p1698 != 0 && Unk0050cc30AreaSeen(ai, g_9ceff8)) ||
-          (ai->p169c != 0 && Unk0050cc30AreaSeen(ai, g_9ceff8))) {
+      if ((((Unk0050cc30AiSys *)((Unk50c100World *)world_)->ai_sys)->p1698 !=
+               0 &&
+           Unk0050cc30AreaSeen(world_, g_9ceff8)) ||
+          (((Unk0050cc30AiSys *)((Unk50c100World *)world_)->ai_sys)->p169c !=
+               0 &&
+           Unk0050cc30AreaSeen(world_, g_9ceff8))) {
         g_disco009cf3bc.timer = 0.0f;
         g_unk009cf404 = 0;
         g_disco009cf3bc.state = 1;

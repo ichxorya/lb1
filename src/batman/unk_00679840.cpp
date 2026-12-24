@@ -73,6 +73,18 @@ struct __declspec(align(16)) VuVec {
   VuVec operator-(const VuVec &v) const {
     return VuVec(x - v.x, y - v.y, z - v.z);
   }
+  VuVec &operator+=(const VuVec &v) {
+    x += v.x;
+    y += v.y;
+    z += v.z;
+    return *this;
+  }
+  VuVec &operator*=(f32 s) {
+    x *= s;
+    y *= s;
+    z *= s;
+    return *this;
+  }
   f32 LengthSq() const { return x * x + y * y + z * z; }
   f32 Length() const { return NuFsqrt(LengthSq()); }
   void SetOrigin();
@@ -776,37 +788,42 @@ void WorldMapBase::UpdatePointer(f32 dt) {
   if (IsInteractiveMode() != 0 && Unk00000054() == 0) {
     f32 a = g_unk00aca684;
     f32 b = g_unk00aca688;
-    if (a < 0.0f ? v930.x < (f64)0.1f : (a > 0.0f && v930.x > 1.0 - 0.1f))
+    if ((a < 0.0f && v930.x < (f64)0.1f) || (a > 0.0f && v930.x > 1.0 - 0.1f))
       a = 0.0f;
-    if (b > 0.0f ? v930.y < (f64)0.1f : (b < 0.0f && v930.y > 1.0 - 0.1f))
+    if ((b > 0.0f && v930.y < (f64)0.1f) || (b < 0.0f && v930.y > 1.0 - 0.1f))
       b = 0.0f;
-    VuVec t;
-    t.x = a;
-    t.y = -b;
-    VuVec d = t - v940;
-    v940.x += d.x * 10.0 * dt;
-    v940.y += d.y * 10.0 * dt;
-    v940.z += d.z * 10.0 * dt;
+    VuVec target;
+    target.x = a;
+    target.y = -b;
+    VuVec step;
+    step.x = v940.x;
+    step.y = v940.y;
+    step.z = v940.z;
+    target.x -= step.x;
+    target.y -= step.y;
+    target.z -= step.z;
+    step.x = target.x * 10.0;
+    step.y = target.y * 10.0;
+    step.z = target.z * 10.0;
+    target.x = step.x * dt;
+    target.y = step.y * dt;
+    target.z = step.z * dt;
+    v940 += target;
     f32 len = v940.Length();
     if (len > 0.5f) {
       len = 0.5 / len;
-      v940.x *= len;
-      v940.y *= len;
-      v940.z *= len;
+      v940 *= len;
     }
-    v930.x += v940.x * dt;
-    v930.y += v940.y * dt;
-    v930.z += v940.z * dt;
-    VuVec lo = g_unk00968c10;
+    step.x = v940.x * dt;
+    step.y = v940.y * dt;
+    step.z = v940.z * dt;
+    v930 += step;
+    VuVec limit = g_unk00968c10;
     NuVecMax((struct nuvec_s *)&v930, (struct nuvec_s *)&v930,
-             (struct nuvec_s *)&lo);
-    VuVec hi;
-    hi.x = g_unk00968c60[0];
-    hi.y = g_unk00968c60[1];
-    hi.z = g_unk00968c60[2];
-    hi.w = g_unk00968c60[3];
+             (struct nuvec_s *)&limit);
+    limit = *(VuVec *)g_unk00968c60;
     NuVecMin((struct nuvec_s *)&v930, (struct nuvec_s *)&v930,
-             (struct nuvec_s *)&hi);
+             (struct nuvec_s *)&limit);
     f32 best = g_unk0086efd0;
     for (i32 i = 0; i <= location_count; i++) {
       WorldMapLocation *l = &locations[i];
@@ -814,11 +831,13 @@ void WorldMapBase::UpdatePointer(f32 dt) {
         continue;
       if (l->open == 0 && l->complete == 0)
         continue;
-      f32 dx = (l->pos.x - v930.x);
-      f32 dy = (l->pos.y - v930.y);
-      dx = Unk00000044() * dx;
-      f32 dist2 = dx * dx + dy * dy + 0.0f * 0.0f;
-      if (dist2 > Unk0000005c() * Unk0000005c())
+      VuVec d;
+      d.x = l->pos.x - v930.x;
+      d.y = l->pos.y - v930.y;
+      d.z = 0.0f;
+      d.x = Unk00000044() * d.x;
+      f32 dist2 = d.LengthSq();
+      if (Unk0000005c() * Unk0000005c() < dist2)
         continue;
       if (best > dist2)
         best = dist2;
@@ -833,9 +852,12 @@ void WorldMapBase::UpdatePointer(f32 dt) {
     if (i950 >= 0) {
       VuVec p = locations[i950].pos;
       VuVec d = p - v930;
-      v930.x += d.x * (f64)0.02f;
-      v930.y += d.y * (f64)0.02f;
-      v930.z += d.z * (f64)0.02f;
+      p.x = d.x * (f64)0.02f;
+      p.y = d.y * (f64)0.02f;
+      p.z = d.z * (f64)0.02f;
+      v930.x += p.x;
+      v930.y += p.y;
+      v930.z += p.z;
     }
   }
 }

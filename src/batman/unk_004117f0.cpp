@@ -1313,94 +1313,98 @@ i32 FUN_00414850(void *system, void *packet, Object00412f80 *object) {
 
 i32 NuRndrLine3d(void *vertices, i32 a, i32 b);
 
-#define LF(i) (*(f32 *)&L[i])
+struct LineVertex004148f0 {
+  nuvec_s position;
+  nuvec_s normal;
+  u32 colour;
+  f32 u;
+  f32 v;
+};
 
-// STUB: LEGOBATMAN 0x004148f0
-void FUN_004148f0(f32 *pos, f32 size, f32 *tgt, u32 flags, u32 col) {
-  f32 d[3];
-  u32 L[16];
-  f32 sx, y, z, dist;
-  if (flags != 0) {
-    dist = NuVecXZDist((nuvec_s *)tgt, (nuvec_s *)pos, (nuvec_s *)d);
-    if (0.0f < dist) {
-      d[0] = d[0] / dist;
-      d[2] = d[2] / dist;
-    }
-    L[1] = ((u32 *)pos)[1];
-    L[0] = ((u32 *)pos)[0];
-    L[2] = ((u32 *)pos)[2];
-    L[10] = ((u32 *)tgt)[1];
-    L[9] = ((u32 *)tgt)[0];
-    L[11] = ((u32 *)tgt)[2];
-    L[6] = col;
-    L[15] = col;
-    NuRndrLine3d(L, 0, 0);
-    NuVecScale((nuvec_s *)L, (nuvec_s *)d, size * (f32)0.5);
-    LF(1) = 0.0f;
-    NuVecAdd((nuvec_s *)L, (nuvec_s *)L, (nuvec_s *)pos);
-    L[10] = ((u32 *)pos)[1];
-    LF(9) = pos[0] + size * d[2] * (f32)0.5;
-    LF(11) = pos[2] - d[0] * size * (f32)0.5;
-    NuRndrLine3d(L, 0, 0);
-    L[10] = ((u32 *)pos)[1];
-    LF(9) = pos[0] - size * d[2] * (f32)0.5;
-    LF(11) = size * d[0] * (f32)0.5 + pos[2];
-    NuRndrLine3d(L, 0, 0);
-    z = LF(2);
-    y = LF(1);
-    if (flags & 2) {
-      sx = LF(0);
-      NuVecScale((nuvec_s *)L, (nuvec_s *)d, size);
-      LF(1) = 0.0f;
-      NuVecAdd((nuvec_s *)L, (nuvec_s *)L, (nuvec_s *)pos);
-      LF(10) = y;
-      LF(9) = sx + size * d[2] * (f32)0.5;
-      LF(11) = z - d[0] * size * (f32)0.5;
-      NuRndrLine3d(L, 0, 0);
-      LF(10) = y;
-      LF(9) = sx - size * d[2] * (f32)0.5;
-      LF(11) = size * d[0] * (f32)0.5 + z;
-      NuRndrLine3d(L, 0, 0);
-      return;
-    }
-    if (flags & 4) {
-      LF(9) = LF(0) + size * d[2] * (f32)0.25;
-      sx = LF(0);
-      LF(10) = LF(1);
-      LF(11) = LF(2) - d[0] * size * (f32)0.25;
-      NuRndrLine3d(L, 0, 0);
-      LF(9) = sx - size * d[2] * (f32)0.25;
-      LF(11) = size * d[0] * (f32)0.25;
-    } else if (flags & 8) {
-      LF(9) = LF(0) + size * d[2] * (f32)0.25;
-      sx = LF(0);
-      LF(10) = LF(1);
-      LF(11) = LF(2) - d[0] * size * (f32)0.25;
-      NuRndrLine3d(L, 0, 0);
-      LF(9) = sx - size * d[2] * (f32)0.25;
-      LF(11) = size * d[0] * (f32)0.25;
-    } else if (flags & 0x10) {
-      LF(10) = LF(1);
-      LF(9) = LF(0) + size * d[2] * (f32)0.25;
-      sx = LF(0);
-      LF(11) = LF(2) - d[0] * size * (f32)0.25;
-      NuRndrLine3d(L, 0, 0);
-      LF(9) = sx - size * d[2] * (f32)0.25;
-      LF(11) = size * d[0] * (f32)0.25;
-    } else {
-      if ((flags & 0x40) == 0)
-        return;
-      LF(9) = size * d[2] * (f32)0.25 + LF(0);
-      sx = LF(0);
-      LF(10) = LF(1);
-      LF(11) = LF(2) - d[0] * size * (f32)0.15000000596046448;
-      NuRndrLine3d(L, 0, 0);
-      LF(9) = sx - size * d[2] * (f32)0.25;
-      LF(11) = size * d[0] * (f32)0.15000000596046448;
-    }
-    LF(11) = LF(11) + z;
-    LF(10) = y;
-    NuRndrLine3d(L, 0, 0);
+// from saga-pc gameapi/aisysall.c (pathEditorDrawConnectionInfo, arrow part)
+// FUNCTION: LEGOBATMAN 0x004148f0
+void FUN_004148f0(nuvec_s *start, f32 size, nuvec_s *end, u32 flags,
+                  u32 colour) {
+  nuvec_s direction;
+  f32 length;
+  LineVertex004148f0 vertices[2];
+
+  if (flags == 0)
+    return;
+  length = NuVecXZDist(end, start, &direction);
+  if (length > 0.0f) {
+    direction.x /= length;
+    direction.z /= length;
+  }
+  vertices[0].position = *start;
+  vertices[0].colour = colour;
+  vertices[1].position = *end;
+  vertices[1].colour = colour;
+  NuRndrLine3d(vertices, 0, 0);
+  NuVecScale(&vertices[0].position, &direction, size * 0.5);
+  vertices[0].position.y = 0.0f;
+  NuVecAdd(&vertices[0].position, &vertices[0].position, start);
+  vertices[1].position = *start;
+  vertices[1].position.x += size * direction.z * 0.5;
+  vertices[1].position.z -= size * direction.x * 0.5;
+  NuRndrLine3d(vertices, 0, 0);
+  vertices[1].position = *start;
+  vertices[1].position.x -= size * direction.z * 0.5;
+  vertices[1].position.z += size * direction.x * 0.5;
+  NuRndrLine3d(vertices, 0, 0);
+  if (flags & 2) {
+    nuvec_s centre = vertices[0].position;
+    NuVecScale(&vertices[0].position, &direction, size);
+    vertices[0].position.y = 0.0f;
+    NuVecAdd(&vertices[0].position, &vertices[0].position, start);
+    vertices[1].position = centre;
+    vertices[1].position.x += size * direction.z * 0.5;
+    vertices[1].position.z -= size * direction.x * 0.5;
+    NuRndrLine3d(vertices, 0, 0);
+    vertices[1].position = centre;
+    vertices[1].position.x -= size * direction.z * 0.5;
+    vertices[1].position.z += size * direction.x * 0.5;
+    NuRndrLine3d(vertices, 0, 0);
+  } else if (flags & 4) {
+    nuvec_s centre = vertices[0].position;
+    vertices[1].position = centre;
+    vertices[1].position.x += size * direction.z * 0.25;
+    vertices[1].position.z -= size * direction.x * 0.25;
+    NuRndrLine3d(vertices, 0, 0);
+    vertices[1].position = centre;
+    vertices[1].position.x -= size * direction.z * 0.25;
+    vertices[1].position.z += size * direction.x * 0.25;
+    NuRndrLine3d(vertices, 0, 0);
+  } else if (flags & 8) {
+    nuvec_s centre = vertices[0].position;
+    vertices[1].position = centre;
+    vertices[1].position.x += size * direction.z * 0.25;
+    vertices[1].position.z -= size * direction.x * 0.25;
+    NuRndrLine3d(vertices, 0, 0);
+    vertices[1].position = centre;
+    vertices[1].position.x -= size * direction.z * 0.25;
+    vertices[1].position.z += size * direction.x * 0.25;
+    NuRndrLine3d(vertices, 0, 0);
+  } else if (flags & 0x10) {
+    nuvec_s centre = vertices[0].position;
+    vertices[1].position = centre;
+    vertices[1].position.x += size * direction.z * 0.25;
+    vertices[1].position.z -= size * direction.x * 0.25;
+    NuRndrLine3d(vertices, 0, 0);
+    vertices[1].position = centre;
+    vertices[1].position.x -= size * direction.z * 0.25;
+    vertices[1].position.z += size * direction.x * 0.25;
+    NuRndrLine3d(vertices, 0, 0);
+  } else if (flags & 0x40) {
+    nuvec_s centre = vertices[0].position;
+    vertices[1].position = centre;
+    vertices[1].position.x += size * direction.z * 0.25;
+    vertices[1].position.z -= size * direction.x * (f64)0.15f;
+    NuRndrLine3d(vertices, 0, 0);
+    vertices[1].position = centre;
+    vertices[1].position.x -= size * direction.z * 0.25;
+    vertices[1].position.z += size * direction.x * (f64)0.15f;
+    NuRndrLine3d(vertices, 0, 0);
   }
 }
 

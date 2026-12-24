@@ -1622,7 +1622,7 @@ static inline void Unk_MarkSceneBuild(nugscn_s *scene) {
     ((Unk4a9310DisplayList *)scene->display_list)->flags |= 0x10;
 }
 
-// STUB: LEGOBATMAN 0x004a9310
+// FUNCTION: LEGOBATMAN 0x004a9310
 void LoadAreaData(bgprocinfo_s *) {
   char path[0x100];
   Unk4a64e0Entry *list;
@@ -1693,19 +1693,20 @@ void LoadAreaData(bgprocinfo_s *) {
     list = g_unk009ca018;
     story = g_unk00aca288;
     g_unk009ca1dc = 0;
-    goto icon_scenes;
-  }
-  if (area != -1 && area == g_unk00aca34c) {
-    list = 0;
-    story = 0;
   } else {
-    FUN_004a9250(area, &list, &story);
+    if (area != -1) {
+      if (area != g_unk00aca34c) {
+        FUN_004a9250(area, &list, &story);
+      } else {
+        list = 0;
+        story = 0;
+      }
+    } else {
+      FUN_004a9250(area, &list, &story);
+    }
   }
 
-  if (list == 0) {
-    g_unk009ca224 = 3;
-  } else {
-  icon_scenes:
+  if (list != 0) {
     g_unk00aca5a0 = list;
     IconScenes_Load((ICONLISTENT_s *)list, 1, &g_unk00a958bc, &g_unk00a958c0);
     g_unk009ca224 = 1;
@@ -1737,8 +1738,8 @@ void LoadAreaData(bgprocinfo_s *) {
     CharScenes_AreaLoad((u8 *)list, &g_unk00a958bc,
                         reload ? g_unk00ab8eb0 : g_unk00a958c0);
     if (area != -1) {
-      u32 end = (reload ? g_unk00ab8eb0 : g_unk00a958c0).addr;
-      FUN_006125f0((i32)list, &g_unk00a958bc, end,
+      VARIPTR end = reload ? g_unk00ab8eb0 : g_unk00a958c0;
+      FUN_006125f0((i32)list, &g_unk00a958bc, end.addr,
                    (g_unk00aca554_ad[area].flags & 0x40) ? 2 : 0);
     }
     if (reload == 0 && partial == 0) {
@@ -1760,6 +1761,8 @@ void LoadAreaData(bgprocinfo_s *) {
                                     ? 2
                                     : 1);
     }
+  } else {
+    g_unk009ca224 = 3;
   }
 
   if (story != 0)

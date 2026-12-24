@@ -295,15 +295,15 @@ void FUN_00401cb2(f32 *out, f32 *p, f32 *q, f32 *r, f32 spd, f32 grav);
 
 // Throws a thermal detonator from the object's locator: aimed at a target
 // (+0x9a8 / +0x9ac) with a launch velocity when it has one.
-// STUB: LEGOBATMAN 0x004fa390
+// FUNCTION: LEGOBATMAN 0x004fa390
 void FUN_004fa390(GameObject_s *object) {
   nuvec_s movement;
   nuvec_s origin;
   nuvec_s centre;
   nuvec_s velocity;
-  void *target = NULL;
   TdAddPart params = Default_ADDPART;
   numtx_s matrix;
+  void *target = NULL;
   i32 locator;
   i32 blocked;
   i32 charge;
@@ -333,40 +333,40 @@ void FUN_004fa390(GameObject_s *object) {
     NuMtxSetTranslation(&matrix, (nuvec_s *)((char *)object + 0x80));
   }
   if (TAT(object, 0x9db, u8) == 0x2e) {
-    charge = TAT(object, 0x9e1, i8);
-    aim = (charge >> 1) & 1;
-    charge &= 1;
+    charge = TAT(object, 0x9e1, i8) & 1;
+    aim = ((u32)TAT(object, 0x9e1, i8) >> 1) & 1;
   } else {
     charge = 1;
     aim = 0;
   }
-  if (!(TAT(object, 0x1fc, u32) & 0x80) && TAT(object, 0x9db, u8) == 0x2e &&
-      TAT(object, 0x9a8, char *) != NULL) {
-    FUN_00401cb2((f32 *)&velocity, (f32 *)&matrix.m30,
-                 (f32 *)(TAT(object, 0x9a8, char *) + 0x80), (f32 *)&v000, 2.0f,
-                 -5.0f);
-  } else if (!(TAT(object, 0x1fc, u32) & 0x80) &&
-             TAT(object, 0x9db, u8) == 0x2e &&
-             TAT(object, 0x9ac, char *) != NULL) {
-    FUN_00401cb2((f32 *)&velocity, (f32 *)&matrix.m30,
-                 (f32 *)(TAT(object, 0x9ac, char *) + 0x58), (f32 *)&v000, 2.0f,
-                 -5.0f);
-    target = TAT(object, 0x9ac, void *);
-  } else {
-    velocity.x =
-        2.0 * NuSinApprox(TAT(object, 0x5a, u16)) + TAT(object, 0x68, f32);
-    velocity.y = 2.0f;
-    velocity.z = 2.0 * NuSinApprox(TAT(object, 0x5a, u16) + 0x4000) +
-                 TAT(object, 0x70, f32);
-    if (blocked) {
-      u16 angle = (u16)NuAtan2D(TAT(object, 0x80, f32) - matrix.m30,
-                                TAT(object, 0x88, f32) - matrix.m32);
-      velocity.x = 2.0 * NuSinApprox(angle);
-      velocity.z = 2.0 * NuSinApprox(angle + 0x4000);
-      matrix.m30 = TAT(object, 0x80, f32);
-      matrix.m32 = TAT(object, 0x88, f32);
+  if (!(TAT(object, 0x1fc, u32) & 0x80) && TAT(object, 0x9db, u8) == 0x2e) {
+    if (TAT(object, 0x9a8, char *) != NULL) {
+      FUN_00401cb2((f32 *)&velocity, (f32 *)&matrix.m30,
+                   (f32 *)(TAT(object, 0x9a8, char *) + 0x80), (f32 *)&v000,
+                   2.0f, -5.0f);
+      goto done;
+    } else if (TAT(object, 0x9ac, char *) != NULL) {
+      FUN_00401cb2((f32 *)&velocity, (f32 *)&matrix.m30,
+                   (f32 *)(TAT(object, 0x9ac, char *) + 0x58), (f32 *)&v000,
+                   2.0f, -5.0f);
+      target = TAT(object, 0x9ac, void *);
+      goto done;
     }
   }
+  velocity.x =
+      2.0 * NuSinApprox(TAT(object, 0x5a, u16)) + TAT(object, 0x68, f32);
+  velocity.y = 2.0f;
+  velocity.z = 2.0 * NuSinApprox(TAT(object, 0x5a, u16) + 0x4000) +
+               TAT(object, 0x70, f32);
+  if (blocked) {
+    u16 angle = (u16)NuAtan2D(TAT(object, 0x80, f32) - matrix.m30,
+                              TAT(object, 0x88, f32) - matrix.m32);
+    velocity.x = 2.0 * NuSinApprox(angle);
+    velocity.z = 2.0 * NuSinApprox(angle + 0x4000);
+    matrix.m30 = TAT(object, 0x80, f32);
+    matrix.m32 = TAT(object, 0x88, f32);
+  }
+done:
   params.matrix = &matrix;
   params.velocity = &velocity;
   NuSpecialGetRadius(&((WORLDINFO_s *)WORLD)->lev_objs[0xd0].special, &centre,
