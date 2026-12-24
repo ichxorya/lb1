@@ -9056,10 +9056,13 @@ f32 FUN_006afa10(BioSpline *s, AIVec *p, i32 a) {
   }
   for (i32 i = 0; i < n; i++) {
     BioVec3Sub(d, *(BioVec4 *)p, s->points[i]);
-    t[i] = BioVec3Dot(s->dirs[i], d) / s->length_sq[i];
+    f32 dot = BioVec3Dot(s->dirs[i], d);
+    t[i] = (dot / s->length_sq[i]);
     f32 c = -s->dirs[i].x * d.z + s->dirs[i].z * d.x;
     c = NuFabs(c);
-    u[i] = c / s->length[i];
+    f32 len = s->length[i];
+    u[i] = c;
+    u[i] /= len;
   }
   f32 best = 100.0f;
   i32 idx = -1;
@@ -9076,7 +9079,7 @@ f32 FUN_006afa10(BioSpline *s, AIVec *p, i32 a) {
   for (i32 i = 0; i < n; prev = i++) {
     if (t[prev] > 1.0f && t[i] < 0.0f) {
       BioVec3Sub(d, *(BioVec4 *)p, s->points[i]);
-      f32 len = NuFsqrt(BioVec3LenSq(d));
+      f32 len = NuFsqrt(d.x * d.x + (d.y * d.y + d.z * d.z));
       if (len < best) {
         best = len;
         idx = i;
