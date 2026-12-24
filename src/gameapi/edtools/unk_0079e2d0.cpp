@@ -4181,8 +4181,11 @@ static __forceinline void Unk007a46d0ElementSet(D3DVERTEXELEMENT9 *element,
 i32 FUN_007a46d0(i32 a, i32 b) {
   u32 descriptor = a;
   i32 *stride = (i32 *)b;
-  Unk007a4660Entry key = {descriptor, 0, 0};
+  Unk007a4660Entry key;
   u8 found = 0;
+  key.unknown_04 = 0;
+  key.unknown_08 = 0;
+  key.key = descriptor;
   Unk007a4660Entry *record =
       Unk_007a4660(&key, g_unk02a141b0, g_unk02a141a8, &found);
   if (!found) {
@@ -4255,10 +4258,10 @@ i32 FUN_007a46d0(i32 a, i32 b) {
       Unk007a46d0ElementSet(&elements[element_count], 1, offset,
                             D3DDECLTYPE_FLOAT3, D3DDECLUSAGE_POSITION, 0);
       ++element_count;
-      Unk007a46d0ElementSet(&elements[element_count], 2, offset1,
-                            D3DDECLTYPE_FLOAT3, D3DDECLUSAGE_POSITION, 1);
+      offset1 = 12;
+      Unk007a46d0ElementSet(&elements[element_count], 2, 0, D3DDECLTYPE_FLOAT3,
+                            D3DDECLUSAGE_POSITION, 1);
       ++element_count;
-      offset1 += 12;
       break;
     }
     switch (normal) {
@@ -4269,13 +4272,17 @@ i32 FUN_007a46d0(i32 a, i32 b) {
       offset += 12;
       break;
     case 2:
-      Unk007a46d0ElementSet(&elements[element_count], 0, offset,
-                            D3DDECLTYPE_UBYTE4N, D3DDECLUSAGE_NORMAL, 0);
-      if (g_unk009d10c4 <= 1) {
-        elements[element_count].Type = D3DDECLTYPE_D3DCOLOR;
+      if (g_unk009d10c4 > 1) {
+        Unk007a46d0ElementSet(&elements[element_count], 0, offset,
+                              D3DDECLTYPE_UBYTE4N, D3DDECLUSAGE_NORMAL, 0);
+        ++element_count;
+        offset += 4;
+      } else {
+        Unk007a46d0ElementSet(&elements[element_count], 0, offset,
+                              D3DDECLTYPE_D3DCOLOR, D3DDECLUSAGE_NORMAL, 0);
+        ++element_count;
+        offset += 4;
       }
-      ++element_count;
-      offset += 4;
       break;
     }
     switch (tangent) {
@@ -4286,13 +4293,17 @@ i32 FUN_007a46d0(i32 a, i32 b) {
       offset += 12;
       break;
     case 2:
-      Unk007a46d0ElementSet(&elements[element_count], 0, offset,
-                            D3DDECLTYPE_UBYTE4N, D3DDECLUSAGE_TANGENT, 0);
-      if (g_unk009d10c4 <= 1) {
-        elements[element_count].Type = D3DDECLTYPE_D3DCOLOR;
+      if (g_unk009d10c4 > 1) {
+        Unk007a46d0ElementSet(&elements[element_count], 0, offset,
+                              D3DDECLTYPE_UBYTE4N, D3DDECLUSAGE_TANGENT, 0);
+        ++element_count;
+        offset += 4;
+      } else {
+        Unk007a46d0ElementSet(&elements[element_count], 0, offset,
+                              D3DDECLTYPE_D3DCOLOR, D3DDECLUSAGE_TANGENT, 0);
+        ++element_count;
+        offset += 4;
       }
-      ++element_count;
-      offset += 4;
       break;
     }
     switch (binormal) {
@@ -4303,13 +4314,17 @@ i32 FUN_007a46d0(i32 a, i32 b) {
       offset += 12;
       break;
     case 2:
-      Unk007a46d0ElementSet(&elements[element_count], 0, offset,
-                            D3DDECLTYPE_UBYTE4N, D3DDECLUSAGE_TANGENT, 1);
-      if (g_unk009d10c4 <= 1) {
-        elements[element_count].Type = D3DDECLTYPE_D3DCOLOR;
+      if (g_unk009d10c4 > 1) {
+        Unk007a46d0ElementSet(&elements[element_count], 0, offset,
+                              D3DDECLTYPE_UBYTE4N, D3DDECLUSAGE_TANGENT, 1);
+        ++element_count;
+        offset += 4;
+      } else {
+        Unk007a46d0ElementSet(&elements[element_count], 0, offset,
+                              D3DDECLTYPE_D3DCOLOR, D3DDECLUSAGE_TANGENT, 1);
+        ++element_count;
+        offset += 4;
       }
-      ++element_count;
-      offset += 4;
       break;
     }
     if (diffuse) {
@@ -4400,13 +4415,18 @@ i32 FUN_007a46d0(i32 a, i32 b) {
       offset += 8;
       break;
     case 2:
-      Unk007a46d0ElementSet(&elements[element_count], 0, offset,
-                            D3DDECLTYPE_UBYTE4N, D3DDECLUSAGE_BLENDWEIGHT, 0);
-      if (g_unk009d10c4 <= 1) {
-        elements[element_count].Type = D3DDECLTYPE_D3DCOLOR;
+      if (g_unk009d10c4 > 1) {
+        Unk007a46d0ElementSet(&elements[element_count], 0, offset,
+                              D3DDECLTYPE_UBYTE4N, D3DDECLUSAGE_BLENDWEIGHT, 0);
+        ++element_count;
+        offset += 4;
+      } else {
+        Unk007a46d0ElementSet(&elements[element_count], 0, offset,
+                              D3DDECLTYPE_D3DCOLOR, D3DDECLUSAGE_BLENDWEIGHT,
+                              0);
+        ++element_count;
+        offset += 4;
       }
-      ++element_count;
-      offset += 4;
       break;
     }
     switch (colour2) {
@@ -4417,32 +4437,43 @@ i32 FUN_007a46d0(i32 a, i32 b) {
       offset += 12;
       break;
     case 2:
-      Unk007a46d0ElementSet(&elements[element_count], 0, offset,
-                            D3DDECLTYPE_UBYTE4, D3DDECLUSAGE_BLENDINDICES, 0);
-      if (g_unk009d10c4 <= 1) {
-        elements[element_count].Type = D3DDECLTYPE_D3DCOLOR;
+      if (g_unk009d10c4 > 1) {
+        Unk007a46d0ElementSet(&elements[element_count], 0, offset,
+                              D3DDECLTYPE_UBYTE4, D3DDECLUSAGE_BLENDINDICES, 0);
+        ++element_count;
+        offset += 4;
+      } else {
+        Unk007a46d0ElementSet(&elements[element_count], 0, offset,
+                              D3DDECLTYPE_D3DCOLOR, D3DDECLUSAGE_BLENDINDICES,
+                              0);
+        ++element_count;
+        offset += 4;
       }
-      ++element_count;
-      offset += 4;
       break;
     }
     if (skinned) {
-      Unk007a46d0ElementSet(&elements[element_count], 0, offset,
-                            D3DDECLTYPE_UBYTE4N, D3DDECLUSAGE_TEXCOORD, 6);
-      if (g_unk009d10c4 <= 1) {
-        elements[element_count].Type = D3DDECLTYPE_D3DCOLOR;
+      if (g_unk009d10c4 > 1) {
+        Unk007a46d0ElementSet(&elements[element_count], 0, offset,
+                              D3DDECLTYPE_UBYTE4N, D3DDECLUSAGE_TEXCOORD, 6);
+        ++element_count;
+        offset += 4;
+      } else {
+        Unk007a46d0ElementSet(&elements[element_count], 0, offset,
+                              D3DDECLTYPE_D3DCOLOR, D3DDECLUSAGE_TEXCOORD, 6);
+        ++element_count;
+        offset += 4;
       }
-      ++element_count;
-      offset += 4;
       Unk007a46d0ElementSet(&elements[element_count], 0, offset,
                             D3DDECLTYPE_D3DCOLOR, D3DDECLUSAGE_TEXCOORD, 7);
       ++element_count;
       offset += 4;
     }
-    if (instanced == 1) {
+    switch (instanced) {
+    case 1:
       Unk007a46d0ElementSet(&elements[element_count], 1, offset1,
                             D3DDECLTYPE_FLOAT3, D3DDECLUSAGE_POSITION, 1);
       ++element_count;
+      break;
     }
     Unk007a46d0ElementSet(&elements[element_count], 0xff, 0, D3DDECLTYPE_UNUSED,
                           0, 0);

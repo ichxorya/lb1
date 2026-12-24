@@ -1213,7 +1213,8 @@ static CUTSYS *CutScenesLoadListed(struct nugscn_s *gscn1,
     sys->records = (CUTINFO_s **)buf->void_ptr;
     i32 size = sys->count * sizeof(CUTINFO_s *);
     NuMemCpy(sys->records, entries, size);
-    buf->addr = (buf->addr + sys->count * size + 3) & ~3U;
+    buf->addr = buf->addr + sys->count * size + 3;
+    buf->addr &= ~3U;
     return sys;
   }
   buf->void_ptr = initial;

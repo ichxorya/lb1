@@ -142,17 +142,17 @@ void CamPadSway_005a1770(CamResetView *cam) {
             else
               yv = 0.0f;
           } else if (mode == 2) {
-            xv = (f32)((f32)pad->raw->rx - 127.5) * (1.0 / 127.5);
-            yv = ((f32)pad->raw->ry - 127.5) * (1.0 / 127.5);
+            xv = (f32)((f32)pad->raw->rx - 127.5f) * (1.0f / 127.5f);
+            yv = ((f32)pad->raw->ry - 127.5f) * (1.0f / 127.5f);
           } else {
-            xv = (f32)((f32)((*pp)->pad)->raw->lx - 127.5) * (1.0 / 127.5);
-            yv = ((f32)pad->raw->ly - 127.5) * (1.0 / 127.5);
+            xv = (f32)((f32)((*pp)->pad)->raw->lx - 127.5f) * (1.0f / 127.5f);
+            yv = ((f32)pad->raw->ly - 127.5f) * (1.0f / 127.5f);
           }
           cam->f228 =
               ((g_unk0095f630 << 16) / 360) * yv * WORLD->f12c->fc8 + cam->f228;
           cam->f22c =
               ((g_unk0095f634 << 16) / 360) * xv * WORLD->f12c->fcc + cam->f22c;
-          n = n + 1.0;
+          n = n + 1.0f;
         }
         if (n > 1.0f) {
           f32 inv = 1.0f / n;
