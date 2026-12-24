@@ -3498,10 +3498,35 @@ struct debris_part_header_s {
   f32 last_render_time; // 0x14
 };
 
+struct debris_glass_chunk_slip_s {
+  char pad0[0x20];
+  DEBRISPARTICLE particles[12];
+};
+
+union debris_chunk_pointer_slip_u {
+  struct debris_particle_chunk_s *normal;
+  struct debris_glass_chunk_slip_s *glass;
+};
+
+struct debris_key_slip_s {
+  char pad0[0x100];
+  union debris_chunk_pointer_slip_u particle_chunks[32]; // 0x100
+  i16 allocated_chunk_count;                             // 0x180
+  i16 effect_index;                                      // 0x182
+  char pad184[0x1dc - 0x184];
+  f32 previous_emission_time; // 0x1dc
+  f32 emission_time;          // 0x1e0
+  f32 emission_end_time;      // 0x1e4
+  char pad1e8[0x320 - 0x1e8];
+  f32 last_update_time; // 0x320
+  f32 emission_epoch;   // 0x324
+  char pad328[0x330 - 0x328];
+};
+
 // from saga-pc gameapi/gameliball.cpp
-// STUB: LEGOBATMAN 0x0055f1a0
-// close: 875 vs 963 B; float spill temps and register allocation differ
+// FUNCTION: LEGOBATMAN 0x0055f1a0
 void DebrisTimeSlip(i32 group) {
+#define SLIP_KEYS ((struct debris_key_slip_s *)debkeydata)
   DEBRIS_CHUNK_CONTROL *control;
   i32 i;
   i32 chunk_index;
@@ -3521,30 +3546,33 @@ void DebrisTimeSlip(i32 group) {
     }
   }
   for (i = 0; i < maxdebkeys; ++i) {
-    DEBRIS_INFO *effect = debtab[debkeydata[i].effect_index];
-    if ((effect->time_group == 4 && group == 1) ||
-        (effect->time_group != 4 && group == 0)) {
-      glass = effect->particle_type == 7;
-      debkeydata[i].last_update_time -= 800.0;
-      debkeydata[i].emission_epoch -= 800.0;
-      debkeydata[i].emission_time -= 800.0;
-      debkeydata[i].previous_emission_time -= 800.0;
-      debkeydata[i].emission_end_time -= 800.0;
+    if ((debtab[SLIP_KEYS[i].effect_index]->time_group == 4 && group == 1) ||
+        (debtab[SLIP_KEYS[i].effect_index]->time_group != 4 && group == 0)) {
+      if (debtab[SLIP_KEYS[i].effect_index]->particle_type == 7) {
+        glass = 1;
+      } else {
+        glass = 0;
+      }
+      SLIP_KEYS[i].last_update_time -= 800.0;
+      SLIP_KEYS[i].emission_epoch -= 800.0;
+      SLIP_KEYS[i].emission_time -= 800.0;
+      SLIP_KEYS[i].previous_emission_time -= 800.0;
+      SLIP_KEYS[i].emission_end_time -= 800.0;
       for (chunk_index = 0; chunk_index < 32; ++chunk_index) {
-        if (debkeydata[i].particle_chunks[chunk_index] != NULL) {
+        if (SLIP_KEYS[i].particle_chunks[chunk_index].normal != NULL) {
           if (glass) {
             for (particle_index = 0; particle_index < 12; ++particle_index) {
-              debkeydata[i]
+              SLIP_KEYS[i]
                   .particle_chunks[chunk_index]
-                  ->particles[particle_index]
-                  .start_time -= 800.0f;
+                  .glass->particles[particle_index]
+                  .start_time -= 800.0;
             }
           } else {
             for (particle_index = 0; particle_index < 32; ++particle_index) {
-              debkeydata[i]
+              SLIP_KEYS[i]
                   .particle_chunks[chunk_index]
-                  ->particles[particle_index]
-                  .start_time -= 800.0f;
+                  .normal->particles[particle_index]
+                  .start_time -= 800.0;
             }
           }
         }
@@ -3560,6 +3588,7 @@ void DebrisTimeSlip(i32 group) {
       }
     }
   }
+#undef SLIP_KEYS
 }
 
 // name is a pairing hint (saga-pc-guess): verify
