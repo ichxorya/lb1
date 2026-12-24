@@ -1825,8 +1825,7 @@ void DoInput(WORLDINFO_s *world) {
     changed = PlayersDropInOut();
   }
   for (index = 0; index < 2; ++index) {
-    GAMEPAD_s *gamepad = &GamePad[index];
-    FRAME_PAD *pad = gamepad->bound_pad;
+    FRAME_PAD *pad = GamePad[index].bound_pad;
     DoInputPlayer *player = (DoInputPlayer *)Player[index];
     f32 idle = 0.0f;
     if (g_unk00acb714 == 0 && (g_unk00ab39dc == -1 || g_unk00acb7a4 == 0) &&
@@ -1837,15 +1836,14 @@ void DoInput(WORLDINFO_s *world) {
                         (world->current_level->flags & 2)))) {
       if (Paused == 0 && GetMenuID() != -1) {
         idle = 0.0f;
-      } else if (player != 0 &&
-                 ((DoInputPlayer *)Player[index])->flags1fc & 0x80) {
+      } else if (player != 0 && (player->flags1fc & 0x80)) {
         if (input[index] != 1 && !player->dead && !(player->f1534 > 0.0f) &&
             !(player->f120c > 0.0f) &&
             !(NuVecDist(&player->position, &player->previous, 0) / FRAMETIME >
               player->model->data->fb0 * 0.05f) &&
-            (input[index] == 0 || (gamepad->bound_pad->digital_buttons == 0 &&
-                                   gamepad->left_held == 0 &&
-                                   player->gamepad->input_magnitude == 0.0f))) {
+            (input[index] == 0 ||
+             (pad->digital_buttons == 0 && GamePad[index].left_held == 0 &&
+              player->gamepad->input_magnitude == 0.0f))) {
           idle = g_unk00ab399c[index] + FRAMETIME;
         }
       } else {
