@@ -4100,7 +4100,7 @@ extern Unk6f5590Tex *g_unk009d0ff8_tex;
 // GLOBAL: LEGOBATMAN 0x009d0fc8
 extern Unk6f5590Tex *g_unk009d0fc8_tex;
 
-static void Unk6f5590SetShaders(Unk6f5590Shaders *s) {
+static __forceinline void Unk6f5590SetShaders(Unk6f5590Shaders *s) {
   g_nutex_029dcbec = 0;
   g_nutex_029dcbf0 = 0;
   if (s) {
@@ -4146,9 +4146,9 @@ void FUN_006f5590(void) {
       FUN_006e7020((void **)g_unk029dcd7c_shaders);
       tex = g_unk009d0ff8_tex;
       if (tex) {
-        if (g_unk00b09808 != tex->sampler[0] ||
-            g_unk00b0980c != tex->sampler[1]) {
-          PCGraphicsSetSamplerTuple(0, tex->sampler);
+        u32 *s = tex->sampler;
+        if (g_unk00b09808 != s[0] || g_unk00b0980c != s[1]) {
+          PCGraphicsSetSamplerTuple(0, s);
         }
         PCDeviceSetTexture(0, tex->tex);
       } else {
@@ -4185,8 +4185,7 @@ void FUN_006f5590(void) {
   PCDeviceSetRenderState(0x37, 1);
   PCDeviceSetRenderState(0x39, 0);
   Unk6f5590SetShaders(g_unk029dcd80_shaders);
-  f32 c[4];
-  c[0] = c[1] = c[2] = c[3] = 1.0f;
+  f32 c[4] = {1.0f, 1.0f, 1.0f, 1.0f};
   PCDeviceSetPixelShaderConstantsF(0x85, c, 1);
   if (g_unk0094c0a4) {
     PCDeviceSetRenderState(0xa8, 1);
@@ -4204,13 +4203,16 @@ void FUN_006f5590(void) {
     PCDeviceSetRenderState(0x14, 2);
     PCDeviceSetRenderState(0xab, 1);
     PCDeviceSetRenderState(0xa8, 4);
-    c[0] = c[1] = c[3] = 1.0f;
-    c[2] = 0.6666667f;
-    PCDeviceSetPixelShaderConstantsF(0x85, c, 1);
+    {
+      f32 c1[4] = {1.0f, 1.0f, 0.6666667f, 1.0f};
+      PCDeviceSetPixelShaderConstantsF(0x85, c1, 1);
+    }
     PCDeviceSetRenderState(0x3a, 0x20);
     ((CD3DCoreB *)&g_d3dCoreGrab)->FUN_0052b200();
-    c[2] = 0.33333334f;
-    PCDeviceSetPixelShaderConstantsF(0x85, c, 1);
+    {
+      f32 c2[4] = {1.0f, 1.0f, 0.33333334f, 1.0f};
+      PCDeviceSetPixelShaderConstantsF(0x85, c2, 1);
+    }
     PCDeviceSetRenderState(0x3a, 0x10);
     ((CD3DCoreB *)&g_d3dCoreGrab)->FUN_0052b200();
     PCDeviceSetRenderState(0x1b, 0);
@@ -4223,10 +4225,8 @@ void FUN_006f5590(void) {
     PCDeviceSetRenderState(0xd1, 1);
     PCDeviceSetRenderState(0xa8, 8);
     for (i32 i = 0; i != 4; i++) {
-      u32 bit = 1 << i;
-      f32 d[4];
-      d[0] = d[1] = d[2] = 1.0f;
-      d[3] = (f32)(i32)bit / 15.0;
+      i32 bit = 1 << i;
+      f32 d[4] = {1.0f, 1.0f, 1.0f, (f32)bit / 15.0};
       PCDeviceSetPixelShaderConstantsF(0x85, d, 1);
       PCDeviceSetRenderState(0x3a, bit);
       ((CD3DCoreB *)&g_d3dCoreGrab)->FUN_0052b200();
