@@ -434,7 +434,7 @@ void FUN_00702e00(char *view, f32 *v, f32 *out) {
   cells[5] = a->f98 + (idx + (a->f90 + 1) * a->f94) * 16;
   cells[6] = a->f98 + (idx + a->f94 + 1) * 16;
   cells[7] = a->f98 + (idx + (a->f90 + 1) * a->f94 + 1) * 16;
-  u8 m = FUN_007023a0(&corner, (u32 *)(cells[corner] + 0xc));
+  u32 m = FUN_007023a0(&corner, (u32 *)(cells[corner] + 0xc));
   u8 f1 = m & 2;
   u8 f0 = m & 1;
   FUN_00702480(cells[0], cells[1], fr, &f0, &f1, &o1[0], &o1[3], &o1[6]);

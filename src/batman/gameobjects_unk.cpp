@@ -1718,7 +1718,7 @@ i32 Tag_UpdateHint(HINT_s *hint) {
       if ((g_unk00ab3980 != NULL &&
            (g_unk00ab3980->areas & ((u64)1 << index)) != 0) ||
           (g_unk00ab3984 != NULL &&
-           (g_unk00ab3984->areas & ((u64)1 << index)) != 0)) {
+           (g_unk00ab3984->areas & ((u64)1 << index)) > 0)) {
         return 1;
       }
     }
@@ -1756,7 +1756,7 @@ i32 Tag_UpdateHint(HINT_s *hint) {
     if ((Player[0] != NULL && (Player[0]->flags1fc & 0x80) != 0 &&
          (Player[0]->data->p24->f148 & 0x8000000) != 0) ||
         (Player[1] != NULL && (Player[1]->flags1fc & 0x80) != 0 &&
-         (Player[1]->data->p24->f148 & 0x8000000) != 0)) {
+         (Player[1]->data->p24->f148 & 0x8000000) > 0)) {
       return 1;
     }
   }
