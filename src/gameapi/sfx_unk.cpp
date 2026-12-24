@@ -3373,7 +3373,7 @@ struct Unk676fc0Part {
 void FUN_00676fc0(char *obj, i32 hold) {
   nuvec_s vec = v000;
   WORLDINFO *world;
-  bool a;
+  u32 a;
   u32 b;
   u32 had;
   world = WorldInfo_CurrentlyActive();
@@ -3418,21 +3418,22 @@ void FUN_00676fc0(char *obj, i32 hold) {
             break;
           case 1:
             if ((hold != 0 || a != 0 || b != 0) && part->f50 == 0.0f) {
-              i32 cell = part->y * 3 + part->x;
-              if (cell == part->cells[part->step]) {
-                part->f50 = g_unk00968a74;
-                part->f56 |= 1 << cell;
-                if (part->step == (i8)(part->count - 1)) {
-                  part->b3 = 1;
-                  GameAudio_PlaySfx(0xa5, &part->pos, 0, 0);
+              Unk676fc0Part *puzzle = SF_AT(obj, 0x9bc, Unk676fc0Part *);
+              i32 cell = puzzle->y * 3 + puzzle->x;
+              if (cell == puzzle->cells[puzzle->step]) {
+                puzzle->f50 = g_unk00968a74;
+                puzzle->f56 |= 1 << cell;
+                if (puzzle->step == (i8)(puzzle->count - 1)) {
+                  puzzle->b3 = 1;
+                  GameAudio_PlaySfx(0xa5, &puzzle->pos, 0, 0);
                 } else {
-                  GameAudio_PlaySfx(0xa3, &part->pos, 1, 0);
-                  part->step += 1;
+                  GameAudio_PlaySfx(0xa3, &puzzle->pos, 1, 0);
+                  puzzle->step += 1;
                 }
               } else {
-                part->b4 = 1;
-                GameAudio_PlaySfx(0xa4, &part->pos, 0, 0);
-                part->f50 = g_unk00968a70;
+                puzzle->b4 = 1;
+                GameAudio_PlaySfx(0xa4, &puzzle->pos, 0, 0);
+                puzzle->f50 = g_unk00968a70;
               }
             }
             break;
@@ -3477,7 +3478,7 @@ void FUN_00676fc0(char *obj, i32 hold) {
       if (had == 0) {
         Unk_005f40d0((u8 *)obj, 0x100000, 0, 1, 0);
       }
-      if (a != 0 && SF_AT(obj, 0x24d, u8) != 0 && ObjLandReady(obj) != 0 &&
+      if (hold != 0 && SF_AT(obj, 0x24d, u8) != 0 && ObjLandReady(obj) != 0 &&
           (PlayerItems_GetAllCarriedItemFlags((GameObject_s *)obj) &
            0x100000) != 0) {
         if ((GetUnk5f10f0((Unk5f10f0View *)obj) & 0x100000) == 0) {

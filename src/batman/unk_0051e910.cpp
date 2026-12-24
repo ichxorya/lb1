@@ -4590,7 +4590,67 @@ void pcfull::PC_INPUT_RUNTIME::CaptureBinding(i32 port) {
   }
 }
 
-// STUB: LEGOBATMAN 0x0051d280
+namespace pcfull {
+// The axis half of ExportConfig: one binding written as the config's axis
+// entry.
+static __forceinline void ExportAxisBinding(PC_INPUT_CONFIG *config, i32 axis,
+                                            i32 active, i32 kind,
+                                            const PC_INPUT_BINDING *binding) {
+  if (kind == 12 || kind == 13) {
+    config->all_axes[axis][0] = (u8)kind;
+    u8 value = (u8)binding->value;
+    config->all_axes[axis][1] = value;
+    config->all_axes[axis][2] = value;
+    return;
+  }
+  if (kind == PC_BINDING_JOYSTICK_AXIS ||
+      kind == PC_BINDING_JOYSTICK_AXIS_REVERSED) {
+    config->all_axes[axis][1] = (u8)binding->value;
+    config->all_axes[axis][2] = (u8)binding->value;
+    if (active == 3) {
+      config->all_axes[axis][0] = kind == PC_BINDING_JOYSTICK_AXIS ? 2 : 3;
+    } else if ((active == 2 && kind == PC_BINDING_JOYSTICK_AXIS) ||
+               (active == 1 && kind == PC_BINDING_JOYSTICK_AXIS_REVERSED)) {
+      config->all_axes[axis][0] = 2;
+    } else {
+      config->all_axes[axis][0] = 3;
+    }
+    return;
+  }
+  if (kind == PC_BINDING_MOUSE_AXIS || kind == PC_BINDING_MOUSE_AXIS_REVERSED) {
+    config->all_axes[axis][1] = (u8)binding->value;
+    config->all_axes[axis][2] = (u8)binding->value;
+    if (active == 3) {
+      config->all_axes[axis][0] = kind == PC_BINDING_MOUSE_AXIS ? 5 : 6;
+    } else if ((active == 2 && kind == PC_BINDING_MOUSE_AXIS) ||
+               (active == 1 && kind == PC_BINDING_MOUSE_AXIS_REVERSED)) {
+      config->all_axes[axis][0] = 5;
+    } else {
+      config->all_axes[axis][0] = 6;
+    }
+    return;
+  }
+  if (kind == PC_BINDING_JOYSTICK_BUTTON) {
+    config->all_axes[axis][0] = 11;
+    if (active == 2 || active == 3) {
+      config->all_axes[axis][2] = (u8)binding->value;
+      return;
+    }
+    config->all_axes[axis][1] = (u8)binding->value;
+    return;
+  }
+  if (kind == PC_BINDING_KEY) {
+    config->all_axes[axis][0] = 10;
+    if (active == 2 || active == 3) {
+      config->all_axes[axis][2] = (u8)binding->value;
+      return;
+    }
+    config->all_axes[axis][1] = (u8)binding->value;
+  }
+}
+} // namespace pcfull
+
+// FUNCTION: LEGOBATMAN 0x0051d280
 void pcfull::PC_INPUT_RUNTIME::ExportConfig(i32 port, PC_INPUT_CONFIG *config,
                                             i32 auxiliary, i32 bank, i32 key) {
   PC_INPUT_BINDING *bindings =
@@ -4613,50 +4673,7 @@ void pcfull::PC_INPUT_RUNTIME::ExportConfig(i32 port, PC_INPUT_CONFIG *config,
       continue;
     }
     if (axis >= 0) {
-      if (kind == 12 || kind == 13) {
-        config->all_axes[axis][0] = (u8)kind;
-        u8 value = (u8)bindings[action].value;
-        config->all_axes[axis][1] = value;
-        config->all_axes[axis][2] = value;
-      } else if (kind == PC_BINDING_JOYSTICK_AXIS ||
-                 kind == PC_BINDING_JOYSTICK_AXIS_REVERSED) {
-        config->all_axes[axis][1] = (u8)bindings[action].value;
-        config->all_axes[axis][2] = (u8)bindings[action].value;
-        if (active == 3) {
-          config->all_axes[axis][0] = kind == PC_BINDING_JOYSTICK_AXIS ? 2 : 3;
-        } else if ((active == 2 && kind == PC_BINDING_JOYSTICK_AXIS) ||
-                   (active == 1 && kind == PC_BINDING_JOYSTICK_AXIS_REVERSED)) {
-          config->all_axes[axis][0] = 2;
-        } else {
-          config->all_axes[axis][0] = 3;
-        }
-      } else if (kind == PC_BINDING_MOUSE_AXIS ||
-                 kind == PC_BINDING_MOUSE_AXIS_REVERSED) {
-        config->all_axes[axis][1] = (u8)bindings[action].value;
-        config->all_axes[axis][2] = (u8)bindings[action].value;
-        if (active == 3) {
-          config->all_axes[axis][0] = kind == PC_BINDING_MOUSE_AXIS ? 5 : 6;
-        } else if ((active == 2 && kind == PC_BINDING_MOUSE_AXIS) ||
-                   (active == 1 && kind == PC_BINDING_MOUSE_AXIS_REVERSED)) {
-          config->all_axes[axis][0] = 5;
-        } else {
-          config->all_axes[axis][0] = 6;
-        }
-      } else if (kind == PC_BINDING_JOYSTICK_BUTTON) {
-        config->all_axes[axis][0] = 11;
-        if (active == 2 || active == 3) {
-          config->all_axes[axis][2] = (u8)bindings[action].value;
-        } else {
-          config->all_axes[axis][1] = (u8)bindings[action].value;
-        }
-      } else if (kind == PC_BINDING_KEY) {
-        config->all_axes[axis][0] = 10;
-        if (active == 2 || active == 3) {
-          config->all_axes[axis][2] = (u8)bindings[action].value;
-        } else {
-          config->all_axes[axis][1] = (u8)bindings[action].value;
-        }
-      }
+      ExportAxisBinding(config, axis, active, kind, &bindings[action]);
     }
 
     if (button >= 0 &&
