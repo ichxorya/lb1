@@ -743,8 +743,8 @@ i32 FUN_00401c58(char *model, void *animation, numtx_s *matrix,
                  numtx_s *secondary, numtx_s *reflection, Unk4f1550Mtx *aux,
                  char *object, u32 flags, void *character_data);
 
-// STUB: LEGOBATMAN 0x004f1550
-void FUN_004f1550(SIGNAL *s, f32 scale) {
+// FUNCTION: LEGOBATMAN 0x004f1550
+static void FUN_004f1550(SIGNAL *s, f32 scale) {
   i32 special;
   u32 flags = 0;
   special = -1;
@@ -792,9 +792,9 @@ void FUN_004f1550(SIGNAL *s, f32 scale) {
     u16 t;
     if (a != 0xffff && (i16)(t = apicharsys->model_ids[(i16)a]) != -1) {
       cd = CDataList + g_unk009363bc * 0x48;
-      model = (char *)apicharsys->models + (i16)t * 0x6c;
       h = *(f32 *)(CDataList + (i16)a * 0x48 + 0x38) -
           *(f32 *)(CDataList + (i16)a * 0x48 + 0x34);
+      model = (char *)apicharsys->models + (i16)t * 0x6c;
       if (*(u8 *)(s->item8c + 0x4c) == 9) {
         special = 0x4a;
       }

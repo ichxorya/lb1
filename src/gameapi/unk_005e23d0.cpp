@@ -672,14 +672,6 @@ extern i32 g_unk00acb714;
 extern i32 g_unk00960494;
 // GLOBAL: LEGOBATMAN 0x00ac74f4
 extern i32 (*g_unk00ac74f4)(char *);
-// GLOBAL: LEGOBATMAN 0x00851344
-extern f32 g_unk00851344;
-// GLOBAL: LEGOBATMAN 0x00867c08
-extern f32 g_unk00867c08;
-// GLOBAL: LEGOBATMAN 0x0085caec
-extern f32 g_unk0085caec;
-// GLOBAL: LEGOBATMAN 0x00851af4
-extern f32 g_unk00851af4;
 // GLOBAL: LEGOBATMAN 0x00961724
 extern f32 g_unk00961724;
 // GLOBAL: LEGOBATMAN 0x00961728
@@ -687,32 +679,30 @@ extern f32 g_unk00961728;
 // GLOBAL: LEGOBATMAN 0x0096172c
 extern f32 g_unk0096172c;
 
-// STUB: LEGOBATMAN 0x005e3410
+// FUNCTION: LEGOBATMAN 0x005e3410
 void FUN_005e3410(Unk5e30f0World *w) {
-  f32 rate = g_unk00a95fe0 / (f64)(1.0f / 60.0f);
-  i32 i;
-  i32 j;
+  f32 rate = g_unk00a95fe0 / (1.0f / 60.0f);
   nuvec_s tmp;
   if (g_unk00acb714 != 0)
     return;
   FUN_005e2e90((Unk5e2e90World *)w);
   if (w->tblcount == 0)
     return;
-  for (i = 0; i < w->tblcount; i++) {
-    if (NuRandFloat() < w->tbl[i].n * 0.0078125 * (f64)0.8f * rate) {
+  for (i32 i = 0; i < w->tblcount; i++) {
+    if (NuRandFloat() < w->tbl[i].n * (1.0f / 128.0f) * 0.8f * rate) {
       i32 k = (i32)(NuRandFloat() * w->tbl[i].n);
       AddVariableShotDebrisEffectTimed1(
           ((Unk5e2e90World *)w)->p138->effects[g_unk0096664c * 5],
           (f32 *)&w->tbl[i].pts[k], 0x35, g_unk00a95fe0, 0, 0, 0);
     }
   }
-  for (j = 0; j < 8; j++) {
+  for (i32 j = 0; j < 8; j++) {
     if (g_unk00ab3960[j] != 0 &&
         (*(u8 *)(g_unk00ab3960[j] + 0x1fc) & 0x80) != 0 &&
         *(i8 *)(g_unk00ab3960[j] + 0x9db) != g_unk00960494 &&
         g_unk00ac74f4 != 0 && g_unk00ac74f4(g_unk00ab3960[j]) != 0) {
-      f32 best = g_unk00851344;
-      for (i = 0; i < w->tblcount; i++) {
+      f32 best = 1000000000.0f;
+      for (i32 i = 0; i < w->tblcount; i++) {
         f32 d = NuVecDist(w->tbl[i].pts, (nuvec_s *)(g_unk00ab3960[j] + 0x80),
                           &tmp);
         if (d < best)
@@ -726,7 +716,7 @@ void FUN_005e3410(Unk5e30f0World *w) {
       }
       if (best < g_unk00961724) {
         if (best <= 0.0f)
-          best = g_unk00867c08;
+          best = 0.0001f;
         FUN_005e2de0((Unk5e2de0A *)w, (Unk5e2de0B *)g_unk00ab3960[j],
                      NuFmin(0.2f, NuFmax(0.05f / best, 0.001f)));
         if (best < g_unk00961728)

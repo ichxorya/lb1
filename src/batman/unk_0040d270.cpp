@@ -1648,105 +1648,99 @@ extern CHEAT_s g_unk00937360;
 // STUB: LEGOBATMAN 0x004108c0
 i32 FUN_004108c0(char *obj, nuvec_s *out) {
   f32 amount[2] = {0.0f, 0.0f};
-  i32 effect[2] = {-1, -1};
   i32 arrived = 0;
-  i32 pos[3];
-  f32 dir[3];
-  f32 normal[3];
-  f32 seg[2][3];
-  f32 lift[3];
-  f32 mtx[16];
+  nuvec_s pos;
+  nuvec_s dir;
+  nuvec_s normal;
+  nuvec_s offset;
   i32 lean;
+  nuvec_s seg[2];
+  nuvec_s side;
+  numtx_s mtx;
+  i32 effect[2] = {-1, -1};
+  f32 rate;
+  u32 colour;
+  char *info;
   i32 i;
   if (obj == 0) {
     return 0;
   }
-  pos[0] = SB_AT(SB_AT(obj, 0x164, char *), 0x80, i32);
-  pos[1] = SB_AT(SB_AT(obj, 0x164, char *), 0x84, i32);
-  pos[2] = SB_AT(SB_AT(obj, 0x164, char *), 0x88, i32);
-  FUN_0040e510((Unk40e510 *)obj, SB_AT(obj, 0x18a, u8), (Vec3_40e510 *)pos);
+  pos = SB_AT(SB_AT(obj, 0x164, char *), 0x80, nuvec_s);
+  FUN_0040e510((Unk40e510 *)obj, SB_AT(obj, 0x18a, u8), (Vec3_40e510 *)&pos);
   if (out != 0) {
-    ((i32 *)out)[0] = pos[0];
-    ((i32 *)out)[1] = pos[1];
-    ((i32 *)out)[2] = pos[2];
+    *out = pos;
   }
-  amount[1] = Cheat_IsOn(&g_unk00937320) ? 10.0f : 5.0f;
+  rate = Cheat_IsOn(&g_unk00937320) ? 10.0f : 5.0f;
   if (SB_AT(obj, 0x16c, f32) > 1.0f) {
-    amount[1] += (SB_AT(obj, 0x16c, f32) - 1.0) * 5.0;
+    rate += (SB_AT(obj, 0x16c, f32) - 1.0) * 5.0;
   }
-  if (4.0f > SB_AT(obj, 0x16c, f32) && Unk_0040ef70(obj)) {
-    NewRayCastGetImpactNormal((nuvec_s *)normal);
-    FUN_004016e5(obj, (nuvec_s *)normal);
+  if (SB_AT(obj, 0x16c, f32) < 4.0f && Unk_0040ef70(obj)) {
+    NewRayCastGetImpactNormal(&normal);
+    FUN_004016e5(obj, &normal);
   }
   if (!(SB_AT(obj, 0x18c, u8) & 1)) {
-    NuVecSub((nuvec_s *)dir, (nuvec_s *)pos, (nuvec_s *)(obj + 0xc8));
-    NuVecNorm((nuvec_s *)dir, (nuvec_s *)dir);
-    NuVecScale((nuvec_s *)dir, (nuvec_s *)dir,
-               Cheat_IsOn(&g_unk00937320) ? 7.5f : 5.0f);
-    SB_AT(obj, 0xd4, f32) = SeekValF(SB_AT(obj, 0xd4, f32), dir[0], amount[1]);
-    SB_AT(obj, 0xd8, f32) = SeekValF(SB_AT(obj, 0xd8, f32), dir[1], amount[1]);
-    SB_AT(obj, 0xdc, f32) = SeekValF(SB_AT(obj, 0xdc, f32), dir[2], amount[1]);
+    NuVecSub(&dir, &pos, (nuvec_s *)(obj + 0xc8));
+    NuVecNorm(&dir, &dir);
+    if (Cheat_IsOn(&g_unk00937320)) {
+      NuVecScale(&dir, &dir, 7.5f);
+    } else {
+      NuVecScale(&dir, &dir, 5.0f);
+    }
+    SB_AT(obj, 0xd4, f32) = SeekValF(SB_AT(obj, 0xd4, f32), dir.x, rate);
+    SB_AT(obj, 0xd8, f32) = SeekValF(SB_AT(obj, 0xd8, f32), dir.y, rate);
+    SB_AT(obj, 0xdc, f32) = SeekValF(SB_AT(obj, 0xdc, f32), dir.z, rate);
     SB_AT(obj, 0x168, f32) += FRAMETIME;
     if (SB_AT(obj, 0x168, f32) > (f64)0.2f && SB_AT(obj, 0x18b, i8) > 0) {
       SB_AT(obj, 0x168, f32) = 0.0f;
-      SB_AT(obj, 0x18b, u8) -= 1;
+      SB_AT(obj, 0x18b, i8)--;
     }
-    SB_AT(obj, 0xc8, f32) += FRAMETIME * SB_AT(obj, 0xd4, f32);
   } else {
     FUN_00401ea6(obj);
-    SB_AT(obj, 0xc8, f32) += FRAMETIME * SB_AT(obj, 0xd4, f32);
   }
+  SB_AT(obj, 0xc8, f32) += FRAMETIME * SB_AT(obj, 0xd4, f32);
   SB_AT(obj, 0xcc, f32) += SB_AT(obj, 0xd8, f32) * FRAMETIME;
   SB_AT(obj, 0xd0, f32) += SB_AT(obj, 0xdc, f32) * FRAMETIME;
-  if (NuVecDistSqr(obj + 0xc8, pos, 0) < 0.0625f) {
+  if (NuVecDistSqr(obj + 0xc8, &pos, 0) < 0.0625f) {
     arrived = 1;
   }
   SB_AT(obj, 0x180, u16) =
       (u16)NuAtan2D(SB_AT(obj, 0xd4, f32), SB_AT(obj, 0xdc, f32));
-  SB_AT(obj, 0x182, u16) += (u16)(i32)(FRAMETIME * 131072.0);
+  SB_AT(obj, 0x182, u16) += (u16)(FRAMETIME * 131072.0);
   if (SB_AT(obj, 0x18c, u8) & 1) {
     lean = 0;
   } else {
-    NuVecSub((nuvec_s *)lift, (nuvec_s *)pos, (nuvec_s *)(obj + 0xc8));
-    NuVecRotateY((nuvec_s *)lift, (nuvec_s *)lift,
-                 -(i32)SB_AT(obj, 0x180, u16));
-    lift[1] = 0.0f;
-    NuVecNorm((nuvec_s *)lift, (nuvec_s *)lift);
-    lean = (i32)(lift[0] * -16384.0);
+    NuVecSub(&side, &pos, (nuvec_s *)(obj + 0xc8));
+    NuVecRotateY(&side, &side, -SB_AT(obj, 0x180, u16));
+    side.y = 0.0f;
+    NuVecNorm(&side, &side);
+    lean = (i32)(side.x * -16384.0);
   }
   SB_AT(obj, 0x17c, i32) =
       (i32)SeekValF((f32)SB_AT(obj, 0x17c, i32), (f32)lean, 10.0f);
-  lift[0] = 0.1f;
-  lift[1] = 0.0f;
-  lift[2] = 0.0f;
-  FUN_00684ad0((nuvec_s *)lift, (nuvec_s *)lift, SB_AT(obj, 0x17c, i32));
-  NuVecRotateY((nuvec_s *)lift, (nuvec_s *)lift,
+  offset.x = 0.1f;
+  offset.y = 0.0f;
+  offset.z = 0.0f;
+  FUN_00684ad0(&offset, &offset, SB_AT(obj, 0x17c, i32));
+  NuVecRotateY(&offset, &offset,
                SB_AT(obj, 0x182, u16) + SB_AT(obj, 0x180, u16));
-  NuVecAdd((nuvec_s *)seg[0], (nuvec_s *)(obj + 0xc8), (nuvec_s *)lift);
-  NuVecSub((nuvec_s *)seg[1], (nuvec_s *)(obj + 0xc8), (nuvec_s *)lift);
-  {
-    char *owner = SB_AT(obj, 0x164, char *);
-    u32 colour;
-    char *info;
-    if (owner != 0 && (info = SB_AT(owner, 0x1144, char *)) != 0) {
-      if ((SB_AT(info, 0x14, u8) & 1) && Cheat_IsOn(&g_unk00937350)) {
-        effect[0] = 0x75;
-        amount[0] = 20.0f;
-        effect[1] = 0x7d;
-        amount[1] = 75.0f;
-        colour = 0xff007fff;
-      } else if ((SB_AT(SB_AT(obj, 0x164, char *), 0x1144, char *)[0x14] &
-                  0x10) &&
-                 Cheat_IsOn(&g_unk00937360)) {
-        effect[0] = 0x7e;
-        amount[0] = 75.0f;
-        colour = 0xffffbf00;
-      } else {
-        goto plain;
-      }
-      FUN_005d7a10((nuvec_s *)seg, 0.25f, colour, (f32 *)(obj + 0x174), 0, obj);
+  NuVecAdd(&seg[0], (nuvec_s *)(obj + 0xc8), &offset);
+  NuVecSub(&seg[1], (nuvec_s *)(obj + 0xc8), &offset);
+  if (SB_AT(obj, 0x164, char *) != 0 &&
+      (info = SB_AT(SB_AT(obj, 0x164, char *), 0x1144, char *)) != 0) {
+    if ((SB_AT(info, 0x14, u8) & 1) && Cheat_IsOn(&g_unk00937350)) {
+      effect[0] = 0x75;
+      amount[0] = 20.0f;
+      effect[1] = 0x7d;
+      amount[1] = 75.0f;
+      colour = 0xff007fff;
+    } else if ((SB_AT(SB_AT(SB_AT(obj, 0x164, char *), 0x1144, char *), 0x14,
+                      u8) &
+                0x10) &&
+               Cheat_IsOn(&g_unk00937360)) {
+      effect[0] = 0x7e;
+      amount[0] = 75.0f;
+      colour = 0xffffbf00;
     } else {
-    plain:
       if (SB_AT(obj, 0x184, u16) == 0x1f) {
         colour = 0xff64ffff;
       } else if (SB_AT(obj, 0x184, u16) == 0x21) {
@@ -1754,20 +1748,28 @@ i32 FUN_004108c0(char *obj, nuvec_s *out) {
       } else {
         colour = 0xffffffff;
       }
-      FUN_005d7a10((nuvec_s *)seg, 0.25f, colour, (f32 *)(obj + 0x174), 0, obj);
+    }
+  } else {
+    if (SB_AT(obj, 0x184, u16) == 0x1f) {
+      colour = 0xff64ffff;
+    } else if (SB_AT(obj, 0x184, u16) == 0x21) {
+      colour = 0xff6464e6;
+    } else {
+      colour = 0xffffffff;
     }
   }
+  FUN_005d7a10(seg, 0.25f, colour, (f32 *)(obj + 0x174), 0, obj);
   for (i = 0; i < 2; i++) {
-    if (amount[i] > 0.0f && effect[i] != -1) {
-      char *tbl = SB_AT(SB_AT(WORLD, 0x138, char *), 8, char *);
-      if (SB_AT(tbl, effect[i] * 40, i32) != -1) {
-        NuMtxSetRotationX(mtx, 0x4000);
-        NuMtxRotateY(mtx, SB_AT(obj, 0x180, u16));
-        _AddVariableShotDebrisEffectTimed5(
-            SB_AT(tbl, effect[i] * 40, i32), (nuvec_s *)(obj + 0xc8), 0,
-            (nuvec_s *)(obj + 0xd4), (i32)amount[i], FRAMETIME, mtx, 0, 0x4e20,
-            0);
-      }
+    if (amount[i] > 0.0f && effect[i] != -1 &&
+        SB_AT(SB_AT(SB_AT(WORLD, 0x138, char *), 8, char *), effect[i] * 20,
+              i32) != -1) {
+      NuMtxSetRotationX((f32 *)&mtx, 0x4000);
+      NuMtxRotateY((f32 *)&mtx, SB_AT(obj, 0x180, u16));
+      _AddVariableShotDebrisEffectTimed5(
+          SB_AT(SB_AT(SB_AT(WORLD, 0x138, char *), 8, char *), effect[i] * 20,
+                i32),
+          (nuvec_s *)(obj + 0xc8), 0, (nuvec_s *)(obj + 0xd4), (i32)amount[i],
+          FRAMETIME, (f32 *)&mtx, 0, 0x4e20, 0);
     }
   }
   return arrived;
@@ -1879,7 +1881,7 @@ static __inline char *Unk410fe0Weapon(char *o) {
   return SB_AT(o, 0x1144, char *);
 }
 
-// STUB: LEGOBATMAN 0x00410fe0
+// FUNCTION: LEGOBATMAN 0x00410fe0
 void FUN_00410fe0(char *pl) {
   f32 target;
   f32 step;
@@ -1957,23 +1959,23 @@ void FUN_00410fe0(char *pl) {
           e->timer = 0.0f;
           e->idx++;
           if (type == 0) {
-            u16 chr = SB_AT(tgt, 0x15b0, u16);
-            u16 ga = g_unk009363e8;
             i32 gb = g_unk009ca7cc;
-            if (chr == ga && SB_AT(pl, 0x12c, i32) == gb &&
-                SB_AT(tgt, 0x24c, u8) == 0xff) {
+            if (SB_AT(tgt, 0x15b0, u16) == g_unk009363e8 &&
+                SB_AT(pl, 0x12c, i32) == gb && SB_AT(tgt, 0x24c, u8) == 0xff) {
               SB_AT(tgt, 0x140c, u32) |= 2;
               FUN_00401cbc(tgt, e->owner, g_unk00935890, 0);
-            } else if (chr == ga && SB_AT(tgt, 0x24c, u8) == 0xff) {
+            } else if (SB_AT(tgt, 0x15b0, u16) == g_unk009363e8 &&
+                       SB_AT(tgt, 0x24c, u8) == 0xff) {
               SB_AT(tgt, 0x140c, u32) |= 1;
               FUN_00401cbc(tgt, e->owner, g_unk00935890, 0);
             } else if (SB_AT(pl, 0x12c, i32) == g_unk009ca80c &&
-                       chr == g_unk00936438 &&
+                       SB_AT(tgt, 0x15b0, u16) == g_unk00936438 &&
                        (SB_AT(tgt, 0x140c, u32) & 0x80000000) &&
                        SB_AT(tgt, 0x24c, u8) == 0xff &&
                        (SB_AT(e->owner, 0x1fc, u8) & 0x80)) {
               SB_AT(tgt, 0x140c, u32) |= 2;
-            } else if (SB_AT(pl, 0x12c, i32) == gb && chr == g_unk009363fc &&
+            } else if (SB_AT(pl, 0x12c, i32) == gb &&
+                       SB_AT(tgt, 0x15b0, u16) == g_unk009363fc &&
                        SB_AT(tgt, 0x24c, u8) == 0xff) {
               SB_AT(tgt, 0x140c, u32) |= 2;
             } else if (SB_AT(tgt, 0x140c, u32) & 0x80000000) {

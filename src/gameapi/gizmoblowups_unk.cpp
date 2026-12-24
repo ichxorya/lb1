@@ -2511,6 +2511,9 @@ i32 gizmoblowup_Load(void *world_ptr, void *unused) {
   i32 version;
   i32 ninst;
   i32 missing;
+  nuvec_s p;
+  GIZMOBLOWUPTYPE_s *t;
+  i32 j;
   i32 i;
   GIZMOBLOWUPTYPE_s *dst_type;
   nuvec_s pos;
@@ -2553,10 +2556,10 @@ i32 gizmoblowup_Load(void *world_ptr, void *unused) {
                             world->gizmoSys2b0c, "BlowUp", type.name);
         if (!NuSpecialExistsFn(&type.animated_special))
           missing = 1;
-        for (i32 j = 0; j < 2; j++)
+        for (j = 0; j < 2; j++)
           type.particle_types[j] = -1;
         if (version >= 17) {
-          for (i32 j = 0; j < 2; j++) {
+          for (j = 0; j < 2; j++) {
             len = EdFileReadChar();
             if (len > 0) {
               EdFileRead(pbuf, len);
@@ -2574,14 +2577,14 @@ i32 gizmoblowup_Load(void *world_ptr, void *unused) {
         } else {
           type.particle_types[0] = EdFileReadShort();
         }
-        for (i32 j = 0; j < 3; j++)
+        for (j = 0; j < 3; j++)
           type.particle_types[j + 4] = -1;
-        for (i32 j = 0; j < 2; j++)
+        for (j = 0; j < 2; j++)
           type.particle_types[j + 2] = -1;
-        for (i32 j = 0; j < 2; j++)
+        for (j = 0; j < 2; j++)
           type.particle_types[j + 7] = -1;
         if (version >= 4) {
-          for (i32 j = 0; j < 3; j++) {
+          for (j = 0; j < 3; j++) {
             len = EdFileReadChar();
             if (len > 0) {
               EdFileRead(dbuf, len);
@@ -2592,7 +2595,7 @@ i32 gizmoblowup_Load(void *world_ptr, void *unused) {
           }
         }
         if (version >= 26) {
-          for (i32 j = 0; j < 2; j++) {
+          for (j = 0; j < 2; j++) {
             len = EdFileReadChar();
             if (len > 0) {
               EdFileRead(dbuf, len);
@@ -2602,7 +2605,7 @@ i32 gizmoblowup_Load(void *world_ptr, void *unused) {
           }
         }
         if (version >= 27) {
-          for (i32 j = 0; j < 2; j++) {
+          for (j = 0; j < 2; j++) {
             len = EdFileReadChar();
             if (len > 0) {
               EdFileRead(dbuf, len);
@@ -2663,7 +2666,7 @@ i32 gizmoblowup_Load(void *world_ptr, void *unused) {
         else if (NuSpecialExistsFn(&type.animated_special))
           GameAntiNodeData_Init(type.anti_node_data, &type.animated_special);
         if (version >= 22) {
-          for (i32 j = 0; j < 4; j++) {
+          for (j = 0; j < 4; j++) {
             memset(text, 0, sizeof(text));
             len = EdFileReadChar();
             if (len > 0) {
@@ -2743,7 +2746,8 @@ i32 gizmoblowup_Load(void *world_ptr, void *unused) {
 
     for (i = 0; i < ninst; i++) {
       i32 skip;
-      memset(&blowup, skip = 0, sizeof(blowup));
+      memset(&blowup, 0, sizeof(blowup));
+      skip = 0;
       len = EdFileReadChar();
       EdFileRead(text, len);
       if (version >= 2) {
@@ -2751,7 +2755,7 @@ i32 gizmoblowup_Load(void *world_ptr, void *unused) {
         EdFileRead(blowup.name, len);
         blowup.name[15] = 0;
       }
-      GIZMOBLOWUPTYPE_s *t = GizmoBlowup_FindType(text, world);
+      t = GizmoBlowup_FindType(text, world);
       if (t != NULL) {
         dst_blowup = &world->gizmo_blowups[world->gizmo_blowup_count];
         blowup.type = t;
@@ -2770,16 +2774,14 @@ i32 gizmoblowup_Load(void *world_ptr, void *unused) {
         if (version < 20) {
           blowup.draw_flags = 0;
           blowup.draw_flags = EdFileReadShort();
-        } else if (version >= 28) {
-          if (version < 29) {
-            blowup.draw_flags = 0;
-            i32 df = EdFileReadInt();
-            EdFileReadInt();
-            blowup.draw_flags = df;
-          } else {
-            blowup.draw_flags = 0;
-            blowup.draw_flags = EdFileReadInt();
-          }
+        } else if (version < 28) {
+          blowup.draw_flags = 0;
+          blowup.draw_flags = EdFileReadInt();
+        } else if (version < 29) {
+          blowup.draw_flags = 0;
+          i32 df = EdFileReadInt();
+          EdFileReadInt();
+          blowup.draw_flags = df;
         } else {
           blowup.draw_flags = 0;
           blowup.draw_flags = EdFileReadInt();
@@ -2852,11 +2854,13 @@ i32 gizmoblowup_Load(void *world_ptr, void *unused) {
         blowup.f88.z = 0.0f;
       }
       if (version >= 12) {
-        blowup.b11c = blowup.b11d = EdFileReadChar();
+        len = EdFileReadChar();
+        blowup.b11c = blowup.b11d = len;
       } else {
         blowup.b11c = 1;
+        len = -1;
       }
-      if (blowup.b11c < 0 || version < 12)
+      if (len < 0)
         blowup.b11d = 1;
       if (version >= 13) {
         blowup.sfa = EdFileReadShort();
@@ -2893,7 +2897,7 @@ i32 gizmoblowup_Load(void *world_ptr, void *unused) {
         blowup.transform_type = 0;
         blowup.draw_flags &= ~0x10;
         if (GizmoFileReadName(nbuf)) {
-          for (i32 j = 0; j < NumTransformTypes; j++) {
+          for (j = 0; j < NumTransformTypes; j++) {
             if (NuStrICmp(nbuf, TransformTypes[j].name) == 0) {
               blowup.transform_type = j + 1;
               blowup.draw_flags |= 0x1010;
@@ -2923,7 +2927,7 @@ i32 gizmoblowup_Load(void *world_ptr, void *unused) {
       blowup.torpedo_type = 0;
       if (version >= 44) {
         if (GizmoFileReadName(nbuf)) {
-          for (i32 j = 0; j < NumTorpedoTypes; j++) {
+          for (j = 0; j < NumTorpedoTypes; j++) {
             if (NuStrICmp(nbuf, TorpedoTypes[j].name) == 0) {
               blowup.torpedo_type = j + 1;
               blowup.draw_flags |= 0x1000000;
@@ -2946,48 +2950,50 @@ i32 gizmoblowup_Load(void *world_ptr, void *unused) {
       world->f525c = EdFileReadFloat();
     else
       world->f525c = 100.0f;
-    for (i = 0; i < world->gizmo_blowup_type_count; i++) {
-      GIZMOBLOWUPTYPE_s *t = &world->gizmo_blowup_types[i];
+    for (i32 i = 0; i < world->gizmo_blowup_type_count; i++) {
+      t = &world->gizmo_blowup_types[i];
       t->count = 0;
-      for (i32 j = 0; j < world->gizmo_blowup_count; j++) {
+      for (j = 0; j < world->gizmo_blowup_count; j++) {
         if (world->gizmo_blowups[j].type == t)
           t->count++;
       }
     }
-    for (i = world->current_level->max_gizmoblowuptypes;
+    for (i32 i = world->current_level->max_gizmoblowuptypes;
          i < world->current_level->max_gizmoblowuptypes +
                  world->gizmo_blowup_extra_types;
          i++) {
-      GIZMOBLOWUPTYPE_s *t = &world->gizmo_blowup_types[i];
+      t = &world->gizmo_blowup_types[i];
       t->count = 0;
-      for (i32 j = 0; j < world->gizmo_blowup_count; j++) {
+      for (j = 0; j < world->gizmo_blowup_count; j++) {
         if (world->gizmo_blowups[j].type == t)
           t->count++;
       }
     }
-    for (i = 0; i < world->gizmo_blowup_count; i++) {
-      GIZMOBLOWUP_s *b = &world->gizmo_blowups[i];
-      if (NuSpecialExistsFn(&b->type->animated_special) && b->type != NULL) {
-        nuvec_s p = *NuSpecialGetDrawPos(&b->type->animated_special);
-        if (b->position.x == p.x && b->position.y == p.y &&
-            b->position.z == p.z)
-          b->type->animation_flags |= 0x2000;
-        b->platform_id2 = b->platform_id = -1;
-        if (!(b->draw_flags & 0x40000000))
-          b->reflect_y = 0.0f;
+    for (i32 i = 0; i < world->gizmo_blowup_count; i++) {
+      dst_blowup = &world->gizmo_blowups[i];
+      if (NuSpecialExistsFn(&dst_blowup->type->animated_special) &&
+          dst_blowup->type != NULL) {
+        p = *NuSpecialGetDrawPos(&dst_blowup->type->animated_special);
+        if (dst_blowup->position.x == p.x && dst_blowup->position.y == p.y &&
+            dst_blowup->position.z == p.z)
+          dst_blowup->type->animation_flags |= 0x2000;
+        dst_blowup->platform_id2 = dst_blowup->platform_id = -1;
+        if (!(dst_blowup->draw_flags & 0x40000000))
+          dst_blowup->reflect_y = 0.0f;
       }
     }
-    for (i = 0; i < world->gizmo_blowup_count; i++) {
-      GIZMOBLOWUP_s *b = &world->gizmo_blowups[i];
-      if (b->type->animation_flags & 0x2000)
-        b->initial_position = *NuSpecialGetDrawPos(&b->type->animated_special);
+    for (i32 i = 0; i < world->gizmo_blowup_count; i++) {
+      dst_blowup = &world->gizmo_blowups[i];
+      if (dst_blowup->type->animation_flags & 0x2000)
+        dst_blowup->initial_position =
+            *NuSpecialGetDrawPos(&dst_blowup->type->animated_special);
       else
-        b->initial_position = b->position;
+        dst_blowup->initial_position = dst_blowup->position;
     }
-    for (i = 0; i < world->gizmo_blowup_count; i++) {
-      GIZMOBLOWUP_s *b = &world->gizmo_blowups[i];
-      if (b->type != NULL && (b->draw_flags & 0x10))
-        b->b122 |= 0x400;
+    for (i32 i = 0; i < world->gizmo_blowup_count; i++) {
+      dst_blowup = &world->gizmo_blowups[i];
+      if (dst_blowup->type != NULL && (dst_blowup->draw_flags & 0x10))
+        dst_blowup->b122 |= 0x400;
     }
     return 1;
   }

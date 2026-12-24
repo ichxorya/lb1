@@ -1706,8 +1706,10 @@ void Minicam_Update(void) {
   f32 command_duration = 0.0f;
   NUVEC *focus = MiniCam.focus;
   i32 type;
+  i32 done = 0;
 
-  while (MiniCam.current_command < MiniCam.command_count) {
+  for (; MiniCam.current_command < MiniCam.command_count;
+       ++MiniCam.current_command) {
     switch (MiniCam.commands[MiniCam.current_command].type) {
     case 0:
       return;
@@ -1715,26 +1717,28 @@ void Minicam_Update(void) {
     case 3:
     case 4:
       command_duration = MiniCam.commands[MiniCam.current_command].duration;
-      goto apply;
+      done = 1;
+      break;
     case 2:
-      goto apply;
+      done = 1;
+      break;
     case 5:
       command_duration = MiniCam.commands[MiniCam.current_command].duration;
       Minicam_ClearDeltas();
-      goto apply;
+      done = 1;
+      break;
     case 6: {
       i32 target_pitch;
       i32 old_yaw;
       i32 old_roll;
       f32 old_distance;
       MiniCam_ChangeMode(MiniCam.commands[MiniCam.current_command].argument);
-      target_pitch =
-          pitch_rate == 0 ? (u16)pitch : (u16)(i32)(pitch_rate * 0.0);
+      MiniCam.target_pitch = pitch_rate == 0 ? pitch : (i32)(pitch_rate * 0.0);
+      MiniCam.start_pitch = MiniCam.pitch;
       old_yaw = MiniCam.target_yaw;
       old_roll = MiniCam.target_roll;
       old_distance = MiniCam.target_distance;
-      MiniCam.target_pitch = target_pitch;
-      MiniCam.start_pitch = MiniCam.pitch;
+      target_pitch = MiniCam.target_pitch;
       Minicam_ClearDeltas();
       if (target_pitch == pitch) {
         pitch = MiniCam.target_pitch;
@@ -1788,10 +1792,11 @@ void Minicam_Update(void) {
       ++MiniCam.current_command;
       return;
     }
-    ++MiniCam.current_command;
+    if (done) {
+      break;
+    }
   }
 
-apply:
   MiniCam.elapsed_time += g_unk00a95fe0;
   if (MiniCam.duration != 0.0f && MiniCam.elapsed_time > MiniCam.duration) {
     Minicam_AddDeltas(command_duration);

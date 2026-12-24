@@ -3804,7 +3804,7 @@ NUDATHDR *NuDatOpenEx(char *filepath, VARIPTR *buf, int *size_out, short mode) {
             p.addr++;
           p.addr += 2;
         }
-        p.void_ptr = hdr->file_info;
+        p.void_ptr = hdr->file_tree;
         NuMemCpy(p.u8_ptr, (unsigned char *)hdr->hash_idxs,
                  hdr->file_count * 4);
         hdr->hash_idxs = p.u32_ptr;
@@ -3815,7 +3815,7 @@ NUDATHDR *NuDatOpenEx(char *filepath, VARIPTR *buf, int *size_out, short mode) {
           p.addr += hdr->hashes_len;
         }
         buf->addr = p.addr;
-        hdr->file_info = NULL;
+        hdr->file_tree = NULL;
         hdr->tree_node_count = 0;
         hdr->leaf_names_len = 0;
         hdr->leaf_names = NULL;

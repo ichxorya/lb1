@@ -606,6 +606,7 @@ struct Unk0040c0d0Shard {
   u8 spinning : 1;
   u8 collected : 1;
   u8 drawn : 1;
+  u8 f3c_5 : 1;
   char pad3d[0x54 - 0x3d];
 };
 
@@ -981,165 +982,202 @@ void *AddGameMessage(char *text, nuvec_s *position, f32 scale,
 void Unk0040f3a0(i32 mode, i32 *a, i32 *b, i32 *c, char *name);
 char g_unk008514a4[];
 
+struct Unk0040ca00Pad {
+  void *pad;   // 0x00
+  u32 held;    // 0x04
+  u32 pressed; // 0x08
+  char padc[0x2c - 0xc];
+  f32 stick_x; // 0x2c
+  f32 stick_y; // 0x30
+};
+
+struct Unk0040ca00Model {
+  char pad0[0xc];
+  void **animations; // 0x0c
+};
+
+struct Unk0040ca00Def {
+  char pad0[0x14];
+  u8 f14_0 : 7;
+  u8 f14_7 : 1; // 0x14 bit 7
+};
+
+struct Unk0040ca00Obj {
+  char pad0[8];
+  char anim_packet[0x50 - 8]; // 0x08
+  Unk0040ca00Model *model;    // 0x50
+  char pad54[0x5a - 0x54];
+  u16 angle; // 0x5a
+  char pad5c[0x80 - 0x5c];
+  nuvec_s pos; // 0x80
+  char pad8c[0x19c - 0x8c];
+  nuvec_s collision_pos; // 0x19c
+  char pad1a8[0x1dc - 0x1a8];
+  f32 radius; // 0x1dc
+  char pad1e0[0x1fc - 0x1e0];
+  u8 f1fc_0 : 7;
+  u8 f1fc_7 : 1; // 0x1fc bit 7
+  char pad1fd[0x24d - 0x1fd];
+  u8 b24d; // 0x24d
+  char pad24e[0x254 - 0x24e];
+  u8 b254; // 0x254
+  char pad255[0x94c - 0x255];
+  nuvec_s aim;          // 0x94c
+  nuvec_s aim_velocity; // 0x958
+  char pad964[0x988 - 0x964];
+  f32 f988; // 0x988
+  f32 f98c; // 0x98c
+  char pad990[0x998 - 0x990];
+  f32 f998; // 0x998
+  char pad99c[0x9bc - 0x99c];
+  ATTRACTO *attracto; // 0x9bc
+  char pad9c0[0x9d0 - 0x9c0];
+  i16 animation; // 0x9d0
+  char pad9d2[0x9d9 - 0x9d2];
+  u8 b9d9; // 0x9d9
+  char pad9da;
+  u8 state; // 0x9db
+  char pad9dc[0x9e4 - 0x9dc];
+  u32 flags9e4; // 0x9e4
+  char pad9e8[0x10f8 - 0x9e8];
+  f32 f10f8; // 0x10f8
+  char pad10fc[0x112c - 0x10fc];
+  Unk0040ca00Pad *pad; // 0x112c
+  char pad1130[0x1144 - 0x1130];
+  Unk0040ca00Def *f1144; // 0x1144
+  char pad1148[0x15ac - 0x1148];
+  u16 shard_count; // 0x15ac
+  char pad15ae[2];
+  i16 id; // 0x15b0
+};
+
 // STUB: LEGOBATMAN 0x0040ca00
-void FUN_0040ca00(WORLDINFO_s *world, char *obj) {
-  f32 zero = 0.0f;
-  i32 held = 0;
-  if ((*(u8 *)(obj + 0x1fc) & 0x80) && *(char **)(obj + 0x1144) != 0 &&
-      (*(u8 *)(*(char **)(obj + 0x1144) + 0x14) & 0x80)) {
+void FUN_0040ca00(WORLDINFO_s *world, Unk0040ca00Obj *obj) {
+  i32 held;
+  f32 x;
+  f32 y;
+  f32 distance;
+  i32 red;
+  i32 green;
+  i32 blue;
+  if (obj->f1fc_7 && obj->f1144 != NULL && obj->f1144->f14_7) {
     held = 1;
+  } else {
+    held = 0;
   }
-  u8 state = *(u8 *)(obj + 0x9db);
-  if (state == 0x53) {
-    GameAudio_PlaySfx(0xb1, (nuvec_s *)(obj + 0x80), 0, 0);
-    i32 anim = *(i16 *)(obj + 0x9d0);
-    if (*(i32 *)(*(char **)(*(char **)(obj + 0x50) + 0xc) + anim * 4) != 0 &&
-        !AnimPlaying(obj + 8, anim, 1, 0)) {
-      return;
-    }
-    if (*(u32 *)(*(char **)(obj + 0x112c) + 4) & g_unk0095f730) {
-      *(f32 *)(obj + 0x98c) = *(f32 *)(obj + 0x98c) + FRAMETIME;
-      f32 t = *(f32 *)(obj + 0x998) - FRAMETIME;
-      *(f32 *)(obj + 0x998) = t;
-      if (zero < t) {
-        return;
-      }
-      if (*(u16 *)(obj + 0x15ac) > 0 &&
-          *(u8 *)(*(char **)(obj + 0x9bc) + 0x5f) <
-              *(u8 *)(*(char **)(obj + 0x9bc) + 0x5e)) {
-        GameAudio_PlaySfx(0xb0, (nuvec_s *)(obj + 0x80), 0, 0);
-        Hint_SetComplete(0x1a3);
-        f32 c = f_851364;
-        *(u16 *)(obj + 0x15ac) -= 1;
-        *(u8 *)(*(char **)(obj + 0x9bc) + 0x5f) += 1;
-        *(f32 *)(obj + 0x998) = c;
-        *(f32 *)(*(char **)(obj + 0x9bc) + 0x74) = 0.1f;
-        NewBuzzFrames(**(void ***)(obj + 0x112c), 1, 0);
-        char *b = *(char **)(obj + 0x9bc);
-        if (*(u8 *)(b + 0x5f) == *(u8 *)(b + 0x5e)) {
-          *(u8 *)(b + 0x63) |= 4;
-          *(f32 *)(*(char **)(obj + 0x9bc) + 0x74) = 0.0f;
-          *(u8 *)(obj + 0x9db) = 0xff;
-          return;
+  if (obj->state == 0x53) {
+    GameAudio_PlaySfx(0xb1, &obj->pos, 0, 0);
+    if (obj->model->animations[obj->animation] == NULL ||
+        AnimPlaying(obj->anim_packet, obj->animation, 1, 0)) {
+      if (obj->pad->held & g_unk0095f730) {
+        obj->f98c += FRAMETIME;
+        obj->f998 -= FRAMETIME;
+        if (obj->f998 <= 0.0f) {
+          if (obj->shard_count > 0 &&
+              obj->attracto->collected_count < obj->attracto->capacity) {
+            GameAudio_PlaySfx(0xb0, &obj->pos, 0, 0);
+            Hint_SetComplete(0x1a3);
+            obj->shard_count--;
+            obj->attracto->collected_count++;
+            obj->f998 = 0.2f;
+            obj->attracto->timer = 0.1f;
+            NewBuzzFrames(obj->pad->pad, 1, 0);
+            if (obj->attracto->collected_count == obj->attracto->capacity) {
+              obj->attracto->filled = 1;
+              obj->attracto->timer = 0.0f;
+              obj->state = 0xff;
+            } else if (obj->shard_count == 0) {
+              obj->state = 0xff;
+            }
+          } else {
+            obj->state = 0xff;
+          }
         }
-        if (*(u16 *)(obj + 0x15ac) != 0) {
-          return;
-        }
-        *(u8 *)(obj + 0x9db) = 0xff;
-        return;
-      }
-      *(u8 *)(obj + 0x9db) = 0xff;
-      return;
-    }
-    f32 t = *(f32 *)(obj + 0x998) - FRAMETIME;
-    *(f32 *)(obj + 0x998) = t;
-    if (zero < t) {
-      return;
-    }
-    *(u8 *)(obj + 0x9db) = 0xff;
-    return;
-  }
-  if (state == 0x52) {
-    if (*(u8 *)(obj + 0x9d9) == 1) {
-      f32 t = *(f32 *)(obj + 0x98c) + FRAMETIME;
-      *(f32 *)(obj + 0x98c) = t;
-      if (t <= 0.25f) {
-        return;
-      }
-      *(f32 *)(obj + 0x98c) = 0.0f;
-      *(u8 *)(obj + 0x9db) = 0xff;
-      *(u8 *)(obj + 0x9d9) = 0;
-      GameAudio_PlaySfx(0xae, (nuvec_s *)(obj + 0x80), 0, 0);
-      return;
-    }
-    if (!(*(u32 *)(*(char **)(obj + 0x112c) + 4) & g_unk0095f730) &&
-        g_unk00851124 <= *(f32 *)(obj + 0x98c)) {
-      *(f32 *)(obj + 0x98c) = 0.0f;
-      *(u8 *)(obj + 0x9d9) = 1;
-      return;
-    }
-    i32 anim = *(i16 *)(obj + 0x9d0);
-    if (*(i32 *)(*(char **)(*(char **)(obj + 0x50) + 0xc) + anim * 4) == 0 ||
-        AnimPlaying(obj + 8, anim, 1, 0)) {
-      *(f32 *)(obj + 0x98c) = *(f32 *)(obj + 0x98c) + FRAMETIME;
-      char *pad = *(char **)(obj + 0x112c);
-      f32 a = *(f32 *)(pad + 0x2c) * 1.25;
-      f32 b = 1.25 * *(f32 *)(pad + 0x30);
-      if (a != 0.0f || b != 0.0f) {
-        *(u32 *)(obj + 0x9e4) |= 0x200;
-      }
-      if (!(*(u32 *)(obj + 0x9e4) & 0x200)) {
-        FUN_0040c920((Unk0040c920Obj *)obj);
       } else {
-        if (0.25f > *(f32 *)(obj + 0x98c)) {
-          f32 u = *(f32 *)(obj + 0x98c) * 4.0;
-          a = a * u;
-          b = b * u;
+        obj->f998 -= FRAMETIME;
+        if (obj->f998 <= 0.0f) {
+          obj->state = 0xff;
         }
-        *(f32 *)(obj + 0x958) = SeekValF(*(f32 *)(obj + 0x958), a, 10.0f);
-        f32 r = SeekValF(*(f32 *)(obj + 0x95c), b, 10.0f);
-        *(f32 *)(obj + 0x95c) = r;
-        *(f32 *)(obj + 0x94c) += *(f32 *)(obj + 0x958) * FRAMETIME;
-        *(f32 *)(obj + 0x950) += r * FRAMETIME;
       }
-      char *shard = (char *)FUN_0040c0d0(world, (GameObject_s *)obj);
-      if (shard != 0) {
-        f32 dz = *(f32 *)(shard + 0x18) - *(f32 *)(obj + 0x88);
-        f32 dx = *(f32 *)(shard + 0x10) - *(f32 *)(obj + 0x80);
-        *(u16 *)(obj + 0x5a) = NuAtan2D(dx, dz);
-        f32 rate;
-        if (Cheats_CheckFlags(0x80000000) != 0) {
-          rate = 10.0f;
+    }
+  } else if (obj->state == 0x52) {
+    if (obj->b9d9 == 1) {
+      obj->f98c += FRAMETIME;
+      if (obj->f98c > 0.25f) {
+        obj->f98c = 0.0f;
+        obj->state = 0xff;
+        obj->b9d9 = 0;
+        GameAudio_PlaySfx(0xae, &obj->pos, 0, 0);
+      }
+    } else if (!(obj->pad->held & g_unk0095f730) && !(obj->f98c < 0.3f)) {
+      obj->f98c = 0.0f;
+      obj->b9d9 = 1;
+    } else {
+      if (obj->model->animations[obj->animation] == NULL ||
+          AnimPlaying(obj->anim_packet, obj->animation, 1, 0)) {
+        obj->f98c += FRAMETIME;
+        x = obj->pad->stick_x * 1.25;
+        y = obj->pad->stick_y * 1.25;
+        if (x != 0.0f || y != 0.0f) {
+          obj->flags9e4 |= 0x200;
+        }
+        if (!(obj->flags9e4 & 0x200)) {
+          FUN_0040c920((Unk0040c920Obj *)obj);
         } else {
-          rate = g_unk00851400;
+          if (obj->f98c < 0.25f) {
+            f32 scale = obj->f98c * 4.0;
+            x *= scale;
+            y *= scale;
+          }
+          obj->aim_velocity.x = SeekValF(obj->aim_velocity.x, x, 10.0f);
+          obj->aim_velocity.y = SeekValF(obj->aim_velocity.y, y, 10.0f);
+          obj->aim.x += obj->aim_velocity.x * FRAMETIME;
+          obj->aim.y += obj->aim_velocity.y * FRAMETIME;
         }
-        if (ParticlesPerSecond(rate, FRAMETIME) > 0) {
-          Shard_Collect(shard, obj);
-        } else {
-          *(u8 *)(shard + 0x3c) |= 0x20;
-          NewRumble(**(void ***)(obj + 0x112c),
-                    qrand() * 1.5259021893143654e-05 * 0.25, 0);
+        Unk0040c0d0Shard *shard = FUN_0040c0d0(world, (GameObject_s *)obj);
+        if (shard != NULL) {
+          obj->angle = NuAtan2D(shard->position.x - obj->pos.x,
+                                shard->position.z - obj->pos.z);
+          if (ParticlesPerSecond(Cheats_CheckFlags(0x80000000) != 0 ? 10.0f
+                                                                    : 3.0f,
+                                 FRAMETIME) > 0) {
+            Shard_Collect(shard, obj);
+          } else {
+            shard->f3c_5 = 1;
+            NewRumble(obj->pad->pad, qrand() * 1.5259021893143654e-05 * 0.25,
+                      0);
+          }
         }
       }
-    }
-    KeepPointOnScreen(obj + 0x94c, obj + 0x958);
-    if (!(Cheats_CheckFlags(0x80000000) != 0 && g_unk009be5dc != 0)) {
-      i32 ca;
-      i32 cb;
-      i32 cc;
-      Unk0040f3a0(*(i16 *)(obj + 0x15b0), &ca, &cb, &cc, 0);
-      char *msg =
-          (char *)AddGameMessage(g_unk008514a4, (nuvec_s *)(obj + 0x94c), 1.0f,
-                                 0, 0.0f, ca, cb, cc, 0x1080, 0.0f);
-      if (msg != 0 && !(0.25f <= *(f32 *)(obj + 0x98c))) {
-        *(u8 *)(msg + 0xf7) = (u8)((i32)(*(f32 *)(obj + 0x98c) * 4.0 * (i32) *
-                                         (u8 *)(msg + 0xf7)));
+      KeepPointOnScreen(&obj->aim, &obj->aim_velocity);
+      if (!(Cheats_CheckFlags(0x80000000) != 0 && g_unk009be5dc != 0)) {
+        Unk0040f3a0(obj->id, &red, &green, &blue, 0);
+        char *msg =
+            (char *)AddGameMessage(g_unk008514a4, &obj->aim, 1.0f, 0, 0.0f, red,
+                                   green, blue, 0x1080, 0.0f);
+        if (msg != NULL && obj->f98c < 0.25f) {
+          *(u8 *)(msg + 0xf7) = obj->f98c * 4.0 * *(u8 *)(msg + 0xf7);
+        }
       }
+      if (obj->f988 > 0.0f) {
+        obj->f988 -= FRAMETIME;
+      }
+      GameAudio_PlaySfx(0xad, &obj->pos, 0, 0);
     }
-    if (zero < *(f32 *)(obj + 0x988)) {
-      *(f32 *)(obj + 0x988) = *(f32 *)(obj + 0x988) - FRAMETIME;
+  } else if (held != 0 && obj->b24d != 0 && ObjLandReady((char *)obj) != 0) {
+    f32 reach = obj->radius + 0.25;
+    ATTRACTO *attracto = Attracto_FindNearest(world, &obj->collision_pos,
+                                              (GameObject_s *)obj, &distance);
+    if (attracto != NULL && distance < (f32)(reach * reach) &&
+        obj->shard_count > 0 && (obj->pad->pressed & g_unk0095f730)) {
+      obj->attracto = attracto;
+      obj->f98c = 0.0f;
+      obj->state = 0x53;
+      obj->animation = 0x9b;
+      obj->angle = attracto->angle + 0x8000;
+    } else if (obj->b254 != 0 && obj->f10f8 > 0.0f &&
+               (obj->pad->pressed & g_unk0095f730)) {
+      FUN_0040c990((Unk0040c990Obj *)obj);
     }
-    GameAudio_PlaySfx(0xad, (nuvec_s *)(obj + 0x80), 0, 0);
-    return;
-  }
-  if (held == 0 || *(u8 *)(obj + 0x24d) == 0 || ObjLandReady(obj) == 0) {
-    return;
-  }
-  f32 reach = *(f32 *)(obj + 0x1dc) + 0.25;
-  f32 dist;
-  ATTRACTO *res = Attracto_FindNearest(world, (nuvec_s *)(obj + 0x19c),
-                                       (GameObject_s *)obj, &dist);
-  if (res != 0 && dist < reach * reach && *(u16 *)(obj + 0x15ac) > 0 &&
-      (*(u32 *)(*(char **)(obj + 0x112c) + 8) & g_unk0095f730)) {
-    *(char **)(obj + 0x9bc) = (char *)res;
-    *(f32 *)(obj + 0x98c) = 0.0f;
-    *(u8 *)(obj + 0x9db) = 0x53;
-    *(i16 *)(obj + 0x9d0) = 0x9b;
-    *(u16 *)(obj + 0x5a) = *(u16 *)((char *)res + 0x5c) + 0x8000;
-    return;
-  }
-  if (*(u8 *)(obj + 0x254) != 0 && zero < *(f32 *)(obj + 0x10f8) &&
-      (*(u32 *)(*(char **)(obj + 0x112c) + 8) & g_unk0095f730)) {
-    FUN_0040c990((Unk0040c990Obj *)obj);
   }
 }

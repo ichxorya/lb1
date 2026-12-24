@@ -28,8 +28,22 @@ static f32 NuCosApprox(i32 angle);
 static void NuVec4Copy(f32 *dst, f32 *src);
 // FUNCTION: LEGOBATMAN 0x006335c0
 static void NuVec4Set(f32 *v, f32 x, f32 y, f32 z, f32 w);
+// from saga-pc legoapi/gizmopickups.cpp (PickupSetRotationX)
 // FUNCTION: LEGOBATMAN 0x006335e0
-static void NuMtxSetRotationXInline(f32 *m, i32 a);
+static void PickupSetRotationX(f32 *matrix, i32 angle) {
+  f32 cosine = NuCosApprox(angle);
+  f32 sine = NuSinApprox(angle);
+  NuVec4Copy(&matrix[0], &((f32 *)&vumtx_identity)[0]);
+  matrix[4] = 0.0f;
+  matrix[5] = cosine;
+  matrix[6] = sine;
+  matrix[7] = 0.0f;
+  matrix[8] = 0.0f;
+  matrix[9] = -sine;
+  matrix[10] = cosine;
+  matrix[11] = 0.0f;
+  NuVec4Copy(&matrix[12], &((f32 *)&vumtx_identity)[12]);
+}
 
 // Keeps the header-static copies above alive until their real callers are
 // matched.
@@ -356,21 +370,7 @@ extern f32 g_unk00a96020;
 extern f32 g_unk00a96028;
 struct Unk633ef0Cam {
   u8 pad0[0xb8];
-  numtx_s mtx; // 0xb8
-  u8 padf8[0x11c - 0xf8];
-  nuvec_s pos; // 0x11c
-};
-struct Unk633ef0Type { // GIZMOPICKUPTYPE_s
-  u8 pad0[0xe];
-  u8 flags;    // 0x0e
-  u8 variant;  // 0x0f
-  i16 special; // 0x10, first level object
-  u8 pad12[0x14 - 0x12];
-  f32 radius; // 0x14
-  u8 pad18[0x2e - 0x18];
-  i16 glow1; // 0x2e, level object
-  i16 glow2; // 0x30, level object
-  u8 pad32[0x3c - 0x32];
+  numtx_s *mtx_b8_placeholder;
 };
 // GLOBAL: LEGOBATMAN 0x0095f624
 extern u8 *GameCam;
@@ -378,6 +378,18 @@ struct Unk633ef0Bits {
   u16 pad : 4;
   u16 drawn : 1;
   u16 rest : 11;
+};
+struct Unk633ef0Type { // GIZMOPICKUPTYPE_s
+  u8 pad0[0xe];
+  u8 flags;           // 0x0e
+  u8 disabled;        // 0x0f
+  i16 first_model_id; // 0x10
+  u8 pad12[2];
+  f32 shadow_radius_x; // 0x14
+  u8 pad18[0x2e - 0x18];
+  i16 overlay_model_id;  // 0x2e
+  i16 overlay_model_id2; // 0x30
+  u8 pad32[0x3c - 0x32];
 };
 struct Unk633ef0Level {
   u8 pad0[0xa9];
@@ -396,108 +408,122 @@ i32 NuSpecialDrawAt(nuhspecial_s *sp, numtx_s *mtx);
 void FUN_007328a0(f32 *p, f32 r, i32 a, u16 b, u16 c, u16 d);
 i32 FUN_0073c990(f32 v);
 
-// STUB: LEGOBATMAN 0x00633ef0
-static void FUN_00633ef0(Unk_WorldInfo5220Entry *e, WORLDINFO_s *world,
+// from saga-pc legoapi/gizmopickups.cpp (GizmoPickups_DrawList)
+// FUNCTION: LEGOBATMAN 0x00633ef0
+static void FUN_00633ef0(Unk_WorldInfo5220Entry *pickup, WORLDINFO_s *world,
                          i32 count) {
-  f32 m[16];
-  Unk633ef0Vec sv;
-  if (e == NULL || Missions_PickupsOff(MissionSys) != 0) {
+  i32 index;
+  i32 model_index;
+  Unk633ef0Type *type;
+  f32 matrix[16];
+  Unk633ef0Vec shadow_position;
+  Unk633ef0Vec scale;
+  f32 draw_distance;
+  f32 maximum_distance_squared;
+  f32 shadow_distance_squared;
+  f32 dx;
+  f32 dz;
+  f32 distance_squared;
+  f32 factor;
+  if (pickup == NULL || Missions_PickupsOff(MissionSys)) {
     return;
   }
   NuFmod(g_unk00a96028, 0.5f);
-  f32 range = world->p5220->draw_distance;
-  if (VehicleArea != 0 && range < 100.0) {
-    range = 100.0f;
+  draw_distance = world->p5220->draw_distance;
+  if (VehicleArea != 0 && draw_distance < 100.0) {
+    draw_distance = 100.0f;
   }
-  f32 rfar = range * range;
-  f32 rhalf = (f32)((range * 0.5) * (range * 0.5));
-  for (i32 i = 0; i < count; i++, e++) {
-    if (!(e->state & 1)) {
+  maximum_distance_squared = draw_distance * draw_distance;
+  shadow_distance_squared =
+      (f32)((draw_distance * 0.5) * (draw_distance * 0.5));
+  for (index = 0; index < count; ++index, ++pickup) {
+    if (!(pickup->state & 1)) {
       continue;
     }
-    ((Unk633ef0Bits *)&e->state)->drawn = 0;
-    if (!e->visible || e->collected || !(e->state & 0x20)) {
+    pickup->state &= ~0x10;
+    if (!pickup->visible || pickup->collected || !(pickup->state & 0x20) ||
+        ((i8)pickup->b24 >= 0 && world->p2ad8[(i8)pickup->b24] == 0)) {
       continue;
     }
-    if ((i8)e->b24 >= 0 && world->p2ad8[(i8)e->b24] == 0) {
-      continue;
-    }
-    Unk633ef0Type *typ;
-    if ((e->state & 0x40) && GizmoPickupSys->type_c != -1) {
-      typ = (Unk633ef0Type *)&GizmoPickupSys->types[GizmoPickupSys->type_c];
-    } else if ((e->state & 0x100) && GizmoPickupSys->type_e != -1) {
-      typ = (Unk633ef0Type *)&GizmoPickupSys->types[GizmoPickupSys->type_e];
+    if ((pickup->state & 0x40) && GizmoPickupSys->type_c != -1) {
+      type = &((Unk633ef0Type *)GizmoPickupSys->types)[GizmoPickupSys->type_c];
+    } else if ((pickup->state & 0x100) && GizmoPickupSys->type_e != -1) {
+      type = &((Unk633ef0Type *)GizmoPickupSys->types)[GizmoPickupSys->type_e];
     } else {
-      typ = (Unk633ef0Type *)&GizmoPickupSys->types[e->type_index];
+      type = &((Unk633ef0Type *)GizmoPickupSys->types)[pickup->type_index];
     }
-    if (typ->variant != 0) {
+    if (type->disabled != 0) {
       continue;
     }
-    f32 dx = e->position.x - ((Unk633ef0Cam *)GameCam)->pos.x;
-    f32 dz = e->position.z - ((Unk633ef0Cam *)GameCam)->pos.z;
-    f32 d2 = dx * dx + dz * dz;
-    if (d2 > rfar) {
+    dx = pickup->position.x - *(f32 *)(GameCam + 0x11c);
+    dz = pickup->position.z - *(f32 *)(GameCam + 0x124);
+    distance_squared = dx * dx + dz * dz;
+    if (distance_squared > maximum_distance_squared) {
       continue;
     }
-    i32 sp = e->b16 + typ->special;
-    if (world->lev_objs[sp].active != 0) {
-      if (typ->flags & 1) {
-        NuMtxSetRotationXInline(m, (i32)(NuSinApprox(e->s26 * 2) * 1820.0));
-        NuMtxRotateYInline(m, e->s26);
-        NuMtxTranslate((numtx_s *)m, &e->position);
-      } else if (typ->flags & 2) {
-        NuMtxSetRotationYInline(m, e->s26);
-        NuMtxTranslate((numtx_s *)m, &e->position);
+    model_index = type->first_model_id + pickup->b16;
+    if (world->lev_objs[model_index].active != 0) {
+      if (type->flags & 1) {
+        PickupSetRotationX(matrix,
+                           (i32)(NuSinApprox(pickup->s26 * 2) * 1820.0));
+        NuMtxRotateYInline(matrix, pickup->s26);
+        NuMtxTranslate((numtx_s *)matrix, &pickup->position);
+      } else if (type->flags & 2) {
+        NuMtxSetRotationYInline(matrix, pickup->s26);
+        NuMtxTranslate((numtx_s *)matrix, &pickup->position);
       } else {
-        NuMtxSetTranslation((numtx_s *)m, &e->position);
+        NuMtxSetTranslation((numtx_s *)matrix, &pickup->position);
       }
       if (AreaPickupScale != 1.0f) {
-        NuMtxPreScaleU((numtx_s *)m, AreaPickupScale);
+        NuMtxPreScaleU((numtx_s *)matrix, AreaPickupScale);
       }
-      if (e->b15 & 8) {
+      if (pickup->b15 & 8) {
         ResetShadowMapRendering();
       }
-      ((Unk633ef0Bits *)&e->state)->drawn =
-          NuSpecialDrawAt(&world->lev_objs[sp].special, (numtx_s *)m) != 0;
-      if (e->state & 0x10) {
-        if (typ->glow1 != -1 || typ->glow2 != -1) {
-          ResetShadowMapRendering();
-          sv.x = sv.y = sv.z = AreaPickupScale;
-          if (world->lev_objs[typ->glow1].active != 0) {
-            NuMtxSetScale((numtx_s *)m, (nuvec_s *)&sv);
-            NuMtxRotateZInline(
-                m, -(i32)(u16)(i32)((f64)NuFmod(g_unk00a96020, 15.0f) / 15.0 *
-                                    65536.0));
-            NuMtxMulR((numtx_s *)m, (numtx_s *)m, (numtx_s *)(GameCam + 0xb8));
-            NuMtxTranslate((numtx_s *)m, &e->position);
-            NuSpecialDrawAt(&world->lev_objs[typ->glow1].special, (numtx_s *)m);
-          }
-          if (world->lev_objs[typ->glow2].active != 0) {
-            NuMtxSetScale((numtx_s *)m, (nuvec_s *)&sv);
-            NuMtxRotateZInline(
-                m, (i32)(u16)(i32)((f64)NuFmod(g_unk00a96020, 15.0f) / 15.0 *
-                                   65536.0));
-            NuMtxMulR((numtx_s *)m, (numtx_s *)m, (numtx_s *)(GameCam + 0xb8));
-            NuMtxTranslate((numtx_s *)m, &e->position);
-            NuSpecialDrawAt(&world->lev_objs[typ->glow2].special, (numtx_s *)m);
-          }
-          EnableShadowMapRendering(0);
+      ((Unk633ef0Bits *)&pickup->state)->drawn =
+          NuSpecialDrawAt(&world->lev_objs[model_index].special,
+                          (numtx_s *)matrix) != 0;
+      if ((pickup->state & 0x10) &&
+          (type->overlay_model_id != -1 || type->overlay_model_id2 != -1)) {
+        ResetShadowMapRendering();
+        scale.x = scale.y = scale.z = AreaPickupScale;
+        if (world->lev_objs[type->overlay_model_id].active != 0) {
+          NuMtxSetScale((numtx_s *)matrix, (nuvec_s *)&scale);
+          NuMtxRotateZInline(
+              matrix,
+              -(i32)(u16)(i32)(NuFmod(g_unk00a96020, 15.0f) / 15.0 * 65536.0));
+          NuMtxMulR((numtx_s *)matrix, (numtx_s *)matrix,
+                    (numtx_s *)(GameCam + 0xb8));
+          NuMtxTranslate((numtx_s *)matrix, &pickup->position);
+          NuSpecialDrawAt(&world->lev_objs[type->overlay_model_id].special,
+                          (numtx_s *)matrix);
         }
+        if (world->lev_objs[type->overlay_model_id2].active != 0) {
+          NuMtxSetScale((numtx_s *)matrix, (nuvec_s *)&scale);
+          NuMtxRotateZInline(matrix, (u16)(i32)(NuFmod(g_unk00a96020, 15.0f) /
+                                                15.0 * 65536.0));
+          NuMtxMulR((numtx_s *)matrix, (numtx_s *)matrix,
+                    (numtx_s *)(GameCam + 0xb8));
+          NuMtxTranslate((numtx_s *)matrix, &pickup->position);
+          NuSpecialDrawAt(&world->lev_objs[type->overlay_model_id2].special,
+                          (numtx_s *)matrix);
+        }
+        EnableShadowMapRendering(0);
       }
-      if (e->b15 & 8) {
+      if (pickup->b15 & 8) {
         EnableShadowMapRendering(0);
       }
     }
-    if (VehicleArea == 0 && e->shadow_y != 2000000.0 && d2 < rhalf) {
-      Unk633ef0Vec v;
-      v.x = e->position.x;
-      v.y = e->shadow_y + 0.005f;
-      v.z = e->position.z;
-      f32 t = 1.0f - d2 / rhalf;
+    if (VehicleArea == 0 && pickup->shadow_y != 2000000.0 &&
+        distance_squared < shadow_distance_squared) {
+      shadow_position.x = pickup->position.x;
+      shadow_position.y = pickup->shadow_y + 0.005f;
+      shadow_position.z = pickup->position.z;
+      factor = 1.0f - distance_squared / shadow_distance_squared;
       FUN_007328a0(
-          (f32 *)&v, typ->radius,
-          (i32)(t * ((Unk633ef0Level *)world->current_level)->intensity),
-          e->rot_x, 0, e->rot_z);
+          (f32 *)&shadow_position, type->shadow_radius_x,
+          (i32)(factor * ((Unk633ef0Level *)world->current_level)->intensity),
+          pickup->rot_x, 0, pickup->rot_z);
     }
   }
 }
@@ -1001,9 +1027,4 @@ ADDGIZMOTYPE *GizmoPickups_RegisterGizmo(i32 type_id) {
 // Keeps the header-static copies above alive.
 void Unk_InlineUser_Hs_006337e0(f32 *v, i32 i) {
   NuMtxRotateZInline(v + 16, i);
-}
-
-// Keeps the header-static copies above alive.
-void Unk_InlineUser_Hs_006335e0(f32 *v, i32 i) {
-  NuMtxSetRotationXInline(v + 64, i);
 }

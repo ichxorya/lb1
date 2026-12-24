@@ -1512,11 +1512,12 @@ void NuVecMtxRotate(void *out, void *v, void *m);
     o->v = (pv);                                                               \
   }
 
-#define MARKER_VTX(ex, ey, ez)                                                 \
+#define MARKER_VTX(corner)                                                     \
   {                                                                            \
-    f32 py = (ey);                                                             \
-    f32 pz = e->z + (ez);                                                      \
-    g_unk029dcd34->vertex_ptr->x = (ex);                                       \
+    f32 px = e->x + (corner)[0];                                               \
+    f32 py = e->y + (corner)[1];                                               \
+    f32 pz = e->z + (corner)[2];                                               \
+    g_unk029dcd34->vertex_ptr->x = px;                                         \
     g_unk029dcd34->vertex_ptr->y = py;                                         \
     g_unk029dcd34->vertex_ptr->z = pz;                                         \
     g_unk029dcd34->vertex_ptr++;                                               \
@@ -1525,7 +1526,7 @@ void NuVecMtxRotate(void *out, void *v, void *m);
 
 // Draws each queued marker (see FUN_0071ddc0) as a rotated flat square, then
 // empties the queue.
-// STUB: LEGOBATMAN 0x0071de90
+// FUNCTION: LEGOBATMAN 0x0071de90
 void FUN_0071de90(i32 material) {
   struct M {
     f32 x, y, z, r;
@@ -1568,22 +1569,22 @@ void FUN_0071de90(i32 material) {
     u32 colour = alpha << 24;
     FUN_006fda90(colour);
     MARKER_UV(0.0f, 0.0f);
-    MARKER_VTX(e->x + v[0], v[1] + e->y, v[2]);
+    MARKER_VTX(&v[0]);
     FUN_006fda90(colour);
     MARKER_UV(1.0f, 0.0f);
-    MARKER_VTX(e->x + v[6], v[7] + e->y, v[8]);
+    MARKER_VTX(&v[6]);
     FUN_006fda90(colour);
     MARKER_UV(1.0f, 1.0f);
-    MARKER_VTX(e->x + v[3], v[4] + e->y, v[5]);
+    MARKER_VTX(&v[3]);
     FUN_006fda90(colour);
     MARKER_UV(0.0f, 0.0f);
-    MARKER_VTX(e->x + v[0], v[1] + e->y, v[2]);
+    MARKER_VTX(&v[0]);
     FUN_006fda90(colour);
     MARKER_UV(1.0f, 1.0f);
-    MARKER_VTX(e->x + v[3], v[4] + e->y, v[5]);
+    MARKER_VTX(&v[3]);
     FUN_006fda90(colour);
     MARKER_UV(0.0f, 1.0f);
-    MARKER_VTX(e->x + v[9], v[10] + e->y, v[11]);
+    MARKER_VTX(&v[9]);
     FUN_006ef240();
   }
   g_unk029f19d4 = 0;

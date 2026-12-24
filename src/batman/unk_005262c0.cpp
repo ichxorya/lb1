@@ -477,7 +477,7 @@ extern i32 g_unk009d133c;
 // GLOBAL: LEGOBATMAN 0x0094c0c4
 extern i32 g_unk0094c0c4;
 
-// STUB: LEGOBATMAN 0x00526b40
+// FUNCTION: LEGOBATMAN 0x00526b40
 void NuPCProcessCommandLineArguments(char *cmd) {
   i32 i;
   char c;
@@ -492,15 +492,13 @@ void NuPCProcessCommandLineArguments(char *cmd) {
   } while (c != 0);
   g_unk009d1354 = 0;
   g_unk009d1334 = 0;
-  if (*cmd == 0) {
-    return;
-  }
-  do {
-    char *p = (char *)SkipArgumentSpaces(cmd);
-    if (*p == '"') {
-      cmd = ParseArgumentToken(p, '"', &g_unk009d11a0[g_unk0094d3f4]);
+  char *cursor = cmd;
+  while (*cursor != 0) {
+    cursor = (char *)SkipArgumentSpaces(cursor);
+    if (*cursor == '"') {
+      cursor = ParseArgumentToken(cursor, '"', &g_unk009d11a0[g_unk0094d3f4]);
     } else {
-      cmd = ParseArgumentToken(p, ' ', &g_unk009d11a0[g_unk0094d3f4]);
+      cursor = ParseArgumentToken(cursor, ' ', &g_unk009d11a0[g_unk0094d3f4]);
     }
     if (NuStrICmp(g_unk009d11a0[g_unk0094d3f4], "-RelaunchMCE") == 0) {
       g_unk009d1354 = 1;
@@ -512,7 +510,7 @@ void NuPCProcessCommandLineArguments(char *cmd) {
     } else if (NuStrIStr(g_unk009d11a0[g_unk0094d3f4], "/timeout:") != 0) {
       i32 t;
       if (NuStrICmp(g_unk009d11a0[g_unk0094d3f4], "/timeout:") == 0) {
-        cmd = ParseArgumentToken(cmd, ' ', &g_unk009d11a0[g_unk0094d3f4]);
+        cursor = ParseArgumentToken(cursor, ' ', &g_unk009d11a0[g_unk0094d3f4]);
       } else {
         g_unk009d11a0[g_unk0094d3f4] += 9;
       }
@@ -532,17 +530,19 @@ void NuPCProcessCommandLineArguments(char *cmd) {
         g_unk009d133c = 1;
       } else if (NuStrICmp(g_unk009d11a0[g_unk0094d3f4], "-openautomate") ==
                  0) {
-        char *p = (char *)SkipArgumentSpaces(cmd);
-        if (*p == '"') {
-          cmd = ParseArgumentToken(p, '"', &g_unk009d11a0[g_unk0094d3f4]);
+        cursor = (char *)SkipArgumentSpaces(cursor);
+        if (*cursor == '"') {
+          cursor =
+              ParseArgumentToken(cursor, '"', &g_unk009d11a0[g_unk0094d3f4]);
         } else {
-          cmd = ParseArgumentToken(p, ' ', &g_unk009d11a0[g_unk0094d3f4]);
+          cursor =
+              ParseArgumentToken(cursor, ' ', &g_unk009d11a0[g_unk0094d3f4]);
         }
       } else if (g_unk009d11a0[g_unk0094d3f4] != 0) {
         g_unk0094d3f4++;
       }
     }
-  } while (*cmd != 0);
+  }
 }
 
 extern const GUID PcPlatformPolicyClassId;

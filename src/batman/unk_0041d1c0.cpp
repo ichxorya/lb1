@@ -5328,7 +5328,7 @@ void FUN_005f52c0(GameObject_s *object, i32 current);
 i32 FUN_005f9990(GameObject_s *object, i32 a);
 void FUN_00401799(char *object);
 void FUN_0040206d(char *object);
-// STUB: LEGOBATMAN 0x00427de0
+// FUNCTION: LEGOBATMAN 0x00427de0
 i32 NewPlayerCharacter(char *object, i32 id, i32 old_id, i32 unused) {
   nuvec_s velocity;
   Unk427de0Path path;
@@ -5376,9 +5376,9 @@ i32 NewPlayerCharacter(char *object, i32 id, i32 old_id, i32 unused) {
   saved_ai_flag = (OF(u32, object, 0x1410) >> 25) & 1;
   saved_locator = OF(u32, object, 0x143c);
   route = OF(u8, object, 0x3cc);
-  saved_frame_state = OF(u32, object, 0x1428);
-  path = OF(Unk427de0Path, object, 0x3e8);
   next_route = OF(u8, object, 0x3cd);
+  path = OF(Unk427de0Path, object, 0x3e8);
+  saved_frame_state = OF(u32, object, 0x1428);
   saved_frame = OF(u32, object, 0x490);
   FUN_00401e88((GameObject_s *)object);
   FUN_0040149c(object, 1);
@@ -5390,11 +5390,11 @@ i32 NewPlayerCharacter(char *object, i32 id, i32 old_id, i32 unused) {
   OF(f32, object, 0x152c) = 1.0f;
   OF(Unk427de0Flags, object, 0x1410).b25 = saved_ai_flag;
   OF(u32, object, 0x143c) = saved_locator;
-  OF(u32, object, 0x1428) = saved_frame_state;
   OF(u8, object, 0x3cc) = route;
-  OF(Unk427de0Path, object, 0x3e8) = path;
-  OF(u32, object, 0x490) = saved_frame;
   OF(u8, object, 0x3cd) = next_route;
+  OF(Unk427de0Path, object, 0x3e8) = path;
+  OF(u32, object, 0x1428) = saved_frame_state;
+  OF(u32, object, 0x490) = saved_frame;
   OF(u32, object, 0x1584) =
       OF(u32, OF(char *, OF(char *, object, 0x54), 0x24), 0x158);
   OF(u8, object, 0x1321) =

@@ -414,13 +414,13 @@ extern f32 g_unk00943808;
 // GLOBAL: LEGOBATMAN 0x0094380c
 extern f32 g_unk0094380c;
 // GLOBAL: LEGOBATMAN 0x0093d7a0
-extern f32 g_unk0093d7a0;
+static f32 g_unk0093d7a0 = 10.0f;
 // GLOBAL: LEGOBATMAN 0x0093d7a4
-extern f32 g_unk0093d7a4;
+static f32 g_unk0093d7a4 = 0.7f;
 // GLOBAL: LEGOBATMAN 0x0093d7a8
 static f32 g_unk0093d7a8 = 1.0f;
 // GLOBAL: LEGOBATMAN 0x009c620c
-extern f32 g_unk009c620c;
+static f32 g_unk009c620c;
 // GLOBAL: LEGOBATMAN 0x008510b8
 extern f32 g_unk008510b8;
 // GLOBAL: LEGOBATMAN 0x00966b48
@@ -461,7 +461,7 @@ struct Unk478f40Type {
 // GLOBAL: LEGOBATMAN 0x00ad1278
 extern f32 g_unk00ad1278;
 // GLOBAL: LEGOBATMAN 0x0093d790
-static f32 g_unk0093d790;
+static f32 g_unk0093d790 = 5.0f;
 // GLOBAL: LEGOBATMAN 0x00ad15ac
 extern i32 g_unk00ad15ac;
 // GLOBAL: LEGOBATMAN 0x00966b4c
@@ -484,7 +484,7 @@ void FUN_00478f30(i32 unused, StatusPacket64 *packet) {
 
 #define KIND(r) ((*(Unk478f40Type **)((r) + 0x138))->type)
 
-// STUB: LEGOBATMAN 0x00478f40
+// FUNCTION: LEGOBATMAN 0x00478f40
 void TrueHero_Update(Unk47e300State *stage, void *pkt, f32 dt) {
   u8 *raw = (u8 *)pkt;
   f32 now;
@@ -495,6 +495,8 @@ void TrueHero_Update(Unk47e300State *stage, void *pkt, f32 dt) {
     g_unk00ad1278 = 0.0f;
   }
   switch (stage->state) {
+  case -1:
+    return;
   case 0:
     stage->state = 1;
     stage->time = 0.0f;
@@ -503,20 +505,18 @@ void TrueHero_Update(Unk47e300State *stage, void *pkt, f32 dt) {
     *percent = 0.0f;
     break;
   case 1:
-    now = stage->time + dt;
-    stage->time = now;
+    stage->time += dt;
     g_unk009c61fc += (u16)(dt * 65536.0 * 4.0);
-    if (now >= stage->duration) {
+    if (stage->time >= stage->duration) {
       stage->time = 0.0f;
       stage->state = 2;
       stage->duration = 0.5f;
     }
     break;
   case 2:
-    now = stage->time + dt;
-    stage->time = now;
+    stage->time += dt;
     g_unk009c61fc += (u16)(dt * 65536.0 * 4.0);
-    if (now >= stage->duration) {
+    if (stage->time >= stage->duration) {
       NewStatusRumbleBuzz(-1, 0.6f, 0.0f, 0);
       stage->time = 0.0f;
       stage->state = 3;
@@ -533,20 +533,18 @@ void TrueHero_Update(Unk47e300State *stage, void *pkt, f32 dt) {
     }
     break;
   case 3:
-    now = stage->time + dt;
     g_unk009c61fc = 0;
-    stage->time = now;
-    if (now >= stage->duration) {
+    stage->time += dt;
+    if (stage->time >= stage->duration) {
       stage->time = 0.0f;
       stage->state = 4;
       stage->duration = 0.5f;
     }
     break;
   case 4:
-    now = stage->time + dt;
-    stage->time = now;
+    stage->time += dt;
     g_unk009c61fc += (u16)(dt * 65536.0 * 4.0);
-    if (now >= stage->duration) {
+    if (stage->time >= stage->duration) {
       NewStatusRumbleBuzz(-1, 0.6f, 0.0f, 0);
       stage->time = 0.0f;
       stage->state = 5;
@@ -595,20 +593,18 @@ void TrueHero_Update(Unk47e300State *stage, void *pkt, f32 dt) {
       NewStatusRumbleBuzz(-1, 0.6f, 0.0f, 0);
     }
   case 7:
-    now = stage->time + dt;
     g_unk009c61fc = 0;
-    stage->time = now;
-    if (now >= stage->duration) {
+    stage->time += dt;
+    if (stage->time >= stage->duration) {
       stage->time = 0.0f;
       stage->state = 8;
       stage->duration = 1.0f;
     }
     break;
   case 8:
-    now = stage->time + dt;
-    stage->time = now;
+    stage->time += dt;
     g_unk009c61fc += (u16)(dt * 65536.0 * 4.0);
-    if (now >= stage->duration) {
+    if (stage->time >= stage->duration) {
       if (KIND(raw) == 2) {
         NextStatusStage((Unk0047c3c0Obj *)pkt);
         return;
@@ -621,14 +617,13 @@ void TrueHero_Update(Unk47e300State *stage, void *pkt, f32 dt) {
     }
     break;
   case 9:
-    now = stage->time + dt;
-    stage->time = now;
-    if (now >= 0.0f && now < 1.0f && stage->duration == 1.0f) {
+    stage->time += dt;
+    if (stage->time >= 0.0f && stage->time < 1.0f && stage->duration == 1.0f) {
       g_unk009c61fc += (u16)(dt * 65536.0 * 4.0);
       g_unk00ad1280 = 1.0f;
     } else if (stage->duration == 2.0f) {
       g_unk009c61fc = 0;
-      if (stage->duration < now) {
+      if (stage->duration < stage->time) {
         char text[8];
         i32 n = raw[0xc2] + *(i32 *)(raw + 0xa4);
         g_unk00ad1278 = 0.5f;
@@ -638,7 +633,8 @@ void TrueHero_Update(Unk47e300State *stage, void *pkt, f32 dt) {
         AddFancyMessage(text, 0.0f, g_unk00966b50, g_unk00966b50, 0.5f, 0, 0);
         NewStatusRumbleBuzz(-1, 0.0f, 0.1f, 0);
         GameAudio_PlaySfx(0x39, 0, 0, 0);
-      } else if (now > stage->duration - g_unk00966b48 - g_unk00966b4c &&
+      } else if (stage->time >
+                     stage->duration - g_unk00966b48 - g_unk00966b4c &&
                  stage->time <= stage->duration - g_unk00966b48) {
         g_unk00ad1280 =
             (stage->duration - stage->time - g_unk00966b48) / g_unk00966b4c;
@@ -665,8 +661,6 @@ void TrueHero_Update(Unk47e300State *stage, void *pkt, f32 dt) {
       g_unk009c61fc = 0;
     }
     break;
-  case -1:
-    return;
   }
 }
 
@@ -989,7 +983,7 @@ void TrueHero_Draw(Unk47e300State *stage, void *pkt, i32 current) {
 // GLOBAL: LEGOBATMAN 0x00ad125c
 extern i32 g_unk00ad125c;
 // GLOBAL: LEGOBATMAN 0x009c622c
-extern f32 g_unk009c622c;
+static f32 g_unk009c622c;
 // GLOBAL: LEGOBATMAN 0x0093dd50
 extern nuvec_s g_unk0093dd50;
 // GLOBAL: LEGOBATMAN 0x00a9602c
@@ -1034,7 +1028,7 @@ void FUN_0047a600(Unk0047a600Stage *stage, StatusPacket64 *packet) {
   }
 }
 
-// STUB: LEGOBATMAN 0x0047a6c0
+// FUNCTION: LEGOBATMAN 0x0047a6c0
 void MiniKit_Update(Unk47e300State *stage, void *pkt, f32 dt) {
   u8 *raw = (u8 *)pkt;
   f32 now;
@@ -1585,7 +1579,7 @@ void FUN_0047be50(Unk47e300State *stage, Unk47be50Packet *packet, i32 current) {
         (NuSinApprox(0x4000 - (i32)(stage->time / stage->duration * -32768.0)) +
          1.0) *
             0.5;
-    cheat_angle = (u16) * (i32 *)&g_unk009c61fc;
+    cheat_angle = g_unk009c61fc;
     title_angle = 0;
     cheat_scale = cheat_alpha;
     title_alpha = 0.0f;
@@ -1608,7 +1602,7 @@ void FUN_0047be50(Unk47e300State *stage, Unk47be50Packet *packet, i32 current) {
          1.0) *
             0.5;
     cheat_angle = 0;
-    title_angle = (u16) - *(i32 *)&g_unk009c61fc;
+    title_angle = (u16)-g_unk009c61fc;
     title_scale = title_alpha;
     break;
   case 5:
@@ -1636,8 +1630,8 @@ void FUN_0047be50(Unk47e300State *stage, Unk47be50Packet *packet, i32 current) {
                                                  -32768.0)) +
                       1.0) *
                          0.5);
-    cheat_angle = (u16) * (i32 *)&g_unk009c61fc;
-    title_angle = (u16) - *(i32 *)&g_unk009c61fc;
+    cheat_angle = g_unk009c61fc;
+    title_angle = (u16)-g_unk009c61fc;
     cheat_alpha = title_alpha;
     title_scale = title_alpha;
     cheat_scale = title_alpha;
@@ -1821,180 +1815,168 @@ void Text3DEx(char *text, f32 x, f32 y, f32 z, f32 sx, f32 sy, f32 sz,
               u32 alignment, u32 red, u32 green, u32 blue, u8 alpha);
 void Text_MakeScore(u32 score, char *text);
 
-// STUB: LEGOBATMAN 0x0047c860
-void FUN_0047c860(Unk47e300State *ctx, Unk47c860Player *player, f32 x) {
-  char buf[8];
-  char buf2[16];
-  f32 yv = 0.0f;
-  f32 d = 0.0f;
-  f32 c = 0.0f;
-  f32 a = 1.0f;
-  f32 y = g_unk0094380c;
-  u32 angle = 0;
-  f32 t;
-  f32 e;
-  i32 i;
-  if (*(i32 *)&x == 0) {
+// FUNCTION: LEGOBATMAN 0x0047c860
+void FUN_0047c860(Unk47e300State *stage, Unk47c860Player *packet, i32 current) {
+  f32 players_scale = 0.0f;
+  f32 total_scale = 0.0f;
+  f32 total_ratio = 0.0f;
+  f32 title_alpha = 1.0f;
+  f32 y_offset = g_unk0094380c;
+  u16 title_angle = 0;
+  f32 players_y;
+  f32 blend;
+  i32 player;
+  char text[8];
+  if (current == 0) {
     return;
   }
-  switch (ctx->state) {
+  switch (stage->state) {
   case 0:
-    a = 0.0f;
+    title_alpha = 0.0f;
     break;
   case 1:
-    if (ctx->time < 0.5f) {
-      d = (f32)(1.0 - (NuSinApprox(0x4000 - (i32)(i64)((ctx->time + ctx->time) *
-                                                       -32768.0)) +
-                       1.0) *
-                          0.5);
-      yv = 0.0f;
-      angle = g_unk009c61fc;
-    } else if (ctx->time < 1.0f) {
-      d = 1.0f;
-      angle = 0;
-      yv = (f32)(1.0 - (NuSinApprox(0x4000 - (i32)(i64)(((ctx->time - 0.5) +
-                                                         (ctx->time - 0.5)) *
-                                                        -32768.0)) +
-                        1.0) *
-                           0.5);
+    if (stage->time < 0.5f) {
+      total_scale =
+          1.0 -
+          (NuSinApprox(0x4000 - (i32)((stage->time + stage->time) * -32768.0)) +
+           1.0) *
+              0.5;
+      title_angle = g_unk009c61fc;
+      players_scale = 0.0f;
+    } else if (stage->time < 1.0f) {
+      total_scale = 1.0f;
+      players_scale =
+          1.0 -
+          (NuSinApprox(0x4000 - (i32)(((stage->time - 0.5) * 2.0) * -32768.0)) +
+           1.0) *
+              0.5;
+      title_angle = 0;
     } else {
-      yv = 1.0f;
-      d = 1.0f;
-      angle = 0;
+      total_scale = 1.0f;
+      players_scale = 1.0f;
+      title_angle = 0;
     }
-    a = ctx->time;
-    e = ctx->time / ctx->duration;
-    e = (f32)(1.0 -
-              (NuSinApprox(0x4000 - (i32)(i64)(e * -32768.0)) + 1.0) * 0.5);
-    y = g_unk0094380c + (g_unk00943808 - g_unk0094380c) * e + g_unk009437f4;
+    title_alpha = stage->time;
+    blend = stage->time / stage->duration;
+    blend = 1.0 - (NuSinApprox(0x4000 - (i32)(blend * -32768.0)) + 1.0) * 0.5;
+    y_offset =
+        (g_unk00943808 - g_unk0094380c) * blend + g_unk0094380c + g_unk009437f4;
     break;
   case 2:
-    angle = 0;
-    yv = 1.0f;
-    d = 1.0f;
-    y = (g_unk00943808 - g_unk0094380c) + g_unk0094380c + g_unk009437f4;
+    title_angle = 0;
+    y_offset = (g_unk00943808 - g_unk0094380c) + g_unk0094380c + g_unk009437f4;
+    players_scale = 1.0f;
+    total_scale = 1.0f;
     break;
   case 3:
-    angle = 0;
-    yv = 1.0f;
-    d = 1.0f;
-    y = (g_unk00943808 - g_unk0094380c) + g_unk0094380c + g_unk009437f4;
-    c = ctx->time / ctx->duration;
+    title_angle = 0;
+    y_offset = (g_unk00943808 - g_unk0094380c) + g_unk0094380c + g_unk009437f4;
+    players_scale = 1.0f;
+    total_scale = 1.0f;
+    total_ratio = stage->time / stage->duration;
     break;
   case 4:
-    angle = g_unk009c61fc;
-    a = 1.0f - ctx->time;
-    yv =
-        (f32)(1.0 - (NuSinApprox(0x4000 -
-                                 (i32)(i64)((1.0f - ctx->time / ctx->duration) *
-                                            -32768.0)) +
-                     1.0) *
-                        0.5);
-    d = yv;
-    e = ctx->time / ctx->duration;
-    e = (f32)(1.0 -
-              (NuSinApprox(0x4000 - (i32)(i64)((1.0f - e) * -32768.0)) + 1.0) *
-                  0.5);
-    y = g_unk0094380c + (g_unk00943808 - g_unk0094380c) * e + g_unk009437f4;
-    break;
-  default:
+    title_angle = g_unk009c61fc;
+    title_alpha = 1.0f - stage->time;
+    players_scale =
+        1.0 -
+        (NuSinApprox(0x4000 -
+                     (i32)((1.0f - stage->time / stage->duration) * -32768.0)) +
+         1.0) *
+            0.5;
+    total_scale = players_scale;
+    blend = stage->time / stage->duration;
+    blend =
+        1.0 -
+        (NuSinApprox(0x4000 - (i32)((1.0f - blend) * -32768.0)) + 1.0) * 0.5;
+    y_offset =
+        (g_unk00943808 - g_unk0094380c) * blend + g_unk0094380c + g_unk009437f4;
     break;
   }
-  if (ctx->state <= 0) {
+  if (stage->state <= 0) {
     return;
   }
-  t = (f32)(y - (f64)0.01f);
-  for (i = 0; i < 2; i++) {
+  players_y = y_offset - (f64)0.01f;
+  for (player = 0; player < 2; player++) {
     f32 alpha;
-    f32 px;
-    f32 py;
-    u32 score;
-    i32 idx;
-    Unk47c860Panel *obj;
-    if (player->flag[i]) {
+    f32 coin_x;
+    f32 text_x;
+    u32 coins;
+    i32 object_index;
+    if (packet->flag[player] != 0) {
       alpha = 1.0f;
     } else {
-      alpha = (f32)(a * 0.25);
+      alpha = title_alpha * 0.25;
     }
-    score = player->score[i];
-    if (score >= 10000) {
-      idx = 0xbc;
-    } else if (score >= 1000) {
-      idx = 0xa2;
+    coins = packet->score[player];
+    object_index = coins >= 10000  ? 0xbc
+                   : coins >= 1000 ? 0xa2
+                   : coins >= 100  ? 0x9a
+                                   : 0x92;
+    if (player == 0) {
+      coin_x = -g_unk009437f0;
+      text_x = -g_unk009437f8;
     } else {
-      idx = (score < 100 ? -8 : 0) + 0x9a;
+      coin_x = g_unk009437f0;
+      text_x = g_unk009437f8;
     }
-    if (i == 0) {
-      px = -g_unk009437f0;
-      py = -g_unk009437f8;
-    } else {
-      px = g_unk009437f0;
-      py = g_unk009437f8;
+    if (g_unk00960894->panels[object_index].on != 0) {
+      DrawPanel3DObject(coin_x, y_offset - (f64)0.04f, 1.0f, g_unk00943800,
+                        g_unk00943800, g_unk00943800, 0, 0, 0,
+                        &g_unk00960894->panels[object_index], 0, alpha);
     }
-    obj = g_unk00960894->panels + idx;
-    if (g_unk00960894->panels[idx].on) {
-      DrawPanel3DObject(px, (f32)(y - (f64)0.04f), 1.0f, g_unk00943800,
-                        g_unk00943800, g_unk00943800, 0, 0, 0, obj, 0, alpha);
-    }
-    Text_MakeScore(player->score[i], buf);
-    px = (i != 0) ? 0.12f : -0.12f;
-    FUN_0064c5d0(buf, 0, ((i != 0) ? 0.12f : -0.12f) + py, t,
-                 (f32)(g_unk00943804 + (f64)0.13f),
-                 ((u32)(u8)(alpha * 255.0) << 24) |
-                     ((u32)(u8)g_unk00ad1a08 << 16) |
-                     ((u32)(u8)g_unk00966b5c << 8) | (u8)g_unk00966b58,
-                 (i != 0) ? 8 : 2);
+    Text_MakeScore(packet->score[player], text);
+    FUN_0064c5d0(text, 0, (player != 0 ? 0.12f : -0.12f) + text_x, players_y,
+                 g_unk00943804 + (f64)0.13f,
+                 PACK_COLOUR((u8)(alpha * 255.0), (u8)g_unk00ad1a08,
+                             (u8)g_unk00966b5c, (u8)g_unk00966b58),
+                 player != 0 ? 8 : 2);
   }
-  if (ctx->state == 3) {
-    f64 p;
-    f64 h;
-    f32 up;
-    f32 dn;
-    f32 big;
-    f32 small;
-    f32 s;
-    f32 sz;
-    f32 s10;
-    u8 al;
-    Unk47c860Panel *o1;
-    Unk47c860Panel *o2;
-    Text_MakeScore(*player->total, buf2);
-    p = g_unk00965308 * yv * d * 1.5;
-    h = c * 0.5;
-    up = (f32)(1.0 + h);
-    big = (f32)(up * p);
-    dn = (f32)(1.0 - h);
-    small = (f32)(dn * p);
-    al = (u8)((1.0 - c) * 128.0);
-    Text3DEx(buf2, 0.0f, 0.0f, 1.0f, small, small, small, 0, g_unk00966b58,
-             g_unk00966b5c, g_unk00ad1a08, (u8)((1.0 - c) * 128.0));
-    Text3DEx(buf2, 0.0f, 0.0f, 1.0f, big, big, big, 0, g_unk00966b58,
-             g_unk00966b5c, g_unk00ad1a08, al);
-    s10 = (f32)(d * 1.5);
-    s = NuSinApprox((i32)(i64)(a * 16384.0));
-    sz = (f32)(g_unk0096530c * (s * s10));
-    o1 = g_unk00960894->panels + g_unk00965318;
-    if (o1->on) {
-      DrawPanel3DObject((f32)(-(g_unk00ad7290 * 0.5) - s10 * g_unk00965310),
-                        0.0f, 1.0f, sz, sz, sz, 0, 0, 0, o1, 0, 1.0f);
+  if (stage->state == 3) {
+    char total[32];
+    f64 size;
+    f32 grow;
+    f32 shrink;
+    f32 coin_scale;
+    f32 coin_size;
+    Text_MakeScore(*packet->total, total);
+    size = g_unk00965308 * players_scale * total_scale * 1.5;
+    grow = 1.0f + total_ratio * 0.5;
+    grow = grow * size;
+    shrink = 1.0f - total_ratio * 0.5;
+    shrink = shrink * size;
+    Text3DEx(total, 0.0f, 0.0f, 1.0f, shrink, shrink, shrink, 0,
+             (u8)g_unk00966b58, (u8)g_unk00966b5c, (u8)g_unk00ad1a08,
+             (u8)(i32)((1.0f - total_ratio) * 128.0));
+    Text3DEx(total, 0.0f, 0.0f, 1.0f, grow, grow, grow, 0, (u8)g_unk00966b58,
+             (u8)g_unk00966b5c, (u8)g_unk00ad1a08,
+             (u8)(i32)((1.0f - total_ratio) * 128.0));
+    coin_scale = total_scale * 1.5;
+    coin_size =
+        g_unk0096530c * coin_scale * NuSinApprox((i32)(title_alpha * 16384.0));
+    if (g_unk00960894->panels[g_unk00965318].on != 0) {
+      DrawPanel3DObject(-(g_unk00ad7290 * 0.5) - coin_scale * g_unk00965310,
+                        0.0f, 1.0f, coin_size, coin_size, coin_size, 0, 0, 0,
+                        &g_unk00960894->panels[g_unk00965318], 0, 1.0f);
     }
-    o2 = g_unk00960894->panels + g_unk0096531c;
-    if (o2->on) {
-      DrawPanel3DObject((f32)(s10 * g_unk00965310 + g_unk00ad7290 * 0.5), 0.0f,
-                        1.0f, sz, sz, sz, 0, 0, 0, o2, 0, 1.0f);
+    if (g_unk00960894->panels[g_unk0096531c].on != 0) {
+      DrawPanel3DObject(coin_scale * g_unk00965310 + g_unk00ad7290 * 0.5, 0.0f,
+                        1.0f, coin_size, coin_size, coin_size, 0, 0, 0,
+                        &g_unk00960894->panels[g_unk0096531c], 0, 1.0f);
     }
   } else {
-    FUN_00635e30(*player->total, 0.0f, (f32)(d * 1.5), 1, a, g_unk00966b58,
-                 g_unk00966b5c, g_unk00ad1a08);
+    FUN_00635e30(*packet->total, 0.0f, total_scale * 1.5, 1, title_alpha,
+                 g_unk00966b58, g_unk00966b5c, g_unk00ad1a08);
   }
-  if (a < 0.0f) {
-    a = 0.0f;
-  } else if (a > 1.0f) {
-    a = 1.0f;
+  if (title_alpha < 0.0f) {
+    title_alpha = 0.0f;
+  } else if (title_alpha > 1.0f) {
+    title_alpha = 1.0f;
   }
-  FUN_0064c5d0(g_unk00a957f8[g_unk009cd910], angle, 0.0f, d * g_unk00966b50, d,
-               ((u32)(a * 255.0) << 24) | ((u32)(u8)g_unk00ad1a08 << 16) |
-                   ((u32)(u8)g_unk00966b5c << 8) | (u8)g_unk00966b58,
+  FUN_0064c5d0(g_unk00a957f8[g_unk009cd910], title_angle, 0.0f,
+               total_scale * g_unk00966b50, total_scale,
+               PACK_COLOUR((u32)(title_alpha * 255.0), (u8)g_unk00ad1a08,
+                           (u8)g_unk00966b5c, (u8)g_unk00966b58),
                0);
 }
 
@@ -2021,7 +2003,7 @@ void *AddGameMessage(char *text, nuvec_s *position, float scale,
                      unsigned char red, unsigned char green, unsigned char blue,
                      u32 flags, float duration);
 
-// STUB: LEGOBATMAN 0x0047d2a0
+// FUNCTION: LEGOBATMAN 0x0047d2a0
 void FUN_0047d2a0(Unk47e300State *stage, Unk47d2a0Packet *packet, f32 elapsed) {
   f32 previous = stage->time;
   char text[256];
@@ -2185,7 +2167,7 @@ void FUN_0047d990(Unk47e300State *stage, Unk47d990Packet *packet, i32 current) {
         (NuSinApprox(0x4000 - (i32)(stage->time / stage->duration * -32768.0)) +
          1.0) *
             0.5;
-    title_angle = (u16) * (i32 *)&g_unk009c61fc;
+    title_angle = g_unk009c61fc;
     count_angle = 0;
     title_scale = title_alpha;
     count_alpha = 0.0f;
@@ -2210,7 +2192,7 @@ void FUN_0047d990(Unk47e300State *stage, Unk47d990Packet *packet, i32 current) {
          1.0) *
             0.5;
     title_angle = 0;
-    count_angle = (u16) - *(i32 *)&g_unk009c61fc;
+    count_angle = (u16)-g_unk009c61fc;
     count_scale = count_alpha;
     break;
   case 5:
@@ -2243,8 +2225,8 @@ void FUN_0047d990(Unk47e300State *stage, Unk47d990Packet *packet, i32 current) {
                                                  -32768.0)) +
                       1.0) *
                          0.5);
-    title_angle = (u16) * (i32 *)&g_unk009c61fc;
-    count_angle = (u16) - *(i32 *)&g_unk009c61fc;
+    title_angle = g_unk009c61fc;
+    count_angle = (u16)-g_unk009c61fc;
     title_alpha = count_alpha;
     count_scale = count_alpha;
     title_scale = count_alpha;

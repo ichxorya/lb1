@@ -2809,6 +2809,9 @@ void NewScan(NUVEC *position, i32 terrain_mask, i32 scan_platforms) {
   f32 local_max_z;
   f32 local_min_x;
   f32 local_min_z;
+  i32 group_index;
+  i32 cell_group;
+  i16 *group_indices;
 
   for (i = 0; i < 16; ++i) {
     TERRAIN_INDEX_LEVEL *level = &CurTerr->index_levels[i];
@@ -2841,7 +2844,6 @@ void NewScan(NUVEC *position, i32 terrain_mask, i32 scan_platforms) {
     limit = cursor + 508;
     shape_count = 0;
     for (;;) {
-      i32 group_index;
       TERRAIN_SCAN_WORD *shapes;
       TERRAIN_GROUP *group;
       i16 count = entry->header.shape_count;
@@ -2849,8 +2851,8 @@ void NewScan(NUVEC *position, i32 terrain_mask, i32 scan_platforms) {
         break;
       }
       group_index = entry->header.terrain_group;
-      shapes = entry + 1;
       group = &CurTerr->groups[group_index];
+      shapes = entry + 1;
       if ((max_x >= group->bounds_min.x && max_z >= group->bounds_min.z &&
            group->bounds_max.x >= min_x && group->bounds_max.z > min_z) &&
           group->chunk_type != -1) {
@@ -2894,8 +2896,6 @@ void NewScan(NUVEC *position, i32 terrain_mask, i32 scan_platforms) {
     min_z = saved_position.z - 1.0f;
     shape_count = 0;
     for (cell_index = 0; cell_index < CurTerr->used_cell_count; ++cell_index) {
-      i16 *group_indices;
-      i32 cell_group;
       if (!(max_x >= CurTerr->cells[cell_index].min_x &&
             max_z >= CurTerr->cells[cell_index].min_z &&
             CurTerr->cells[cell_index].max_x >= min_x &&
@@ -2965,7 +2965,6 @@ void NewScan(NUVEC *position, i32 terrain_mask, i32 scan_platforms) {
     min_z = saved_position.z - 0.1f;
     entry = (TERRAIN_SCAN_WORD *)CurTerr->index_levels[oldest_index].scan_list;
     for (;;) {
-      i32 group_index;
       TERRAIN_SCAN_WORD *shapes;
       TERRAIN_GROUP *group;
       i16 count = entry->header.shape_count;
@@ -2973,8 +2972,8 @@ void NewScan(NUVEC *position, i32 terrain_mask, i32 scan_platforms) {
         break;
       }
       group_index = entry->header.terrain_group;
-      shapes = entry + 1;
       group = &CurTerr->groups[group_index];
+      shapes = entry + 1;
       if ((max_x >= group->bounds_min.x && max_z >= group->bounds_min.z &&
            group->bounds_max.x >= min_x && group->bounds_max.z > min_z) &&
           group->chunk_type != -1) {
@@ -3012,13 +3011,11 @@ void NewScan(NUVEC *position, i32 terrain_mask, i32 scan_platforms) {
   min_z = min_z - 0.05f;
   max_z = max_z + 0.05f;
   if (scan_platforms != 0) {
-    i32 platform_index;
-    i16 *platform_groups =
-        CurTerr->group_indices + CurTerr->cells[256].first_group;
-    for (platform_index = 0; platform_index < CurTerr->cells[256].group_count;
-         ++platform_index, ++platform_groups) {
+    group_indices = CurTerr->group_indices + CurTerr->cells[256].first_group;
+    for (cell_group = 0; cell_group < CurTerr->cells[256].group_count;
+         ++cell_group, ++group_indices) {
       TERRAIN_SKIN_STREAM *batch;
-      TERRAIN_GROUP *group = &CurTerr->groups[*platform_groups];
+      TERRAIN_GROUP *group = &CurTerr->groups[*group_indices];
       TERRAIN_PLATFORM *platform = &TERRAIN_GROUP_PLATFORM(group);
       i32 visible = 1;
       if (platform->instance_flags != NULL) {
@@ -3100,7 +3097,7 @@ void NewScan(NUVEC *position, i32 terrain_mask, i32 scan_platforms) {
       }
       if (shape_count != 0) {
         group_header->header.shape_count = (i16)shape_count;
-        group_header->header.terrain_group = *platform_groups;
+        group_header->header.terrain_group = *group_indices;
         group_header = cursor;
         cursor++;
         shape_count = 0;
