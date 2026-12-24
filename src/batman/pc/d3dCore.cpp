@@ -2122,9 +2122,10 @@ void CD3DCore::FUN_0052c230() {
       *(u16 *)(p + 0x71c) = 4;
     }
   }
+  IDirect3DSurface9 **surfaces = (IDirect3DSurface9 **)(p + 0x6fc);
   for (i = 0; i != *(u16 *)(p + 0x71c); i++) {
     void **slot = (void **)(p + 0x6ec + i * 4);
-    IDirect3DSurface9 **surface = (IDirect3DSurface9 **)(p + 0x6fc + i * 4);
+    IDirect3DSurface9 **surface = &surfaces[i];
     switch (*(i32 *)(p + 0x70c + i * 4)) {
     case -1:
       Unk_00529dd0();
@@ -2188,7 +2189,7 @@ void CD3DCore::FUN_0052c230() {
     PCDeviceCreateVertexBuffer(0x360, 8, 0, 0, (void **)(p + 0x694));
     u8 *ptr = 0;
     FUN_005314f0(0, 0, (i32)&ptr, 0, *(Unk_VtObj2 **)(p + 0x694));
-    for (i = 0; i != 0x360; i += 0x48) {
+    for (u32 offset = 0; offset != 0x360; offset += 0x48) {
       f32 sx = -0.5f / half_x;
       f32 sy = 1.0f / half_y;
       v[0] = sx - 3.0f;
@@ -2209,7 +2210,7 @@ void CD3DCore::FUN_0052c230() {
       v[15] = 1.0f;
       v[16] = -1.0f;
       v[17] = 3.0f;
-      NuMemCpy(ptr + i, v, 0x48);
+      NuMemCpy(ptr + offset, v, 0x48);
       half_x = half_x * 0.5f;
       half_y = half_y * 0.5f;
     }
@@ -2346,6 +2347,7 @@ void CD3DCore::FUN_0052c230() {
     PCDeviceCreateIndexBuffer(0x3174, 8, 0x65, 0, (void **)r6b4, 0);
     f32 *ptr = 0;
     FUN_005314f0(0, 0, (i32)&ptr, 0, *(Unk_VtObj2 **)(p + 0x6b0));
+    const f64 radius = 1.0;
     {
       Unk52c230Vec3 *vtx = (Unk52c230Vec3 *)ptr;
       for (i32 ring = 0; ring < 32; ring++) {
@@ -2357,13 +2359,13 @@ void CD3DCore::FUN_0052c230() {
         f32 c2 = cosf(a2);
         for (i32 j = 0; j < 0x21; j++) {
           f32 a = (f32)(j * 0.19634954631328583);
-          vtx->x = sinf(a) * s1;
-          vtx->y = c1;
-          vtx->z = cosf(a) * s1;
+          vtx->x = (f32)((f32)(sinf(a) * s1) * radius);
+          vtx->y = (f32)((f32)(c1)*radius);
+          vtx->z = (f32)((f32)(cosf(a) * s1) * radius);
           vtx++;
-          vtx->x = sinf(a) * s2;
-          vtx->y = c2;
-          vtx->z = cosf(a) * s2;
+          vtx->x = (f32)((f32)(sinf(a) * s2) * radius);
+          vtx->y = (f32)((f32)(c2)*radius);
+          vtx->z = (f32)((f32)(cosf(a) * s2) * radius);
           vtx++;
         }
       }
@@ -2374,10 +2376,9 @@ void CD3DCore::FUN_0052c230() {
       u16 *idx = (u16 *)ptr;
       for (u32 k = 0; k < *(u32 *)(p + 0x6dc) - 2; k++) {
         u16 n = (u16)k;
-        u32 odd = n & 1;
         *idx++ = n;
-        *idx++ = (u16)(n + odd + 1);
-        *idx++ = (u16)(n - odd + 2);
+        *idx++ = (u16)(n + (n & 1) + 1);
+        *idx++ = (u16)(n - (n & 1) + 2);
       }
     }
     FUN_00531560(*(Unk_VtObj **)r6b4);

@@ -1183,6 +1183,7 @@ i32 FUN_0070cbb0(ANI3_PLAYHEADER *anim, f32 frame, ANI3_BUFFER *buffer,
                  f32 blend, i32 joint_count, i32 first_joint, f32 *root) {
   f32 inverse_blend = 1.0f - blend;
   u8 *node_flags = anim->node_flags;
+  f32 last = (f32)(anim->key_count - 1);
   f32 key;
   f32 *out;
   i32 whole;
@@ -1196,44 +1197,42 @@ i32 FUN_0070cbb0(ANI3_PLAYHEADER *anim, f32 frame, ANI3_BUFFER *buffer,
   i32 count;
   u8 *end_flags;
   u8 *joint_flags;
-  i32 group;
-  i32 i;
   u8 flags;
-  u16 type;
+  u32 type;
 
   key = frame - (f32)anim->first_frame;
-  key = key * (anim->key_count - 1);
+  key = key * last;
   frame = key / (anim->frame_count - 1);
   frame = NuFmax(frame, 0.0f);
   if (frame >= anim->key_count) {
-    frame = (f32)(anim->key_count - 1);
+    frame = last;
   }
   out = buffer->animation_values;
   whole = (i32)frame;
-  fraction = frame - (f32)whole;
   quarter = whole & 3;
+  stride = anim->key_stride;
   curve_types = anim->curve_types;
   scale_min = anim->scale_min;
-  stride = anim->key_stride;
+  fraction = frame - (f32)whole;
   constants = (u16 *)anim->constants - 16;
-  keys = anim->keys + whole / 4 * stride;
+  keys = anim->keys + (whole / 4) * stride;
   count = joint_count;
   if (anim->node_count < count) {
     count = anim->node_count;
   }
-  end_flags = node_flags + first_joint;
   joint_flags = buffer->joint_flags + first_joint;
+  end_flags = node_flags + first_joint;
   if (first_joint != 0) {
     root = 0;
   }
   for (; node_flags < end_flags; ++node_flags) {
     flags = *node_flags;
-    for (group = 0; group < 3; ++group) {
+    for (i32 group = 0; group < 3; ++group) {
       if ((flags & CurveGroupMasks[group]) == 0) {
         out += 4;
         curve_types += 3;
       } else {
-        for (i = 0; i < 3; ++i) {
+        for (i32 i = 0; i < 3; ++i) {
           type = *curve_types++;
           if (type < 16) {
             keys += KeyStructSizes[type];
@@ -1248,13 +1247,12 @@ i32 FUN_0070cbb0(ANI3_PLAYHEADER *anim, f32 frame, ANI3_BUFFER *buffer,
   for (; node_flags < end_flags; ++node_flags) {
     flags = *node_flags;
     *joint_flags++ |= flags;
-    for (group = 0; group < 3; ++group) {
+    for (i32 group = 0; group < 3; ++group) {
       if ((flags & CurveGroupMasks[group]) == 0) {
         if (group == 0) {
           out[0] *= inverse_blend;
           out[1] *= inverse_blend;
           out[2] *= inverse_blend;
-          curve_types += 3;
           if (root != 0) {
             root[0] = root[1] = root[2] = 0.0f;
             root = 0;
@@ -1266,7 +1264,6 @@ i32 FUN_0070cbb0(ANI3_PLAYHEADER *anim, f32 frame, ANI3_BUFFER *buffer,
           out[1] *= inverse_blend;
           out[2] *= inverse_blend;
           out[3] = inverse_blend * out[3] + blend;
-          curve_types += 3;
           rotation = _mm_load_ps(out);
           squared = _mm_mul_ps(rotation, rotation);
           squared = _mm_add_ps(_mm_shuffle_ps(squared, squared, 0x4e), squared);
@@ -1279,16 +1276,16 @@ i32 FUN_0070cbb0(ANI3_PLAYHEADER *anim, f32 frame, ANI3_BUFFER *buffer,
           out[0] = out[0] * inverse_blend + blend;
           out[1] = out[1] * inverse_blend + blend;
           out[2] = out[2] * inverse_blend + blend;
-          curve_types += 3;
         }
         out += 4;
+        curve_types += 3;
       } else if (group == 1) {
         __declspec(align(16)) f32 second[4];
         __declspec(align(16)) f32 first[4];
         __declspec(align(16)) NUQUAT sampled;
         __m128 result;
         __m128 squared;
-        for (i = 0; i < 3; ++i) {
+        for (i32 i = 0; i < 3; ++i) {
           type = *curve_types++;
           switch (type) {
           case 6:
@@ -1329,7 +1326,7 @@ i32 FUN_0070cbb0(ANI3_PLAYHEADER *anim, f32 frame, ANI3_BUFFER *buffer,
         FUN_0068a430((NUQUAT *)out, (NUQUAT *)out, &sampled, blend);
         out += 4;
       } else {
-        for (i = 0; i < 3; ++i) {
+        for (i32 i = 0; i < 3; ++i) {
           f32 value;
           f32 delta;
           type = *curve_types++;

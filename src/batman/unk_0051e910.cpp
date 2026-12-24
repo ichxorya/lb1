@@ -4502,13 +4502,12 @@ void pcfull::PC_INPUT_RUNTIME::CaptureBinding(i32 port) {
       return;
     }
     capture_available = 1;
-    i32 key_count = nu_keyboard_owner.key_count;
-    i32 groups = (key_count + 3) / 4;
+    i32 groups = (nu_keyboard_owner.key_count + 3) / 4;
     for (i32 group = 0; group < groups; ++group) {
       if (((const u32 *)keyboard_state)[group] != 0) {
         i32 key = group * 4;
         for (i32 lane = 0; lane < 4; ++lane, ++key) {
-          if (key >= key_count) {
+          if (key >= nu_keyboard_owner.key_count) {
             break;
           }
           if (keyboard_state[key]) {
@@ -4530,6 +4529,7 @@ void pcfull::PC_INPUT_RUNTIME::CaptureBinding(i32 port) {
           break;
         }
       }
+      i16 *value = captures[10].value;
       i32 x = (i32)mouse.accumulated[0];
       i32 y = (i32)mouse.accumulated[1];
       i32 z = (i32)mouse.accumulated[2];
@@ -4537,28 +4537,28 @@ void pcfull::PC_INPUT_RUNTIME::CaptureBinding(i32 port) {
         if (abs(x) > motion_threshold) {
           if (x > 0) {
             captures[10].kind[2] = PC_BINDING_MOUSE_AXIS;
-            captures[10].value[2] = 0;
+            value[2] = 0;
           } else {
             captures[10].kind[2] = PC_BINDING_MOUSE_AXIS_REVERSED;
-            captures[10].value[2] = 0;
+            value[2] = 0;
           }
         }
       } else if (abs(y) > motion_threshold) {
         if (y > 0) {
           captures[10].kind[2] = PC_BINDING_MOUSE_AXIS;
-          captures[10].value[2] = 1;
+          value[2] = 1;
         } else {
           captures[10].kind[2] = PC_BINDING_MOUSE_AXIS_REVERSED;
-          captures[10].value[2] = 1;
+          value[2] = 1;
         }
       }
       if (z) {
         if (z > 0) {
           captures[10].kind[2] = PC_BINDING_MOUSE_AXIS;
-          captures[10].value[2] = 2;
+          value[2] = 2;
         } else {
           captures[10].kind[2] = PC_BINDING_MOUSE_AXIS_REVERSED;
-          captures[10].value[2] = 2;
+          value[2] = 2;
         }
       }
     }

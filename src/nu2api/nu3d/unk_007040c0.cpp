@@ -2301,6 +2301,14 @@ static f32 VuVecDot00704400(const VuVec00704400 &a, const VuVec00704400 &b) {
   return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
+static inline NUVEC4 OccluderDelta(const NUVEC4 &a, const NUVEC4 &b) {
+  NUVEC4 result;
+  result.x = a.x - b.x;
+  result.y = a.y - b.y;
+  result.z = a.z - b.z;
+  return result;
+}
+
 // STUB: LEGOBATMAN 0x00704400
 bool OccluderSet::IsOccludedSphere(const NUVEC *center, f32 radius) {
   if (!queries_prepared || valid_count == 0) {
@@ -2330,19 +2338,21 @@ bool OccluderSet::IsOccludedSphere(const NUVEC *center, f32 radius) {
         projected.y + screen_radius < record.min_y) {
       continue;
     }
-    NUVEC cross;
-    OccluderCross(&cross, record.transformed[2] - record.transformed[0],
+    __declspec(align(16)) NUVEC4 cross;
+    OccluderCross((NUVEC *)&cross,
+                  record.transformed[2] - record.transformed[0],
                   record.transformed[1] - record.transformed[0]);
     bool clockwise = cross.z > 0.0f;
     __declspec(align(16)) NUVEC4 normal;
-    normal.z = normal.w = 0.0f;
-    i32 edge;
-    for (edge = 0; edge != 4; ++edge) {
+    normal.z = 0.0f;
+    normal.w = 0.0f;
+    bool inside = true;
+    for (i32 edge = 0; edge != 4; ++edge) {
       i32 start = edge;
       i32 end = (edge + 1) % 4;
       if (!clockwise) {
-        end = 3 - end;
         start = 3 - edge;
+        end = 3 - (edge + 1) % 4;
       }
       const NUVEC4 &first = record.transformed[start];
       const NUVEC4 &second = record.transformed[end];
@@ -2350,17 +2360,16 @@ bool OccluderSet::IsOccludedSphere(const NUVEC *center, f32 radius) {
       normal.y = -(second.x - first.x);
       NuVecNorm((NUVEC *)&normal, (NUVEC *)&normal);
       normal.z = normal.w = 0.0f;
-      __declspec(align(16)) NUVEC4 delta;
-      delta.x = projected.x - first.x;
-      delta.y = projected.y - first.y;
+      NUVEC4 delta = OccluderDelta(projected, first);
       delta.z = 0.0f;
       f32 distance =
           VuVecDot00704400(*(VuVec00704400 *)&normal, *(VuVec00704400 *)&delta);
       if (distance - screen_radius < 0.0) {
+        inside = false;
         break;
       }
     }
-    if (edge == 4) {
+    if (inside) {
       return true;
     }
   }

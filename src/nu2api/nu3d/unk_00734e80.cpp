@@ -2813,17 +2813,14 @@ static __forceinline void InsertSort733170(SortPri733170 *node) {
   SortPri733170 *prev = NULL;
   SortPri733170 *cur = (SortPri733170 *)g_unk029f452c;
 
-  if (cur == NULL) {
+  if (g_unk029f452c == 0) {
     g_unk029f452c = (int)node;
     node->next = NULL;
   } else {
-    do {
-      if (cur->sort_pri >= node->sort_pri) {
-        break;
-      }
+    while (cur != NULL && cur->sort_pri < node->sort_pri) {
       prev = cur;
       cur = cur->next;
-    } while (cur != NULL);
+    }
     if (prev == NULL) {
       node->next = (SortPri733170 *)g_unk029f452c;
       g_unk029f452c = (int)node;
@@ -2853,7 +2850,8 @@ Scene733170 *NuDisplaySceneClone(Scene733170 *source, VARIPTR *buffer,
   NuThreadCriticalSectionBegin(g_unk029f45f4);
   original = buffer->addr;
   scene = (Scene733170 *)ALIGN_UP(buffer->addr, 4);
-  buffer->addr = ALIGN_UP(buffer->addr, 4) + sizeof(*scene);
+  buffer->addr = ALIGN_UP(buffer->addr, 4);
+  buffer->addr += sizeof(*scene);
   if (buffer->addr > buffer_end.addr) {
     buffer->addr = original;
     NuThreadCriticalSectionEnd(g_unk029f45f4);
@@ -2865,14 +2863,18 @@ Scene733170 *NuDisplaySceneClone(Scene733170 *source, VARIPTR *buffer,
   buffer->addr += source->item_count * sizeof(Item733170);
   clip_bytes = (((source->clip_count + 7) / 8) * 2 / 16 + 1) * 16;
   scene->clip_used[0] = (void *)ALIGN_UP(buffer->addr, 16);
-  buffer->addr = ALIGN_UP(buffer->addr, 16) + clip_bytes;
+  buffer->addr = ALIGN_UP(buffer->addr, 16);
+  buffer->addr += clip_bytes;
   scene->clip_used[1] = (void *)ALIGN_UP(buffer->addr, 16);
-  buffer->addr = ALIGN_UP(buffer->addr, 16) + clip_bytes;
+  buffer->addr = ALIGN_UP(buffer->addr, 16);
+  buffer->addr += clip_bytes;
   material_bytes = (((i32)((source->material_count + 7) >> 3) >> 4) + 1) * 16;
   scene->material_used[0] = (void *)ALIGN_UP(buffer->addr, 16);
-  buffer->addr = ALIGN_UP(buffer->addr, 16) + material_bytes;
+  buffer->addr = ALIGN_UP(buffer->addr, 16);
+  buffer->addr += material_bytes;
   scene->material_used[1] = (void *)ALIGN_UP(buffer->addr, 16);
-  buffer->addr = ALIGN_UP(buffer->addr, 16) + material_bytes;
+  buffer->addr = ALIGN_UP(buffer->addr, 16);
+  buffer->addr += material_bytes;
   first_list = (List733170 *)ALIGN_UP(buffer->addr, 4);
   buffer->addr = ALIGN_UP(buffer->addr, 4);
   buffer->addr += source->material_count * sizeof(*first_list);
@@ -2894,11 +2896,15 @@ Scene733170 *NuDisplaySceneClone(Scene733170 *source, VARIPTR *buffer,
   if (source->material_anims != NULL) {
     scene->material_anims = (Anim733170 *)ALIGN_UP(buffer->addr, 4);
   }
-  buffer->addr = ALIGN_UP(buffer->addr, 4) + sizeof(Anim733170);
+  buffer->addr = ALIGN_UP(buffer->addr, 4);
+  buffer->addr += sizeof(Anim733170);
   scene->local_state = (void *)ALIGN_UP(buffer->addr, 4);
-  buffer->addr = ALIGN_UP(buffer->addr, 4) + 0x29c;
+  buffer->addr = ALIGN_UP(buffer->addr, 4);
+  buffer->addr += 0x29c;
   if (buffer->addr > buffer_end.addr) {
-    goto fail;
+    buffer->addr = original;
+    NuThreadCriticalSectionEnd(g_unk029f45f4);
+    return NULL;
   }
   memcpy(scene->items, source->items, source->item_count * sizeof(Item733170));
   scene->sort_pris = (SortPri733170 *)ALIGN_UP(buffer->addr, 4);
@@ -3004,7 +3010,8 @@ Scene733170 *NuDisplaySceneClone(Scene733170 *source, VARIPTR *buffer,
   {
     i32 bytes = (source->clip_count + 7) / 8;
     source->p78->addr12c = ALIGN_UP(buffer->addr, 128);
-    buffer->addr = ALIGN_UP(buffer->addr, 128) + bytes;
+    buffer->addr = ALIGN_UP(buffer->addr, 128);
+    buffer->addr += bytes;
   }
   NuDisplaySceneAddPS((NuDisplayScene *)scene);
   NuThreadCriticalSectionEnd(g_unk029f45f4);

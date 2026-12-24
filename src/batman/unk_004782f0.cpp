@@ -2363,7 +2363,7 @@ void FUN_0047e030(Unk47e300State *ctx, Unk47e030Packet *packet, f32 elapsed) {
   }
 }
 
-// STUB: LEGOBATMAN 0x0047e300
+// FUNCTION: LEGOBATMAN 0x0047e300
 void FUN_0047e300(Unk47e300State *ctx, Unk47e300Player *player, i32 active) {
   f32 x;
   f32 y;
@@ -2378,8 +2378,9 @@ void FUN_0047e300(Unk47e300State *ctx, Unk47e300Player *player, i32 active) {
       x = NuSinApprox((i32)(ctx->time * 2.0f * 16384.0));
       FUN_0064f500(player, 0, x);
     } else {
-      FUN_0064f500(player, 1, 1.0f);
-      x = 1.0f;
+      static const f32 full_scale = 1.0f;
+      x = full_scale;
+      FUN_0064f500(player, 1, x);
       DrawPlayerIconPrompts(player->prompt0, g_unk009cd8bc, 1.0f, -1, -1, -1,
                             -1, player->prompt1, g_unk009cd8bc, 1.0f, -1, -1,
                             -1, -1);

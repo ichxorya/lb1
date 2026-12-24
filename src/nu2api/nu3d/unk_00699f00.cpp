@@ -767,7 +767,8 @@ void __stdcall FUN_0069aa50(Unk_0069aa50_Material *m, u32 id, char *buf,
     FormatColour4(m->colour68, buf);
     break;
   case 2:
-    FormatFloat4(buf, m->r / 255.0f, m->g / 255.0f, m->b / 255.0f, m->f100);
+    FormatFloat4(buf, ((f32)m->r) / 255.0f, ((f32)m->g) / 255.0f,
+                 ((f32)m->b) / 255.0f, m->f100);
     break;
   case 9:
     FUN_0069a500(buf, m->flag47 ? 1.0f : 0.0f);
