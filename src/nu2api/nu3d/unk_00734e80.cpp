@@ -7994,113 +7994,113 @@ i32 FUN_0073ab20(Unk73ab20Hier *hier, NUMTX *world, i32 render_count,
       if (matrix.m32 >= max.z)
         max.z = matrix.m32;
     }
-    min.x -= 0.2f;
-    min.y -= 0.2f;
-    min.z -= 0.2f;
-    max.x += 0.2f;
-    max.y += 0.2f;
-    max.z += 0.2f;
     const f64 grid = 0.2f;
     const f64 pad = grid * 0.6f;
-    min.x = (f32)FUN_0073c990((min.x - pad) / grid) * 0.2f;
-    min.y = (f32)FUN_0073c990((min.y - pad) / grid) * 0.2f;
-    min.z = (f32)FUN_0073c990((min.z - pad) / grid) * 0.2f;
-    max.x = (f32)FUN_0073c990((max.x + pad) / grid) * 0.2f;
-    max.y = (f32)FUN_0073c990((max.y + pad) / grid) * 0.2f;
-    max.z = (f32)FUN_0073c990((max.z + pad) / grid) * 0.2f;
+    min.x -= grid;
+    min.y -= grid;
+    min.z -= grid;
+    max.x += grid;
+    max.y += grid;
+    max.z += grid;
+    min.x = (f32)(i32)((min.x - pad) / grid) * grid;
+    min.y = (f32)(i32)((min.y - pad) / grid) * grid;
+    min.z = (f32)(i32)((min.z - pad) / grid) * grid;
+    max.x = (f32)(i32)((max.x + pad) / grid) * grid;
+    max.y = (f32)(i32)((max.y + pad) / grid) * grid;
+    max.z = (f32)(i32)((max.z + pad) / grid) * grid;
     shadow = _NuSpecialClipTestShadowLights((ClipV3 *)&min, (ClipV3 *)&max, 1);
   }
-  if (clip == 0 && shadow == 0) {
-    nuspecial_shadowLightHaveClipOverrides = 0;
-    return 0;
-  }
-  old_clip = nuspecial_clip_state;
-  nuspecial_clip_state = clip;
-  if (Unk_006f2db0((Unk006f2db0Obj *)hier)) {
-    remap = 1;
-    if (hier->shadow_groups == NULL && hier->alt != NULL) {
-      src = hier->alt;
-    }
-    remap_table = src->remap;
-  }
-  FUN_006eac90((Unk6eac90Obj *)src, world, joints, remap_table);
-  if (remap) {
-    for (i = 0; i < hier->joint_count; i++) {
-      if (hier->remap[i] != i) {
-        joints[i] = joints[hier->remap[i]];
+  if (clip != 0 || shadow != 0) {
+    old_clip = nuspecial_clip_state;
+    nuspecial_clip_state = clip;
+    if (Unk_006f2db0((Unk006f2db0Obj *)hier)) {
+      remap = 1;
+      if (hier->shadow_groups == NULL && hier->alt != NULL) {
+        src = hier->alt;
       }
+      remap_table = src->remap;
     }
-  }
-  for (index = 0; index < render_count; index++) {
-    i32 layer;
-    Unk73ab20Part *part;
-    if (render_indices != NULL) {
-      layer = render_indices[index];
-      if (layer < 0 || layer >= hier->render_count) {
-        continue;
-      }
-    } else {
-      render_count = 1;
-      layer = 0;
-    }
-    part = &hier->parts[layer];
-    if (part->smooth != NULL || part->alt_smooth != NULL) {
-      *(u32 *)g_unk029f3d18 = (*(u32 *)g_unk029f3d18 + 15) & ~15u;
-      skin = NuScratchAlloc128(hier->joint_count << 6);
-      scratch_depth++;
-    }
-    blend = weights != NULL ? weights[index] : NULL;
-    if (part->rigid != NULL) {
+    FUN_006eac90((Unk6eac90Obj *)src, world, joints, remap_table);
+    if (remap) {
       for (i = 0; i < hier->joint_count; i++) {
-        if (part->rigid[i] != NULL) {
-          nuhspecial_s *h;
-          NuMtxMulVU0(&matrix, &joints[i], world);
-          h = part->rigid[i];
-          drawn |= (h != NULL && h->scene != NULL && h->display_special != NULL)
-                       ? NuDisplayListRndrSpecial(h, &matrix, 0, 0, 0)
-                       : 0;
+        if (hier->remap[i] != i) {
+          joints[i] = joints[hier->remap[i]];
         }
       }
     }
-    if (part->alt_rigid != NULL) {
-      for (i = 0; i < hier->joint_count; i++) {
-        if (part->alt_rigid[i] != NULL) {
-          nuhspecial_s *h;
-          NuMtxMulVU0(&matrix, &joints[i], world);
-          h = part->alt_rigid[i];
-          drawn |= (h != NULL && h->scene != NULL && h->display_special != NULL)
-                       ? NuDisplayListRndrSpecial(h, &matrix, 0, 0, 0)
+    for (index = 0; index < render_count; index++) {
+      i32 layer;
+      if (render_indices != NULL) {
+        layer = render_indices[index];
+        if (layer < 0 || layer >= hier->render_count) {
+          continue;
+        }
+      } else {
+        render_count = 1;
+        layer = 0;
+      }
+      if (hier->parts[layer].smooth != NULL ||
+          hier->parts[layer].alt_smooth != NULL) {
+        *(u32 *)g_unk029f3d18 = (*(u32 *)g_unk029f3d18 + 15) & ~15u;
+        skin = NuScratchAlloc128(hier->joint_count << 6);
+        scratch_depth++;
+      }
+      blend = weights != NULL ? weights[index] : NULL;
+      if (hier->parts[layer].rigid != NULL) {
+        for (i = 0; i < hier->joint_count; i++) {
+          if (hier->parts[layer].rigid[i] != NULL) {
+            nuhspecial_s *h;
+            NuMtxMulVU0(&matrix, &joints[i], world);
+            h = hier->parts[layer].rigid[i];
+            drawn |=
+                (h != NULL && h->scene != NULL && h->display_special != NULL)
+                    ? NuDisplayListRndrSpecial(h, &matrix, 0, 0, 0)
+                    : 0;
+          }
+        }
+      }
+      if (hier->parts[layer].alt_rigid != NULL) {
+        for (i = 0; i < hier->joint_count; i++) {
+          if (hier->parts[layer].alt_rigid[i] != NULL) {
+            nuhspecial_s *h;
+            NuMtxMulVU0(&matrix, &joints[i], world);
+            h = hier->parts[layer].alt_rigid[i];
+            drawn |=
+                (h != NULL && h->scene != NULL && h->display_special != NULL)
+                    ? NuDisplayListRndrSpecial(h, &matrix, 0, 0, 0)
+                    : 0;
+          }
+        }
+      }
+      if (hier->parts[layer].smooth != NULL ||
+          hier->parts[layer].alt_smooth != NULL) {
+        NUMTX wcopy;
+        nuhspecial_s *h;
+        NuMtxMulArrayVU0((NUMTX *)skin, hier->inverse_bind, joints,
+                         hier->joint_count);
+        wcopy = *world;
+        h = hier->parts[layer].smooth;
+        if (h != NULL) {
+          drawn |= (h->scene != NULL && h->display_special != NULL)
+                       ? NuDisplayListRndrSpecial(h, &wcopy, 2, (int)skin,
+                                                  (int)blend)
+                       : 0;
+        }
+        h = hier->parts[layer].alt_smooth;
+        if (h != NULL) {
+          drawn |= (h->scene != NULL && h->display_special != NULL)
+                       ? NuDisplayListRndrSpecial(h, &wcopy, 2, (int)skin,
+                                                  (int)blend)
                        : 0;
         }
       }
-    }
-    if (part->smooth != NULL || part->alt_smooth != NULL) {
-      NUMTX wcopy;
-      nuhspecial_s *h;
-      NuMtxMulArrayVU0((NUMTX *)skin, hier->inverse_bind, joints,
-                       hier->joint_count);
-      wcopy = *world;
-      h = part->smooth;
-      if (h != NULL) {
-        drawn |=
-            (h->scene == NULL || h->display_special == NULL)
-                ? 0
-                : NuDisplayListRndrSpecial(h, &wcopy, 2, (int)skin, (int)blend);
-      }
-      h = part->alt_smooth;
-      if (h != NULL) {
-        drawn |=
-            (h->scene == NULL || h->display_special == NULL)
-                ? 0
-                : NuDisplayListRndrSpecial(h, &wcopy, 2, (int)skin, (int)blend);
+      if (scratch_depth > 0) {
+        NuScratchRelease();
+        scratch_depth--;
       }
     }
-    if (scratch_depth > 0) {
-      NuScratchRelease();
-      scratch_depth--;
-    }
+    nuspecial_clip_state = old_clip;
   }
-  nuspecial_clip_state = old_clip;
   nuspecial_shadowLightHaveClipOverrides = 0;
   return drawn;
 }
