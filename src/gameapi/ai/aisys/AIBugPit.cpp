@@ -9039,52 +9039,51 @@ f32 FUN_006afa10(void *o, AIVec *p, i32 a) {
   BugPitPolyline *pl = (BugPitPolyline *)o;
   f32 t[100];
   f32 u[100];
-  f32 zero = 0.0f;
-  f32 one = 1.0f;
+  f32 best_t = 0.0f;
   i32 n = pl->count - 1;
   if (n > 100) {
-    AIDebugUnk006a10a0();
+    AIDebugUnk006a10a0((char *)o + 0x40);
   }
   for (i32 i = 0; i < n; i++) {
-    f32 *pt = pl->points + i * 4;
-    f32 *dir = pl->dirs + i * 4;
+    AIVec *pt = &((AIVec *)pl->points)[i];
+    AIVec *dir = &((AIVec *)pl->dirs)[i];
     AIVec d;
-    d.x = p->x - pt[0];
-    d.y = p->y - pt[1];
-    d.z = p->z - pt[2];
-    t[i] = (dir[0] * d.x + dir[1] * d.y + dir[2] * d.z) / pl->dot_div[i];
-    f32 c = d.x * dir[2] - d.z * dir[0];
+    d.x = p->x - pt->x;
+    d.y = p->y - pt->y;
+    d.z = p->z - pt->z;
+    f32 dot = dir->x * d.x + dir->y * d.y + dir->z * d.z;
+    t[i] = dot / pl->dot_div[i];
+    f32 c = d.x * dir->z - d.z * dir->x;
     u[i] = NuFabs(c) / pl->cross_div[i];
   }
-  f32 best = g_unk00851070;
-  f32 best_t = zero;
+  f32 best = 100.0f;
   i32 idx = -1;
   for (i32 i = 0; i < n; i++) {
-    if (u[i] < best && t[i] >= zero && t[i] <= one) {
+    if (u[i] < best && t[i] >= 0.0f && t[i] <= 1.0f) {
       best = u[i];
       idx = i;
       best_t = t[i];
     }
   }
   for (i32 i = 0; i < n; i++) {
-    if (t[n - 1] > one && t[i] < zero) {
-      f32 *pt = pl->points + i * 4;
+    if (t[n - 1] > 1.0f && t[i] < 0.0f) {
+      AIVec *pt = &((AIVec *)pl->points)[i];
       AIVec d;
-      d.x = p->x - pt[0];
-      d.y = p->y - pt[1];
-      d.z = p->z - pt[2];
+      d.x = p->x - pt->x;
+      d.y = p->y - pt->y;
+      d.z = p->z - pt->z;
       f32 len = NuFsqrt(d.x * d.x + d.y * d.y + d.z * d.z);
       if (len < best) {
         best = len;
         idx = i;
-        best_t = zero;
+        best_t = 0.0f;
       }
     }
   }
   if (idx != -1) {
     return (f32)idx + best_t;
   }
-  return g_unk008673a8;
+  return -10000.0f;
 }
 
 struct BugPitPoly4 {

@@ -2159,115 +2159,110 @@ SCSlot *SuperCarry_FindCoopCarryByObj(void *obj);
 extern u16 g_unk00961984;
 f32 AnimSpeedZ(void *model, i32 animation);
 
-// STUB: LEGOBATMAN 0x00644dc0
+struct SuperCarryPad {
+  u8 pad0[0x26];
+  u16 angle;
+  f32 magnitude;
+};
+
+static __forceinline i32 SuperCarry_Walk(GameObject_s *obj, u16 angle,
+                                         f32 speed) {
+  OF(obj, nuvec_s, 0x1440).x = NuSinApprox(angle) * speed;
+  OF(obj, nuvec_s, 0x1440).z = NuSinApprox(angle + 0x4000) * speed;
+  return 0;
+}
+
+// FUNCTION: LEGOBATMAN 0x00644dc0
 i32 FUN_00644dc0(GameObject_s *obj, f32 speed, u16 target) {
   SCSlot *s = SuperCarry_FindCoopCarryByObj(obj);
-  OF(obj, f32, 0x1440) = 0.0f;
-  OF(obj, f32, 0x1448) = 0.0f;
-  if (s != 0) {
-    if (s->b1 != 0) {
-      u32 k = (obj != s->p[0]);
+  OF(obj, nuvec_s, 0x1440).x = 0.0f;
+  OF(obj, nuvec_s, 0x1440).z = 0.0f;
+  if (s != NULL) {
+    if (s->b1 == 0) {
+      OF(obj, nuvec_s, 0x1440).x = 0.0f;
+      OF(obj, nuvec_s, 0x1440).y = 0.0f;
+      OF(obj, nuvec_s, 0x1440).z = 0.0f;
+    } else {
+      i32 k = obj != s->p[0];
       f32 half;
       f32 dist;
       nuvec_s d;
-      void *other;
       if (OF(obj, u8, 0x1fc) & 0x80) {
-        NuVecDist((nuvec_s *)((char *)s->p[k] + 0x80),
-                  (nuvec_s *)((char *)s->p[k == 0] + 0x80), &d);
-        dist = d.x;
+        dist = NuFabs(NuVecDist((nuvec_s *)((char *)s->p[k] + 0x80),
+                                (nuvec_s *)((char *)s->p[k == 0] + 0x80), &d));
         NuAtan2D(-d.x, -d.z);
-        half = OF(OF(OF(obj, void *, 0x54), void *, 0x24), f32, 0xb0) * 0.5;
-        if (!(0.0f < speed)) {
-          OF(obj, f32, 0x1440) = 0.0f;
-          OF(obj, f32, 0x1444) = 0.0f;
-          OF(obj, f32, 0x1448) = 0.0f;
-          return 0;
-        }
-        if (!(s->f4 + 0.12 < dist)) {
-          if (s->f4 + 0.1 > dist) {
-            u16 a = NuAtan2D(d.x, d.z);
-            OF(obj, f32, 0x1440) = NuSinApprox(a) * half;
-            OF(obj, f32, 0x1448) = NuSinApprox(a + 0x4000) * half;
+        half = OF(OF(OF(obj, void *, 0x54), void *, 0x24), f32, 0xb0) * 0.5f;
+        if (speed > 0.0f) {
+          if (dist > s->f4 + 0.12f) {
+            return SuperCarry_Walk(obj, NuAtan2D(-d.x, -d.z), half);
+          } else if (s->f4 + 0.1f > dist) {
+            return SuperCarry_Walk(obj, NuAtan2D(d.x, d.z), half);
+          } else {
+            OF(obj, nuvec_s, 0x1440).x =
+                NuSinApprox(OF(obj, SuperCarryPad *, 0x112c)->angle) * half;
+            OF(obj, nuvec_s, 0x1440).z =
+                NuSinApprox(OF(obj, SuperCarryPad *, 0x112c)->angle + 0x4000) *
+                half;
             return 0;
           }
-          void *c = OF(obj, void *, 0x112c);
-          u16 a = OF(c, u16, 0x26);
-          OF(obj, f32, 0x1440) = NuSinApprox(a) * half;
-          OF(obj, f32, 0x1448) = NuSinApprox(a + 0x4000) * half;
-          return 0;
+        } else {
+          OF(obj, nuvec_s, 0x1440).x = 0.0f;
+          OF(obj, nuvec_s, 0x1440).y = 0.0f;
+          OF(obj, nuvec_s, 0x1440).z = 0.0f;
         }
       } else {
-        other = s->p[k == 0];
-        f32 r = NuVecDist((nuvec_s *)((char *)obj + 0x80),
-                          (nuvec_s *)((char *)other + 0x80), &d);
-        u32 bits = *(u32 *)&r & 0x7fffffff;
-        dist = *(f32 *)&bits;
-        half = OF(OF(OF(obj, void *, 0x54), void *, 0x24), f32, 0xb0) * 0.5;
-        if (!(s->f4 + 0.12 < dist)) {
-          if (!(s->f4 + 0.1 > dist)) {
-            if (OF(OF(other, void *, 0x112c), f32, 0x28) == 0.0f) {
-              OF(obj, f32, 0x1440) = 0.0f;
-              OF(obj, f32, 0x1444) = 0.0f;
-              OF(obj, f32, 0x1448) = 0.0f;
-            }
-            return 0;
-          }
-          u16 a = NuAtan2D(d.x, d.z);
-          OF(obj, f32, 0x1440) = NuSinApprox(a) * half;
-          OF(obj, f32, 0x1448) = NuSinApprox(a + 0x4000) * half;
-          return 0;
+        GameObject_s *other = (GameObject_s *)s->p[k == 0];
+        dist = NuFabs(NuVecDist((nuvec_s *)((char *)obj + 0x80),
+                                (nuvec_s *)((char *)other + 0x80), &d));
+        half = OF(OF(OF(obj, void *, 0x54), void *, 0x24), f32, 0xb0) * 0.5f;
+        if (dist > s->f4 + 0.12f) {
+          return SuperCarry_Walk(obj, NuAtan2D(-d.x, -d.z), half);
+        } else if (s->f4 + 0.1f > dist) {
+          return SuperCarry_Walk(obj, NuAtan2D(d.x, d.z), half);
+        } else if (OF(other, SuperCarryPad *, 0x112c)->magnitude == 0.0f) {
+          OF(obj, nuvec_s, 0x1440).x = 0.0f;
+          OF(obj, nuvec_s, 0x1440).y = 0.0f;
+          OF(obj, nuvec_s, 0x1440).z = 0.0f;
         }
       }
-      u16 a = NuAtan2D(-d.x, -d.z);
-      OF(obj, f32, 0x1440) = NuSinApprox(a) * half;
-      OF(obj, f32, 0x1448) = NuSinApprox(a + 0x4000) * half;
       return 0;
     }
-    OF(obj, f32, 0x1440) = 0.0f;
-    OF(obj, f32, 0x1444) = 0.0f;
-    OF(obj, f32, 0x1448) = 0.0f;
   }
-  if (0.0f < speed) {
-    u8 mode = OF(obj, u8, 0x9d9);
+  if (speed > 0.0f) {
     f32 spd;
-    f32 half = OF(OF(OF(obj, void *, 0x54), void *, 0x24), f32, 0xb0) * 0.5;
-    if (mode == 3) {
-      u16 idx = OF(obj, u16, 0x9d0);
-      if (idx != 0xffff &&
-          ((void **)OF(OF(obj, void *, 0x50), void *, 0xc))[(i16)idx] != 0) {
-        spd = AnimSpeedZ(OF(obj, void *, 0x50), (i16)idx);
-        if (!(0.0f < spd))
-          spd = half;
-      } else {
-        spd = half;
+    u16 a;
+    if (OF(obj, u8, 0x9d9) == 3 && OF(obj, i16, 0x9d0) != -1 &&
+        OF(OF(obj, void *, 0x50), void **, 0xc)[OF(obj, i16, 0x9d0)] != NULL) {
+      spd = AnimSpeedZ(OF(obj, void *, 0x50), OF(obj, i16, 0x9d0));
+      if (spd <= 0.0f) {
+        spd = OF(OF(OF(obj, void *, 0x54), void *, 0x24), f32, 0xb0) * 0.5f;
       }
-    } else if (mode == 6) {
-      u16 idx = g_unk00961984;
-      if (idx != 0 &&
-          ((void **)OF(OF(obj, void *, 0x50), void *, 0xc))[(i16)idx] != 0)
-        spd = AnimSpeedZ(OF(obj, void *, 0x50), (i16)idx);
-      else
-        spd = half;
+    } else if (OF(obj, u8, 0x9d9) == 3) {
+      spd = OF(OF(OF(obj, void *, 0x54), void *, 0x24), f32, 0xb0) * 0.5f;
+    } else if (OF(obj, u8, 0x9d9) == 6) {
+      if ((i16)g_unk00961984 != 0 &&
+          OF(OF(obj, void *, 0x50), void **, 0xc)[(i16)g_unk00961984] != NULL) {
+        spd = AnimSpeedZ(OF(obj, void *, 0x50), (i16)g_unk00961984);
+      } else {
+        spd = OF(OF(OF(obj, void *, 0x54), void *, 0x24), f32, 0xb0) * 0.5f;
+      }
     } else {
       spd = 0.0f;
     }
-    u16 a;
-    if ((OF(obj, u32, 0x9e4) & 0x400000) && OF(obj, void *, 0x9a8) != 0)
+    if ((OF(obj, u32, 0x9e4) & 0x400000) != 0 &&
+        OF(obj, void *, 0x9a8) != NULL) {
       a = target;
-    else
+    } else {
       a = OF(obj, u16, 0x58);
-    if (0.0f < spd) {
-      OF(obj, f32, 0x1440) = NuSinApprox(a) * spd;
-      OF(obj, f32, 0x1448) = NuSinApprox(a + 0x4000) * spd;
     }
-    return 0;
-  }
-  if (s != 0 && s->b1 != 0 && !(OF(obj, u8, 0x1fc) & 0x80)) {
-    void *o = s->p[obj == s->p[0]];
-    if (OF(OF(o, void *, 0x112c), f32, 0x28) != 0.0f) {
-      OF(obj, f32, 0x1440) = OF(o, f32, 0x1440);
-      OF(obj, f32, 0x1444) = OF(o, f32, 0x1444);
-      OF(obj, f32, 0x1448) = OF(o, f32, 0x1448);
+    if (spd > 0.0f) {
+      OF(obj, nuvec_s, 0x1440).x = NuSinApprox(a) * spd;
+      OF(obj, nuvec_s, 0x1440).z = NuSinApprox(a + 0x4000) * spd;
+    }
+  } else if (s != NULL && s->b1 != 0 && !(OF(obj, u8, 0x1fc) & 0x80)) {
+    void *other = s->p[obj == s->p[0]];
+    if (OF(other, SuperCarryPad *, 0x112c)->magnitude != 0.0f) {
+      OF(obj, nuvec_s, 0x1440) = OF(other, nuvec_s, 0x1440);
     }
   }
   return 0;

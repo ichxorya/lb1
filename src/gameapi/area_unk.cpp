@@ -1011,11 +1011,10 @@ void EvalModelAnim(void *model, void *packet, void *world, KpMtx *joints,
                    void *a, void *b, void *c, u32 layer_mask);
 void NuMtxMul(KpMtx *out, KpMtx *a, KpMtx *b);
 PART_s *AddPart(KpPartParams *params);
-f32 FUN_005f7790(i32 angle);
 }
 u64 Cheats_CheckFlags(u64 flags);
 
-// STUB: LEGOBATMAN 0x005f83e0
+// FUNCTION: LEGOBATMAN 0x005f83e0
 void FUN_005f83e0(KpObj *obj, i32 animation, i32 excluded, i32 mode,
                   f32 vertical_scale, i32 use_reset_velocity, u16 *angle,
                   f32 amp, u8 arg28) {
@@ -1027,9 +1026,10 @@ void FUN_005f83e0(KpObj *obj, i32 animation, i32 excluded, i32 mode,
   i16 render_indices[32];
   i32 count;
   i32 k;
-  KpCharData *cd = obj->cd;
-  if (!(cd->gc->flags144 & 0x40010000)) {
-    layers = FUN_004269a0(cd->gc->layer_mask_dead, obj);
+  KpGameChar *gc = obj->cd->gc;
+  if (!(gc->flags144 & 0x40010000)) {
+    u32 mask = gc->layer_mask_dead;
+    layers = FUN_004269a0(mask, obj);
   } else {
     layers = obj->layers1584;
   }
@@ -1053,14 +1053,11 @@ void FUN_005f83e0(KpObj *obj, i32 animation, i32 excluded, i32 mode,
     if (excluded != -1 && layer == excluded) {
       continue;
     }
-    KpHierarchy *hier = obj->model->hier;
-    KpRenderPart *rp = &hier->render_parts[layer];
+    KpRenderPart *rp = &obj->model->hier->render_parts[layer];
     if (rp->specials == 0) {
       continue;
     }
-    i32 joint;
-    KpMtx *jm = joints;
-    for (joint = 0; joint < hier->joint_count; joint++, jm++) {
+    for (i32 joint = 0; joint < obj->model->hier->joint_count; joint++) {
       if (rp->specials[joint] == 0) {
         continue;
       }
@@ -1068,7 +1065,7 @@ void FUN_005f83e0(KpObj *obj, i32 animation, i32 excluded, i32 mode,
         PART_s *part;
         if (VehicleArea != 0 && (obj->cd->model_flags & 0x2000) &&
             obj->cd->gc->fbc > 0.0f) {
-          NuMtxMul(&matrix, jm, &obj->world);
+          NuMtxMul(&matrix, &joints[joint], &obj->world);
           SetKillPartMom(&momentum);
           NuVecScale(&momentum, &momentum, 4.0f);
           momentum.y += 6.0;
@@ -1084,7 +1081,7 @@ void FUN_005f83e0(KpObj *obj, i32 animation, i32 excluded, i32 mode,
         } else if (VehicleArea != 0 && (obj->cd->model_flags & 0x2000) &&
                    (obj->cd->gc->flags14c & 0x2000) &&
                    obj->b9db == g_unk00960574) {
-          NuMtxMul(&matrix, jm, &obj->world);
+          NuMtxMul(&matrix, &joints[joint], &obj->world);
           SetKillPartMom(&momentum);
           NuVecScale(&momentum, &momentum, 4.0f);
           momentum.y += 2.0;
@@ -1099,7 +1096,7 @@ void FUN_005f83e0(KpObj *obj, i32 animation, i32 excluded, i32 mode,
           params.f18 = 0.4f;
           params.gravity = -5.0f;
         } else if (VehicleArea != 0 && (obj->cd->model_flags & 0x2000)) {
-          NuMtxMul(&matrix, jm, &obj->world);
+          NuMtxMul(&matrix, &joints[joint], &obj->world);
           SetKillPartMom(&momentum);
           NuVecScale(&momentum, &momentum, 4.0f);
           momentum.y += 2.0;
@@ -1127,10 +1124,10 @@ void FUN_005f83e0(KpObj *obj, i32 animation, i32 excluded, i32 mode,
             momentum.y += obj->rvy * 0.75;
             momentum.z += obj->rvz * 0.75;
           } else if (angle != 0) {
-            momentum.x += FUN_005f7790(*angle) * amp;
-            momentum.z += FUN_005f7790(*angle + 0x4000) * amp;
+            momentum.x += NuSinApprox(*angle) * amp;
+            momentum.z += NuCosApprox(*angle) * amp;
           }
-          NuMtxMul(&matrix, jm, &obj->world);
+          NuMtxMul(&matrix, &joints[joint], &obj->world);
           params = Default_ADDPART;
           params.matrix = &matrix;
           params.velocity = &momentum;

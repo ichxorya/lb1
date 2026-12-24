@@ -720,7 +720,19 @@ void NewRumbleAllPlayers(f32 a, f32 b, i32 c, i32 d);
 
 #define UNK62A600_TYPE(d) (&((Unk62a600Type *)SecurityDoorTypes)[(d)->type])
 
-// STUB: LEGOBATMAN 0x0062a600
+static __forceinline void SecurityDoor_Close(Unk62a600Door *door,
+                                             Unk62a600Type *type) {
+  door->state = 6;
+  door->frame = type->frame_max;
+  if (door->flags & 0x800) {
+    door->s1b6 = g_unk00961af4;
+  }
+  if (type->sfx_close != 0xffff) {
+    GameAudio_PlaySfxById((i16)type->sfx_close, &door->pos, 0, 0);
+  }
+  NewRumbleAllPlayers(0.0f, 0.0f, 2, 0);
+}
+// FUNCTION: LEGOBATMAN 0x0062a600
 void SecurityDoors_LateUpdate(void *world_ptr, void *sys_ptr, f32 dt) {
   Unk629950World *world = (Unk629950World *)world_ptr;
   SECURITYDOORSYS *sys = (SECURITYDOORSYS *)sys_ptr;
@@ -774,8 +786,6 @@ void SecurityDoors_LateUpdate(void *world_ptr, void *sys_ptr, f32 dt) {
           if (door->f1ac & 1) {
             door->state = 2;
             door->s1b6 = g_unk00961af0;
-            t = door->frame;
-            goto call_frames;
           }
         } else {
           door->state = 2;
@@ -785,19 +795,9 @@ void SecurityDoors_LateUpdate(void *world_ptr, void *sys_ptr, f32 dt) {
       goto call_frames;
     case 2:
       door->flags |= 0x4000;
-      if (door->flags & 0x80) {
-        break;
+      if (!(door->flags & 0x80)) {
+        SecurityDoor_Close(door, type);
       }
-    case_close:
-      door->state = 6;
-      door->frame = type->frame_max;
-      if (door->flags & 0x800) {
-        door->s1b6 = g_unk00961af4;
-      }
-      if (type->sfx_close != 0xffff) {
-        GameAudio_PlaySfxById((i16)type->sfx_close, &door->pos, 0, 0);
-      }
-      NewRumbleAllPlayers(0.0f, 0.0f, 2, 0);
       break;
     case 3:
       door->flags |= 0x4000;
@@ -805,7 +805,7 @@ void SecurityDoors_LateUpdate(void *world_ptr, void *sys_ptr, f32 dt) {
         door->flags |= 4;
       }
       if (door->flags & 4) {
-        goto case_close;
+        SecurityDoor_Close(door, type);
       }
       break;
     case 4:
@@ -857,22 +857,20 @@ void SecurityDoors_LateUpdate(void *world_ptr, void *sys_ptr, f32 dt) {
           door->state = 0;
         }
       }
-      if (door->flags & 4) {
-        if (door->state == 0) {
-          door->state = 8;
-        }
-      }
       t = door->frame;
+      if ((door->flags & 4) && door->state == 0) {
+        door->state = 8;
+      }
     call_frames:
       FUN_00629950((SECURITYDOOR *)door, world, t, 1.0f);
       break;
     }
     if ((door->flags & 0x4000) && (i16)door->s1b8 >= 0) {
-      char *cs = g_unk00a94740;
       door->s1b4 = door->s1b2;
       UpdateMiniAnimPacket(
-          (CHARACTERMODEL_s *)(*(char **)(cs + 0x18) +
-                               ((i16 *)*(char **)(cs + 0x1c))[(i16)door->s1b8] *
+          (CHARACTERMODEL_s *)(*(char **)(g_unk00a94740 + 0x18) +
+                               ((i16 *)*(char **)(g_unk00a94740 +
+                                                  0x1c))[(i16)door->s1b8] *
                                    0x6c),
           (MINIANIMPACKET_s *)&door->mini, (f32)(FRAMETIME * 30.0), 1.0f,
           FRAMETIME);
@@ -914,7 +912,7 @@ void SecurityDoors_LateUpdate(void *world_ptr, void *sys_ptr, f32 dt) {
             PlayGruntSfx((GameObject_s *)o);
           }
         }
-        if (40.0f > prev && 40.0f <= door->f1c0) {
+        if (prev < 40.0f && door->f1c0 >= 40.0f) {
           GameAudio_PlaySfx(0x97, &door->pos, 0, 0);
         }
       }

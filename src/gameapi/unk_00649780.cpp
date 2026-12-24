@@ -810,17 +810,16 @@ static i32 FUN_0064aed0(char *o, i32 flag) {
       (g_unk00961a7c != -1 && *(i16 *)(o + 0x9d0) == g_unk00961a7c)) {
     if (flag == 0 && !(*(TIGHTROPE **)(o + 0x9bc))->steep) {
       *(i16 *)(o + 0x9d0) = g_unk00961a80;
-      return 1;
     }
   } else {
+
     nuvec_s old = *(nuvec_s *)(o + 0x958);
     f32 *pos = (f32 *)(o + 0x958);
     f32 input;
-    f32 mul;
     nuvec_s step;
     if ((*(TIGHTROPE **)(o + 0x9bc))->steep) {
-      step = (*(TIGHTROPE **)(o + 0x9bc))->dir;
-      if (step.y > 0.0f) {
+      nuvec_s dir = (*(TIGHTROPE **)(o + 0x9bc))->dir;
+      if (dir.y > 0.0f) {
         input = -1.0f;
       } else {
         input = 1.0f;
@@ -831,50 +830,64 @@ static i32 FUN_0064aed0(char *o, i32 flag) {
           (*(TIGHTROPE **)(o + 0x9bc))->angle);
     }
     f32 sine = NuSinApprox(g_unk00966a80 * 0x10000 / 0x168 + 0x4000);
+    f32 speed;
+    i32 moving = 0;
     if (input > sine && g_unk00961a84 != -1) {
       *(u16 *)(o + 0x5a) = (*(TIGHTROPE **)(o + 0x9bc))->angle;
-      mul = 1.0f;
+      input = 1.0f;
+      if (flag == 0) {
+        if (!(*(TIGHTROPE **)(o + 0x9bc))->steep) {
+          *(i16 *)(o + 0x9d0) = g_unk00961a84;
+          speed =
+              AnimSpeedZ(*(CHARACTERMODEL_s **)(o + 0x50), *(i16 *)(o + 0x9d0));
+        } else {
+          speed = 2.0f;
+        }
+      } else {
+        speed = *(f32 *)(*(char **)(*(char **)(o + 0x54) + 0x24) + 0xb0);
+      }
+      moving = 1;
     } else if (input < -sine && g_unk00961a84 != -1) {
       *(u16 *)(o + 0x5a) = (*(TIGHTROPE **)(o + 0x9bc))->angle + 0x8000;
-      mul = -1.0f;
-    } else {
+      input = -1.0f;
+      if (flag == 0) {
+        if (!(*(TIGHTROPE **)(o + 0x9bc))->steep) {
+          *(i16 *)(o + 0x9d0) = g_unk00961a84;
+          speed =
+              AnimSpeedZ(*(CHARACTERMODEL_s **)(o + 0x50), *(i16 *)(o + 0x9d0));
+        } else {
+          speed = 2.0f;
+        }
+      } else {
+        speed = *(f32 *)(*(char **)(*(char **)(o + 0x54) + 0x24) + 0xb0);
+      }
+      moving = 1;
+    }
+    if (!moving) {
       if (flag == 0 && !(*(TIGHTROPE **)(o + 0x9bc))->steep) {
         *(i16 *)(o + 0x9d0) = g_unk00961a80;
       }
-      return 1;
-    }
-    f32 speed;
-    if (flag == 0) {
-      if (!(*(TIGHTROPE **)(o + 0x9bc))->steep) {
-        *(i16 *)(o + 0x9d0) = g_unk00961a84;
-        speed =
-            AnimSpeedZ(*(CHARACTERMODEL_s **)(o + 0x50), *(i16 *)(o + 0x9d0));
-      } else {
-        speed = g_unk00851120;
-      }
     } else {
-      speed = *(f32 *)(*(char **)(*(char **)(o + 0x54) + 0x24) + 0xb0);
-    }
-    NuVecScale(&step, &(*(TIGHTROPE **)(o + 0x9bc))->dir,
-               speed * mul * FRAMETIME);
-    NuVecAdd((nuvec_s *)pos, (nuvec_s *)pos, &step);
-    ret = FUN_0064ad30((nuvec_s *)(o + 0x80), mul, o, (nuvec_s *)pos,
-                       *(TIGHTROPE **)(o + 0x9bc));
-    if (flag == 0) {
-      if (!(*(TIGHTROPE **)(o + 0x9bc))->steep && old.x == pos[0] &&
-          old.y == *(f32 *)(o + 0x95c) && old.z == *(f32 *)(o + 0x960)) {
-        *(i16 *)(o + 0x9d0) = g_unk00961a80;
-        return ret;
+      NuVecScale(&step, &(*(TIGHTROPE **)(o + 0x9bc))->dir,
+                 speed * input * FRAMETIME);
+      NuVecAdd((nuvec_s *)pos, (nuvec_s *)pos, &step);
+      ret = FUN_0064ad30((nuvec_s *)(o + 0x80), input, o, (nuvec_s *)pos,
+                         (*(TIGHTROPE **)(o + 0x9bc)));
+      if (flag == 0) {
+        if (!(*(TIGHTROPE **)(o + 0x9bc))->steep && pos[0] == old.x &&
+            *(f32 *)(o + 0x95c) == old.y && *(f32 *)(o + 0x960) == old.z) {
+          *(i16 *)(o + 0x9d0) = g_unk00961a80;
+        }
+      } else if (ret == 0) {
+        TightRope_Release((GameObject_s *)o);
+        *(u32 *)(o + 0x1310) |= 0x1000000;
+        i32 saved = *(i16 *)(o + 0x9d0);
+        *(u8 *)(o + 0x9db) = 0xff;
+        Unk005cf920(o);
+        *(u32 *)(o + 0x9e4) &= 0xffff7fff;
+        *(u32 *)(o + 0x1310) |= 0x8000;
+        *(i16 *)(o + 0x9d0) = saved;
       }
-    } else if (ret == 0) {
-      TightRope_Release((GameObject_s *)o);
-      *(u32 *)(o + 0x1310) |= 0x1000000;
-      i32 saved = *(i16 *)(o + 0x9d0);
-      *(u8 *)(o + 0x9db) = 0xff;
-      Unk005cf920(o);
-      *(u32 *)(o + 0x9e4) &= 0xffff7fff;
-      *(u32 *)(o + 0x1310) |= 0x8000;
-      *(i16 *)(o + 0x9d0) = saved;
     }
   }
   return ret;

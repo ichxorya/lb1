@@ -803,12 +803,10 @@ void *AddGameMsg(Unk638900Msg *message);
 void FUN_00638900(char *obj, u8 alpha) {
   Unk638900Msg msg;
   Unk638900World *world = WorldInfo_CurrentlyActive();
-  f32 pos[3];
+  nuvec_s pos;
   f32 half;
-  struct {
-    f32 x, y, z;
-  } hi, lo;
-  f32 sumx, maxy, sumz;
+  nuvec_s hi, lo;
+  nuvec_s sum;
   f32 factor, inv;
   u32 red, green, blue;
   u32 id;
@@ -819,104 +817,93 @@ void FUN_00638900(char *obj, u8 alpha) {
   } else {
     factor = 1.0f;
   }
-  factor = factor + factor;
+  factor *= 2.0f;
   f32 sc;
   if (*(u8 *)(obj + 0x24c) == 0) {
-    sc = 0.002f;
     red = 0;
     green = 0x7f;
     blue = 0xff;
     id = g_unk009631b0;
+    sc = 0.002f;
   } else {
-    sc = 0.0f;
     red = 0x3f;
     green = 0xff;
     blue = 0;
     id = g_unk009631ac;
+    sc = 0.0f;
   }
   char *o = obj;
   if (*(char **)(obj + 0x1158) != 0 && g_unk009604c0 != -1 &&
       *(i8 *)(*(char **)(obj + 0x1158) + 0x9db) == g_unk009604c0) {
     o = *(char **)(obj + 0x1158);
   }
-  pos[0] = *(f32 *)(o + 0x190);
-  pos[1] = *(f32 *)(o + 0x1528) * *(f32 *)(o + 0xa8) + *(f32 *)(o + 0x60) +
-           factor * 0.5 * (f64)0.05f;
-  pos[2] = *(f32 *)(o + 0x198);
+  pos.x = *(f32 *)(o + 0x190);
+  pos.y = *(f32 *)(o + 0x1528) * *(f32 *)(o + 0xa8) + *(f32 *)(o + 0x60) +
+          factor * 0.5 * (f64)0.05f;
+  pos.z = *(f32 *)(o + 0x198);
   if (*(u8 *)(o + 0x1310) & 0x20) {
     half = *(f32 *)(o + 0x1dc);
     if (*(f32 *)(o + 0x1e0) > half) {
       half = *(f32 *)(o + 0x1e0);
     }
-    f32 pad;
-    if (g_unk00aca574 != 0) {
-      pad = 3.0f;
-    } else {
-      pad = 1.0f;
-    }
-    half = pad + half;
-    lo.x = *(f32 *)(o + 0x80) - half;
-    lo.y = *(f32 *)(o + 0x84) - half;
-    lo.z = *(f32 *)(o + 0x88) - half;
-    hi.x = *(f32 *)(o + 0x80) + half;
-    hi.y = *(f32 *)(o + 0x84) + half;
-    hi.z = *(f32 *)(o + 0x88) + half;
-    sumz = 0.0f;
-    sumx = 0.0f;
-    maxy = *(f32 *)(o + 0x84);
+    half = half + (g_unk00aca574 != 0 ? 3.0f : 1.0f);
+    lo.x = ((nuvec_s *)(o + 0x80))->x - half;
+    lo.y = ((nuvec_s *)(o + 0x80))->y - half;
+    lo.z = ((nuvec_s *)(o + 0x80))->z - half;
+    hi.x = ((nuvec_s *)(o + 0x80))->x + half;
+    hi.y = ((nuvec_s *)(o + 0x80))->y + half;
+    hi.z = ((nuvec_s *)(o + 0x80))->z + half;
+    sum.z = 0.0f;
+    sum.x = 0.0f;
+    sum.y = *(f32 *)(o + 0x84);
     n = 0;
-    Unk638900Ent *e = (Unk638900Ent *)(o + 0xbc8);
-    i32 *present = (*(Unk638900Tab **)(o + 0x50))->present;
-    i32 k;
-    for (k = 0; k < 20; k++) {
-      if (present[k] && !(e[k].x < lo.x) && !(e[k].x > hi.x) &&
-          !(e[k].m < lo.y) && !(e[k].m > hi.y) && !(e[k].y < lo.z) &&
-          !(e[k].y > hi.z)) {
+    for (i32 k = 0; k < 20; k++) {
+      nuvec_s *p = (nuvec_s *)(o + 0xbc8 + k * 0x40);
+      if ((*(Unk638900Tab **)(o + 0x50))->present[k] && !(p->x < lo.x) &&
+          !(p->x > hi.x) && !(p->y < lo.y) && !(p->y > hi.y) &&
+          !(p->z < lo.z) && !(p->z > hi.z)) {
         n++;
-        sumx = e[k].x + sumx;
-        sumz = e[k].y + sumz;
-        if (e[k].m >= maxy) {
-          maxy = e[k].m;
+        sum.x += p->x;
+        sum.z += p->z;
+        if (p->y > sum.y) {
+          sum.y = p->y;
         }
       }
     }
     if (n > 0) {
       inv = 1.0f / (f32)n;
-      pos[0] = (inv * sumx + pos[0]) * 0.5;
-      pos[2] = (pos[2] + inv * sumz) * 0.5;
-      pos[1] = (maxy + (f64)0.05f + pos[1]) * 0.5;
+      pos.x = (inv * sum.x + pos.x) * 0.5;
+      pos.z = (pos.z + inv * sum.z) * 0.5;
+      pos.y = (sum.y + (f64)0.05f + pos.y) * 0.5;
     }
   }
   msg = AddGameMsg_Default;
+  msg.position = (f32 *)&pos;
   msg.f34 = sc;
   msg.scale = factor;
   msg.red = red;
   msg.green = green;
   msg.blue = blue;
-  msg.alpha = alpha;
   msg.b4e = 2;
+  msg.alpha = alpha;
   msg.text = g_unk00a95800;
-  msg.position = pos;
   msg.flags = 0x1087;
   AddGameMsg(&msg);
   msg.text = 0;
   msg.flags = 0x11087;
-  pos[1] = g_unk009654a0 * half * 0.5 + pos[1];
+  pos.y = g_unk009654a0 * half * 0.5 + pos.y;
   msg.scale = half * g_unk00943810;
-  id = id;
   {
-    u16 a = *(u16 *)(CDataList + *(i16 *)(o + 0x15b0) * 0x48 + 0x16);
-    msg.id26 = a;
-    if (a != 0xffff) {
-      msg.p28 = *(char **)((char *)world + 0x2b04) + (i16)a * 16;
+    msg.id26 = *(u16 *)(CDataList + *(i16 *)(o + 0x15b0) * 0x48 + 0x16);
+    if (msg.id26 != 0xffff) {
+      msg.p28 = *(char **)((char *)world + 0x2b04) + (i16)msg.id26 * 16;
       AddGameMsg(&msg);
     }
   }
   {
-    u16 a = (u16)id;
-    msg.id26 = a;
-    if (a != 0xffff) {
-      msg.p28 = *(char **)((char *)world + 0x2b04) + (i16)a * 16;
+    msg.id26 = (u16)id;
+    if (msg.id26 != 0xffff) {
+      msg.p28 = *(char **)((char *)world + 0x2b04) + (i16)msg.id26 * 16;
       AddGameMsg(&msg);
     }
   }

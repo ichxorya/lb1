@@ -751,7 +751,7 @@ i32 FUN_006433f0(char *obj);
 
 // Throws a part (hat/shield style) from the object, placing it on the matrix
 // of the object's first or second attach node and aiming it by mode.
-// STUB: LEGOBATMAN 0x00643ec0
+// FUNCTION: LEGOBATMAN 0x00643ec0
 void FUN_00643ec0(char *obj, i32 mode) {
   Unk642e40Mtx A;
   Unk642e40Mtx B;
@@ -759,12 +759,12 @@ void FUN_00643ec0(char *obj, i32 mode) {
   f32 *fa = (f32 *)A.w;
   f32 *fb = (f32 *)B.w;
   f32 *fc = (f32 *)C.w;
-  nuvec_s w;
   nuvec_s offset;
+  nuvec_s pos;
   nuvec_s vel;
   f32 h;
   f32 speed;
-  i32 idx;
+  i32 idx[2];
   Unk00ad1080 *e = SuperCarry_FindCoopCarryByObj(obj);
   if (e != 0 && *((u8 *)e + 1) != 0) {
     return;
@@ -773,10 +773,11 @@ void FUN_00643ec0(char *obj, i32 mode) {
     Hint_SetComplete(g_unk00960e10);
   }
   *(u32 *)(obj + 0x9e4) |= 0x20000000;
-  idx = *(i8 *)(*(char **)(*(char **)(obj + 0x54) + 0x24) + 0x208);
+  idx[0] = *(i8 *)(*(char **)(*(char **)(obj + 0x54) + 0x24) + 0x208);
   if (mode == 2) {
     Unk642e40Mtx R;
     nuvec_s v;
+    nuvec_s w;
     FUN_00643aa0(obj, &A, &v);
     FUN_00643d10(obj, (f32 *)&w, 0.0f);
     NuVecAdd(&w, &w, &v);
@@ -787,7 +788,8 @@ void FUN_00643ec0(char *obj, i32 mode) {
     fa[13] = w.y;
     fa[14] = w.z;
   } else {
-    if (idx != -1 && *(i32 *)(*(char **)(obj + 0x50) + idx * 4 + 0x14) != 0) {
+    if (idx[0] != -1 &&
+        *(i32 *)(*(char **)(obj + 0x50) + idx[0] * 4 + 0x14) != 0) {
       if (g_unk0096671c != 0) {
         if (g_unk00966720 != 0) {
           NuMtxSetRotationY((numtx_s *)&A, *(u16 *)(obj + 0x9ca));
@@ -798,23 +800,24 @@ void FUN_00643ec0(char *obj, i32 mode) {
           *(nuvec_s *)&A.w[8] = *(nuvec_s *)(obj + 0x964);
         }
         NuMtxRotateY((numtx_s *)&A, *(u16 *)(obj + 0x246));
-        NuMtxTranslate((numtx_s *)&A, (nuvec_s *)(obj + idx * 0x40 + 0xbc8));
+        NuMtxTranslate((numtx_s *)&A, (nuvec_s *)(obj + idx[0] * 0x40 + 0xbc8));
       } else {
-        A = *(Unk642e40Mtx *)(obj + idx * 0x40 + 0xb98);
+        A = *(Unk642e40Mtx *)(obj + idx[0] * 0x40 + 0xb98);
       }
-      idx = *(i8 *)(*(char **)(*(char **)(obj + 0x54) + 0x24) + 0x209);
-      if (idx != -1 && *(i32 *)(*(char **)(obj + 0x50) + idx * 4 + 0x14) != 0) {
-        w = *(nuvec_s *)&fa[12];
+      idx[1] = *(i8 *)(*(char **)(*(char **)(obj + 0x54) + 0x24) + 0x209);
+      if (idx[1] != -1 &&
+          *(i32 *)(*(char **)(obj + 0x50) + idx[1] * 4 + 0x14) != 0) {
+        pos = *(nuvec_s *)&fa[12];
         if (g_unk0096671c == 0) {
           C = A;
           fc[12] = fc[13] = fc[14] = 0.0f;
-          B = *(Unk642e40Mtx *)(obj + idx * 0x40 + 0xb98);
+          B = *(Unk642e40Mtx *)(obj + idx[1] * 0x40 + 0xb98);
           fb[12] = fb[13] = fb[14] = 0.0f;
           QuatInterpolateRotationMatrix(&A, &C, &B, 0.5f);
         }
-        fa[12] = (*(f32 *)(obj + idx * 0x40 + 0xbc8) + w.x) * 0.5;
-        fa[13] = (*(f32 *)(obj + idx * 0x40 + 0xbcc) + w.y) * 0.5;
-        fa[14] = (*(f32 *)(obj + idx * 0x40 + 0xbd0) + w.z) * 0.5;
+        fa[12] = (*(f32 *)(obj + idx[1] * 0x40 + 0xbc8) + pos.x) * 0.5;
+        fa[13] = (*(f32 *)(obj + idx[1] * 0x40 + 0xbcc) + pos.y) * 0.5;
+        fa[14] = (*(f32 *)(obj + idx[1] * 0x40 + 0xbd0) + pos.z) * 0.5;
       }
     } else {
       if (g_unk00966720 != 0) {
@@ -837,9 +840,9 @@ void FUN_00643ec0(char *obj, i32 mode) {
       *(nuvec_s *)&B.w[0] = *(nuvec_s *)(obj + 0x94c);
       *(nuvec_s *)&B.w[4] = *(nuvec_s *)(obj + 0x958);
       *(nuvec_s *)&B.w[8] = *(nuvec_s *)(obj + 0x964);
-      nuvec_s saved = *(nuvec_s *)&A.w[12];
+      pos = *(nuvec_s *)&A.w[12];
       NuMtxMulR((numtx_s *)&A, (numtx_s *)&B, (numtx_s *)&A);
-      *(nuvec_s *)&A.w[12] = saved;
+      *(nuvec_s *)&A.w[12] = pos;
     }
   }
   h = GameShadow(0, (nuvec_s *)&fa[12], 1.0f, -1);
